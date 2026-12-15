@@ -1,12 +1,12 @@
 // SpinningCarTest2's keys, through its interface without a window: S keeps the
 // car in the middle or lets it move, F2 shows and hides the card,
-// Library/gui-2's Ctrl+Shift+Alt+F9 switches the frame pacer off and on, and
+// Library/gui-2's Ctrl+Shift+Alt+F9 switches between the frame pacers, and
 // holding a key down doesn't do it again.
 
 use std::f32::consts::FRAC_PI_2;
 
 use gui_2::json::Value;
-use gui_2::{Event, Headless, InfoCard, Input, Key, Modifiers};
+use gui_2::{Event, FramePacer, Headless, InfoCard, Input, Key, Modifiers};
 use spinning_car_test_2::controls::toggles_stationary;
 use spinning_car_test_2::scene::car_placement;
 use spinning_car_test_2::settings::SceneSettings;
@@ -45,34 +45,39 @@ fn f2_hides_and_shows_the_card() {
 }
 
 // Law of the frame: the frame that presses Ctrl+Shift+Alt+F9 says the new
-// state in the PerfBar and the state, and the car and the card go on as they
-// were, as the press never reaches the test. Holding F9 doesn't switch it
-// again, and pressing it again switches it back on.
+// frame pacer in the PerfBar and the state, and the car and the card go on as
+// they were, as the press never reaches the test. Holding F9 doesn't switch
+// it again, and each press switches to the next: from KGames' pacer to
+// NVIDIA Reflex's, to none, and back to KGames'.
 #[test]
 fn ctrl_shift_alt_f9_switches_the_frame_pacer_on_the_frame_pressed() {
     let mut app = car();
-    app.set_pacer_rate(Some(115.0)).frame();
-    assert!(app.ui.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer = 115.0 | Late =   0"));
+    app.set_pacer_rate(Some(115.0)).set_reflex(true).frame();
+    assert_eq!(app.ui.frame_pacer(), FramePacer::KGames);
+    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer = KGames 115.0 | Late =   0"));
 
     let modifiers = [Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT)];
     app.send(&modifiers).send(&[Event::KeyPressed(Key::F9)]);
-    assert!(!app.ui.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer =   off | Late =   -"));
+    assert_eq!(app.ui.frame_pacer(), FramePacer::Reflex);
+    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer = Reflex 115.0 | Late =   -"));
     let interface = app.state().get("Interface").cloned().unwrap();
-    assert_eq!(interface.get("FramePacer"), Some(&Value::from(false)));
+    assert_eq!(interface.get("FramePacer"), Some(&Value::from("Reflex")));
     assert!(app.program.text_shown);
     assert!(!app.program.stationary);
     assert_eq!(app.program.placement, car_placement(app.time(), false));
 
     app.wait(0.5);
-    assert!(!app.ui.frame_pacer());
+    assert_eq!(app.ui.frame_pacer(), FramePacer::Reflex);
     app.send(&[Event::KeyReleased(Key::F9)]);
-    assert!(!app.ui.frame_pacer());
+    assert_eq!(app.ui.frame_pacer(), FramePacer::Reflex);
 
     app.send(&[Event::KeyPressed(Key::F9)]);
-    assert!(app.ui.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer = 115.0 | Late =   0"));
+    assert_eq!(app.ui.frame_pacer(), FramePacer::Off);
+    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer =          off | Late =   -"));
+
+    app.send(&[Event::KeyReleased(Key::F9), Event::KeyPressed(Key::F9)]);
+    assert_eq!(app.ui.frame_pacer(), FramePacer::KGames);
+    assert!(app.ui.perf_bar_text().unwrap().contains("| Pacer = KGames 115.0 | Late =   0"));
 }
 
 // A held key doesn't repeat, so holding S down toggles once.
