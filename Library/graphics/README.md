@@ -36,6 +36,9 @@ its commands are recorded.
 a `Readback` of the frame reads after. When Present fails, it waits for the GPU to finish the frame
 before it returns the error, so that what the frame's commands use, like a `Readback`'s buffer, can
 go with the error, and the presenter waits for the frame before its own buffers go.
+`Presenter::present_marked` does the same, and says where the frame is as it goes, a
+`PresentStep`, for latency markers like [NVIDIA Reflex](../reflex/README.md)'s: its commands are on
+the GPU, and right before and after its `Present` call.
 
 ## Pacing
 

@@ -238,6 +238,14 @@ impl Presenter {
     // that what the frame's commands use, like a Readback that copies its
     // pixels, can go as the error ends the frame.
     pub fn present(&mut self, gpu: &mut Gpu, frame: Frame) -> Result<u64> {
+        self.present_marked(gpu, frame, |_| {})
+    }
+
+    // As `present`, and says to `mark` where the frame is as it goes, for a
+    // latency marker like NVIDIA Reflex's: its commands are on the GPU, and
+    // right before and after its Present call. Not if the commands fail to
+    // go to the GPU.
+    pub fn present_marked(&mut self, gpu: &mut Gpu, frame: Frame, mut mark: impl FnMut(PresentStep)) -> Result<u64> {
         unsafe {
             frame.list.ResourceBarrier(&[transition(
                 &frame.target,
@@ -246,12 +254,18 @@ impl Presenter {
             )]);
             frame.list.Close().ok()?;
             execute(&gpu.queue, &frame.list)?;
+            mark(PresentStep::Submitted);
             let (interval, flags) = present_arguments(self.vsync);
+            mark(PresentStep::Presenting);
             let _ = QueryPerformanceCounter(&mut self.present_time);
             let swap_chain = &self.swap_chain;
             // Present's DXGI_STATUS codes are successes, which change nothing
             // here. A flip model swap chain never returns DXGI_STATUS_OCCLUDED.
-            let present = || swap_chain.Present(interval, flags).ok();
+            let present = || {
+                let presented = swap_chain.Present(interval, flags).ok();
+                mark(PresentStep::Presented);
+                presented
+            };
             let gpu = std::cell::RefCell::new(gpu);
             let presented = present_then_signal(
                 &mut self.last_frame,
@@ -262,6 +276,17 @@ impl Presenter {
             presented.map_err(|error| with_removed_reason(&gpu.borrow(), error))
         }
     }
+}
+
+// Where `Presenter::present_marked` is with a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PresentStep {
+    // The frame's commands are on the GPU, and it's about to present.
+    Submitted,
+    // Right before its Present call.
+    Presenting,
+    // Right after it, whether it succeeded or not.
+    Presented,
 }
 
 // What a wait for the last frame to reach the screen found.
