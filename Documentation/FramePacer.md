@@ -9,9 +9,11 @@ frame rate limiter a little before the limiter can let it go, and the limiter le
 interval, so frames come at the cap, and the input that each read is only a little older than it
 could be. When the waitable signals is the only thing that changes from frame to frame. On
 SpinningCarTest2, with Max Frame Rate and the pacer at 116, frames came 116.0 a second, and the
-PerfBar's input latency was 5.3 ms, about 7.6 ms less than without the pacer. It starts on, and
-`Ctrl+Shift+Alt+F9` switches it off and on, in every program on gui-2. It needs G-SYNC, and the
-NVIDIA settings below, which nothing checks.
+PerfBar's input latency was 5.3 ms, about 7.6 ms less than without the pacer. Every run starts
+with it, and in every program on gui-2, `Ctrl+Shift+Alt+F9` switches to a pacer that NVIDIA's driver
+does with NVIDIA Reflex's low latency mode, at the same cap, then to none, and back (see
+[NVIDIA Reflex](#nvidia-reflex)). It needs G-SYNC, and the NVIDIA settings below, which nothing
+checks.
 
 ## NVIDIA's settings
 
@@ -119,13 +121,14 @@ The pacer starts again, with the next frame at once, as the window is restored a
 minimized, or resized. A change of the display's refresh rate makes a new pacer at the new rate's
 cap.
 
-The pacer starts on, in every run in the foreground on a display whose refresh rate is known, and
-`Ctrl+Shift+Alt+F9` switches it off and on. The frame that it's pressed in has started already, so
-the pacer starts the next one, or doesn't, but the PerfBar says the new state from that frame:
-`Pacer` the cap that it keeps frames to, like `115.0`, or `off`, as in a run that doesn't pace, like
-a scripted one or one with `--no-activate`, and `Late` starts over. While it's off, the loop starts
-each frame as soon as DXGI can take another, and NVIDIA's limiter holds it until the cap lets it go.
-Switched on again, the pacer starts again, with the next frame at once.
+The pacer paces every run in the foreground on a display whose refresh rate is known from its
+start, and `Ctrl+Shift+Alt+F9` switches from it to [NVIDIA Reflex](#nvidia-reflex)'s, then to none,
+and back. The frame that it's pressed in has started already, so the new one starts the next, but
+the PerfBar says it from that frame: `Pacer` the pacer and the cap that it keeps frames to, like
+`KGames 115.0` or `Reflex 115.0`, or `off`, as in a run that doesn't pace, like a scripted one or
+one with `--no-activate`, and `Late` starts over. Without a pacer, the loop starts each frame as
+soon as DXGI can take another, and NVIDIA's limiter holds it in `Present` until the cap lets it go.
+Switched to again, this pacer starts again, with the next frame at once.
 
 ### While Windows composes the frames
 
@@ -261,6 +264,47 @@ late by the part of it that the worst frame time doesn't cover. Without the pace
 8 ms in the limiter, which covers them, at 12.7 ms of input latency. With the slow frames, the
 pacer's input latency was 5.25 ms and 5.19 ms.
 
+## NVIDIA Reflex
+
+`Ctrl+Shift+Alt+F9` switches from the pacer above to one that NVIDIA's driver does, with NVIDIA
+Reflex's low latency mode, which [Library/reflex](../Library/reflex/README.md) calls through NVAPI,
+without NVIDIA's Reflex SDK or Streamline. `application/reflex.rs` has it pace the frames:
+
+- While Reflex's pacer is switched on, the driver's sleep mode is low latency, at the same cap, `C`,
+  with a minimum interval of `1 / C` rounded up to a whole microsecond: 8,696 µs at 115, 114.995
+  frames a second, so that it never lets frames go sooner than Max Frame Rate would. It doesn't ask
+  for boost, or for the driver to optimize with the markers. While another pacer is switched on, or
+  none, the sleep mode is off, as a device starts, so that the driver holds frames as it does
+  without Reflex.
+- Each frame waits for DXGI and the GPU, as without a pacer, then calls `NvAPI_D3D_Sleep`, which
+  holds the thread until the frame can start late enough that it doesn't wait for the limiter after
+  it reads its input: the limiter's wait moves from `Present`, after the input, to the sleep,
+  before it. The sleep comes after the wait for DXGI, so that the time from the sleep to `Present`
+  that the driver sees is the frame's own, and not a wait for the last frame to get to the screen.
+  Messages that come during the sleep wait for the frame, as during the pacer's spin.
+- Then the frame says where it is with Reflex's latency markers, with a number that goes up by one a
+  frame: `SIMULATION_START` as the sleep ends, before the input, `SIMULATION_END` and
+  `RENDERSUBMIT_START` once the input has done what it does, before the frame's first Direct3D call,
+  `RENDERSUBMIT_END` once its commands are on the GPU, and `PRESENT_START` and `PRESENT_END` around
+  `Present`.
+
+How the driver times each frame, NVIDIA doesn't publish. The loop doesn't know when the driver means
+a frame to start, so the PerfBar's `Late` is `-`. NVIDIA says that once a program stops calling the
+sleep, the driver goes back to holding frames in `Present` after a few frames, so for a few frames
+after `Ctrl+Shift+Alt+F9` switches from Reflex's pacer to none, which hasn't been measured, the
+limiter may hold them elsewhere. Without NVIDIA's driver, or on a GPU that isn't NVIDIA's, Reflex
+doesn't start, and while Reflex's pacer is switched on, nothing paces the frames: the PerfBar says
+`Pacer = no Reflex`, and a notice says why. So it is for the rest of the run if the driver fails a
+call later.
+
+On 2026-12-15, with a swap chain in a window that's never shown, whose frames Windows composed at
+the display's fixed 120 Hz, at a cap of 60, the driver held each frame about 16.2 ms in its sleep,
+frames started 16.67 ms apart, and `Present` took about 0.2 ms. The driver said that it kept the
+latency low from about the 20th frame.
+Without a swap chain, its sleep returned at once. Reflex's pacer hasn't been measured in the
+foreground with G-SYNC yet: its frames a second, its input latency on the PerfBar against this
+pacer's, and how many frames come mid-refresh.
+
 ## Results
 
 SpinningCarTest2 in the foreground on a laptop's RTX 5090, with NVIDIA's driver 621.47, on CVVNY2,
@@ -350,10 +394,12 @@ after the window was minimized and restored while it was off. `F9` alone switche
 
 ## Checking it
 
-The PerfBar says `Pacer = 115.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also while
-other programs keep every core busy, and an input latency of about 5.3 ms, about 7.6 ms less than
-without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running program's
-frames, and with `--scan-line`, checks its screen times against the display's scan line:
+The PerfBar says `Pacer = KGames 115.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also
+while other programs keep every core busy, and an input latency of about 5.3 ms, about 7.6 ms less
+than without the pacer. With Reflex's pacer, after `Ctrl+Shift+Alt+F9`, it says
+`Pacer = Reflex 115.0` and `Late = -`, and the input latency to compare.
+[FrameTimes](../Program/frame-times/README.md) measures a running program's frames, and with
+`--scan-line`, checks its screen times against the display's scan line:
 
 ```powershell
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
@@ -380,7 +426,9 @@ about 5.3 ms.
 - **Max Frame Rate under the cap.** The pacer takes it that NVIDIA's limiter is at the cap, or off.
   At a lower one, like 100 at 120 Hz, the limiter would hold every frame.
 - **Library/gui-1,** whose main loop is the same, without a pacer.
-- **Vendors' own latency modes,** like NVIDIA Reflex, which need the vendor's SDK.
+- **Reflex's PC Latency stats,** the ETW events of the same markers that NVIDIA asks games with
+  Reflex to report, which NVIDIA's overlay and FrameView read (see
+  [Library/reflex](../Library/reflex/README.md#what-it-doesnt-do)).
 
 ## The designs that it replaced
 

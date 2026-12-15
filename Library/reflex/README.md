@@ -2,7 +2,8 @@
 
 NVIDIA Reflex's low latency mode for a Direct3D 12 device, through NVAPI, which NVIDIA's driver
 installs as `nvapi64.dll` in System32. [Library/gui-2](../gui-2/README.md)'s frame pacer with
-Reflex paces its frames with it (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md#nvidia-reflex)).
+Reflex paces its frames with it (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md#nvidia-reflex)).
 
 ## How it works
 

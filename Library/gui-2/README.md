@@ -344,12 +344,13 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- `Ctrl+Shift+Alt+F9` switches the [frame pacer](#input-latency) off and on. Every run starts
-  with it on. The frame that it's pressed in has started already, so the PerfBar's `Pacer` and
-  `Late` say the new state from that frame, and the pacer starts the next frame, or doesn't. Two
-  presses in a frame leave it as it was. Switched on again, it starts again, with the next frame at
-  once, and `Late` starts over either way. It switches in a run that doesn't pace too, like a
-  scripted one, whose `Pacer` stays `off`. The shortcut is the interface's, like
+- `Ctrl+Shift+Alt+F9` switches between the [frame pacers](#input-latency): from KGames' own, which
+  every run starts with, to NVIDIA Reflex's, to none, and back to KGames'. The frame that it's
+  pressed in has started already, so the PerfBar's `Pacer` and `Late` say the new one from that
+  frame, and the new one starts the next frame. Each press in a frame switches it, so three leave
+  it as it was. Switched to again, KGames' pacer starts again, with the next frame at once, and
+  `Late` starts over on every switch. It switches in a run that doesn't pace too, like a scripted
+  one, whose `Pacer` stays `off`. The shortcut is the interface's, like
   `Ctrl+Shift+Alt+F11`: it's `F9`'s press while Ctrl, Shift and Alt are held, which the interface
   takes in its step, so no program gets that press, or the key's release. `F9` alone, with fewer
   of the modifiers, or pressed before them, is a key like any other. Scripts and tests press it
@@ -484,24 +485,36 @@ NVIDIA Control Panel's vertical sync on, NVIDIA's driver syncs every flip whatev
 on SpinningCarTest2 with the pacer, the input latency was the same with the program's own vertical
 sync off, within a run's noise. A run in the foreground, not scripted or with `--no-activate`, needs
 G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says, which nothing
-checks. Its frame pacer times each frame from when DXGI's frame latency waitable object says that
-the last one got to the screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with
-vertical sync, `floor(R - R² / 3600)` frames a second on a display that Windows says runs at `R` Hz,
-not rounded, 115 at the 119.998 Hz of the 120 Hz displays here, less a worst frame time of 0.9 ms
-and a grace of 0.1 ms, both constants, 7.70 ms at 119.998 Hz (see
-[Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
-then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
-and spins its last 1.5 ms on the clock alone, without handling messages, then waits for DXGI and the
-GPU, which are ready by then unless the frame is late. Each frame reaches a display that has
-finished its last refresh, which starts a new one for it at once, and gets to NVIDIA's frame rate
-limiter at the cap a little before it can let it go, and after a slow one, the next starts later
-instead of being held: on SpinningCarTest2, with NVIDIA's Max Frame Rate and the pacer at 116,
-frames came 116.0 a second, and the input latency was 5.3 ms with the pacer, about 7.6 ms less than
-without it. While Windows composes the window's frames, at the display's fixed refreshes, the next
-is due the cap's interval after the last instead. The pacer starts on, and `Ctrl+Shift+Alt+F9`
-switches it off and on (see [Input](#input)). While it's off, and in a scripted or `--no-activate`
-run, or on a display whose refresh rate isn't known, the loop waits for DXGI and messages instead,
-and with G-SYNC, NVIDIA's limiter holds each frame until its cap lets it go.
+checks. Its frame pacers keep frames to NVIDIA's cap for G-SYNC with vertical sync,
+`floor(R - R² / 3600)` frames a second on a display that Windows says runs at `R` Hz, not rounded,
+115 at the 119.998 Hz of the 120 Hz displays here (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md)).
+
+KGames' own pacer times each frame from when DXGI's frame latency waitable object says that the
+last one got to the screen: the next starts the cap's interval after it, less a worst frame time of
+0.9 ms and a grace of 0.1 ms, both constants, 7.70 ms at 119.998 Hz. The loop waits for the
+waitable, then sleeps until the frame's time on a high-resolution waitable timer, waking for window
+messages, and spins its last 1.5 ms on the clock alone, without handling messages, then waits for
+DXGI and the GPU, which are ready by then unless the frame is late. Each frame reaches a display
+that has finished its last refresh, which starts a new one for it at once, and gets to NVIDIA's
+frame rate limiter at the cap a little before it can let it go, and after a slow one, the next
+starts later instead of being held: on SpinningCarTest2, with NVIDIA's Max Frame Rate and the pacer
+at 116, frames came 116.0 a second, and the input latency was 5.3 ms with the pacer, about 7.6 ms
+less than without it. While Windows composes the window's frames, at the display's fixed refreshes,
+the next is due the cap's interval after the last instead.
+
+NVIDIA Reflex's pacer has NVIDIA's driver do it, through [Library/reflex](../reflex/README.md), with
+Reflex's low latency mode on at the cap while it's switched on, and off otherwise. The loop waits
+for DXGI and the GPU, as without a pacer, then the driver holds the thread in `NvAPI_D3D_Sleep`,
+without handling messages, until the frame can start late enough that it doesn't wait for the
+limiter after it reads its input, and the frame says where it is with Reflex's latency markers, as
+it goes. Without NVIDIA's driver or GPU, Reflex doesn't start, and its pacer paces nothing, which
+the PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
+
+Every run starts with KGames' pacer, and `Ctrl+Shift+Alt+F9` switches between them (see
+[Input](#input)). Without a pacer, and in a scripted or `--no-activate` run, or on a display whose
+refresh rate isn't known, the loop waits for DXGI and messages instead, and with G-SYNC, NVIDIA's
+limiter holds each frame in `Present` until its cap lets it go.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -524,7 +537,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Pacer = 115.0 | Late = 999
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Pacer = KGames 115.0 | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -540,11 +553,12 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
-| `Pacer`         | `115.0`               | The cap that the pacer keeps frames to while it paces them, in   |
-|                 |                       | frames a second, or `off`, like while `Ctrl+Shift+Alt+F9` has it |
-|                 |                       | switched off                                                     |
-| `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
-|                 |                       | after their time, or `-` while the pacer is off                  |
+| `Pacer`         | `KGames 115.0`        | The frame pacer that paces the frames, `KGames` or `Reflex`, and |
+|                 |                       | the cap that it keeps them to, in frames a second, or `off`,     |
+|                 |                       | like while `Ctrl+Shift+Alt+F9` has none switched on, or          |
+|                 |                       | `no Reflex` while Reflex's is, without NVIDIA Reflex             |
+| `Late`          | `999`                 | Frames that KGames' pacer paced in the last second that started  |
+|                 |                       | more than 0.25 ms after their time, or `-` without it            |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
@@ -703,8 +717,9 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Size`, `FramePacer`, `true`
-while the pacer is switched on, `CursorMode`, `"GameInput"` or `"Windows"`, the `MouseSensitivity`,
+The state is the program's, and the interface's as `Interface`: the `Size`, `FramePacer`,
+`"KGames"`, `"Reflex"` or `"Off"`, the frame pacer that's switched on, `CursorMode`, `"GameInput"`
+or `"Windows"`, the `MouseSensitivity`,
 the `Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by name. A test
 program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each says as
 its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The PerfBar's
@@ -714,13 +729,19 @@ in its output folder, through `startup.data_folder`.
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
-when the pacer starts each frame, from when the last got to the screen, what the main loop does on
-each pass for it, and that its wait timer wakes for window messages, and `pacer_switch.rs` what
-`Ctrl+Shift+Alt+F9` switches. Two of the pacer's tests time real waits, and a real swap chain's
-frames, so they run only when asked, on an otherwise idle machine:
+when KGames' pacer starts each frame, from when the last got to the screen, what the main loop does
+on each pass for it, and that its wait timer wakes for window messages, `pacer_switch.rs` what
+`Ctrl+Shift+Alt+F9` switches, and `reflex.rs` that Reflex's pacer has NVIDIA's driver take a real
+swap chain's frames, its sleep and its markers, in a window that's never shown, on the NVIDIA GPU
+that KGames needs. Two of KGames' pacer's tests, and one of Reflex's, time real waits, and a real
+swap chain's frames, so they run only when asked, on an otherwise idle machine:
 
 ```powershell
 cargo test -p gui-2-tests --test pacer -- --ignored
+```
+
+```powershell
+cargo test -p gui-2-tests --test reflex -- --ignored
 ```
 
 ## Layout of the code
@@ -730,7 +751,9 @@ cargo test -p gui-2-tests --test pacer -- --ignored
 | `src/lib.rs`                     | The library's modules and what it exports                                  |
 | `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line             |
 | `src/application/run.rs`         | The main loop                                                              |
-| `src/application/pacer.rs`       | The frame pacer's schedule, each pass's step, and the timer it sleeps on   |
+| `src/application/pacer.rs`       | Which frame pacer paces, and KGames' pacer: its schedule, each pass's      |
+|                                  | step, and the timer it sleeps on                                           |
+| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/reflex                        |
 | `src/application/settings.rs`    | `Settings.json`                                                            |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
 | `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
