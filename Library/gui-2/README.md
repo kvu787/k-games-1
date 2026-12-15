@@ -508,7 +508,9 @@ Reflex's low latency mode on at the cap while it's switched on, and off otherwis
 for DXGI and the GPU, as without a pacer, then the driver holds the thread in `NvAPI_D3D_Sleep`,
 without handling messages, until the frame can start late enough that it doesn't wait for the
 limiter after it reads its input, and the frame says where it is with Reflex's latency markers, as
-it goes. Without NVIDIA's driver or GPU, Reflex doesn't start, and its pacer paces nothing, which
+it goes. On SpinningCarTest2, with Max Frame Rate and both pacers at 115, frames came 115.0 a second
+with either, and the input latency was 4.8 to 4.9 ms with Reflex's, about 0.4 ms less than with
+KGames'. Without NVIDIA's driver or GPU, Reflex doesn't start, and its pacer paces nothing, which
 the PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
 
 Every run starts with KGames' pacer, and `Ctrl+Shift+Alt+F9` switches between them (see
