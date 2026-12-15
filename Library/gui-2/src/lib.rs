@@ -4,8 +4,8 @@
 // antialiased, filtered or blended across pixels' edges, but for the pointer,
 // which is anywhere between them. See README.md.
 //
-// - application: what a program is, its settings, the main loop, and its
-//   PerfBar's stats.
+// - application: what a program is, its settings, the main loop, its frame
+//   pacers, and its PerfBar's stats.
 // - platform: the window, Windows' cursor, the clock, and GameInput's
 //   devices.
 // - input: keys, buttons and the gamepad, and a frame's input from GameInput,
@@ -23,6 +23,7 @@ mod application {
     pub mod pacer;
     pub mod performance;
     pub mod program;
+    pub mod reflex;
     pub mod run;
     pub mod settings;
 }
@@ -75,9 +76,11 @@ pub mod testing {
 
 // The spacing that every size comes from.
 pub use design::tokens;
-// The clock that input, frames and the screen's flips are timed on, and the
-// stats with the input latency that every program's PerfBar shows.
-pub use application::pacer::{GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, capped_rate, spin_until, takes_frames_directly};
+// The frame pacers, the clock that input, frames and the screen's flips are
+// timed on, and the stats with the input latency that every program's
+// PerfBar shows.
+pub use application::pacer::{FramePacer, GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, Pacing, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, capped_rate, spin_until, takes_frames_directly};
+pub use application::reflex::ReflexPacer;
 pub use application::performance;
 pub use platform::clock;
 

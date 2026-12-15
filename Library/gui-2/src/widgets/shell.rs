@@ -23,7 +23,8 @@
 // field fills it with #. Without input latency, the bar says why at its end,
 // after Late, so that the stats before it stay in place when it comes and
 // goes. What it says changes every frame (application/performance.rs), and
-// Pacer and Late on the frame that Ctrl+Shift+Alt+F9 switches the pacer.
+// Pacer and Late on the frame that Ctrl+Shift+Alt+F9 switches the frame
+// pacer.
 //
 // Its right end has the window's buttons, for its cursor mode and closing
 // (widgets/buttons.rs). The text stops 2 pixels before them, at the last
@@ -32,6 +33,7 @@
 
 use present_timing::PresentMode;
 
+use crate::application::pacer::Pacing;
 use crate::application::performance::{LatencyState, Summary, WINDOW_SECONDS};
 use crate::core::interface::Interface;
 use crate::core::tree::{Draw, Tree, Widget};
@@ -122,9 +124,11 @@ pub const MODE_WIDTH: usize = {
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
-// The cap that the pacer keeps frames to, in frames a second, like 115.0 at
-// 119.998 Hz, or off.
-pub const PACER_WIDTH: usize = "115.0".len();
+// The frame pacer that paces the frames, KGames' or Reflex's, and the cap
+// that it keeps them to, in frames a second, like KGames 115.0 at 119.998 Hz,
+// or off, or no Reflex while Reflex's is switched on without Reflex.
+pub const PACER_WIDTH: usize = "KGames 115.0".len();
+pub const PACER_RATE_WIDTH: usize = "115.0".len();
 pub const LATE_WIDTH: usize = 3;
 
 // A number with so many decimals, padded on its left to a field so many
@@ -145,9 +149,8 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// The bar's sections, for the stats, with the cap that the pacer keeps frames
-// to while it paces them.
-pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> {
+// The bar's sections, for the stats, with what paces the frames.
+pub fn perf_bar_sections(summary: &Summary, pacing: Pacing) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
@@ -155,10 +158,13 @@ pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> 
     let mode = words(measuring.then_some(summary.mode.name()), MODE_WIDTH);
     let flip = words(measuring.then_some(if summary.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH);
     let pacer = match pacing {
-        Some(rate) => number(Some(rate), 1, PACER_WIDTH),
-        None => words(Some("off"), PACER_WIDTH),
+        Pacing::KGames(rate) => format!("KGames {}", number(Some(rate), 1, PACER_RATE_WIDTH)),
+        Pacing::Reflex(rate) => format!("Reflex {}", number(Some(rate), 1, PACER_RATE_WIDTH)),
+        Pacing::NoReflex => words(Some("no Reflex"), PACER_WIDTH),
+        Pacing::Off => words(Some("off"), PACER_WIDTH),
     };
-    let late = number(pacing.map(|_| summary.late as f64), 0, LATE_WIDTH);
+    // Only KGames' pacer knows when each frame was due.
+    let late = number(matches!(pacing, Pacing::KGames(_)).then_some(summary.late as f64), 0, LATE_WIDTH);
     let mut sections = vec![
         format!("FPS = {fps}"),
         format!("Input latency = {latency} ms"),
@@ -180,7 +186,7 @@ pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> 
 }
 
 // What the bar says.
-pub fn perf_bar_text(summary: &Summary, pacing: Option<f64>) -> String {
+pub fn perf_bar_text(summary: &Summary, pacing: Pacing) -> String {
     text_of(&perf_bar_sections(summary, pacing))
 }
 

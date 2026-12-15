@@ -1,4 +1,8 @@
-// The frame pacer, for a variable refresh rate, like G-SYNC's (see
+// Which frame pacer starts the frames, which Ctrl+Shift+Alt+F9 switches
+// between: none, KGames' own, here, or NVIDIA Reflex's (see
+// application/reflex.rs).
+//
+// KGames' frame pacer, for a variable refresh rate, like G-SYNC's (see
 // Documentation/FramePacer.md). Each frame starts a fixed time after DXGI's
 // frame latency waitable object said that the last one got to the screen, as
 // the driver let it go to the display: the interval of NVIDIA's cap for
@@ -33,6 +37,63 @@ use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
 
 use crate::platform::clock;
+
+// Which frame pacer starts each frame. Every run starts with KGames', and
+// Ctrl+Shift+Alt+F9 switches to the next, in this order, and from Reflex
+// back to none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FramePacer {
+    // None: each frame starts as soon as DXGI can take another, and NVIDIA's
+    // limiter holds it in Present until its cap lets it go.
+    Off,
+    // KGames' own, `Pacer`: each frame starts a fixed time after the last
+    // got to the screen.
+    #[default]
+    KGames,
+    // NVIDIA Reflex's low latency mode, at the same cap: the driver holds
+    // each frame in NvAPI_D3D_Sleep, before it reads its input, until it can
+    // start without waiting after it (see application/reflex.rs).
+    Reflex,
+}
+
+impl FramePacer {
+    pub const ALL: [FramePacer; 3] = [FramePacer::Off, FramePacer::KGames, FramePacer::Reflex];
+
+    // The one that Ctrl+Shift+Alt+F9 switches to from this one.
+    pub fn next(self) -> FramePacer {
+        match self {
+            FramePacer::Off => FramePacer::KGames,
+            FramePacer::KGames => FramePacer::Reflex,
+            FramePacer::Reflex => FramePacer::Off,
+        }
+    }
+
+    // Its name, as the scripts' state has it.
+    pub fn name(self) -> &'static str {
+        match self {
+            FramePacer::Off => "Off",
+            FramePacer::KGames => "KGames",
+            FramePacer::Reflex => "Reflex",
+        }
+    }
+}
+
+// What paces the frames, as the PerfBar says it: the frame pacer that's
+// switched on, with the cap that it keeps them to, in a run that can pace
+// them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pacing {
+    // Nothing: the pacers are switched off, or the run can't pace, like a
+    // scripted one.
+    Off,
+    // KGames' pacer, at the cap.
+    KGames(f64),
+    // NVIDIA Reflex's, at the cap.
+    Reflex(f64),
+    // Nothing: switched to Reflex's, but NVIDIA's driver didn't start it, or
+    // stopped it.
+    NoReflex,
+}
 
 // How long after its time a frame can start, and not be late, in
 // milliseconds: the few microseconds from the spin's end to the frame's

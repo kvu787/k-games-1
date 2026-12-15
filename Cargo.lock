@@ -221,6 +221,7 @@ dependencies = [
  "graphics",
  "json",
  "present-timing",
+ "reflex",
  "shader-compiler",
  "windows-api-raw",
  "windows-core",

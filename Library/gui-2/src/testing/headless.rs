@@ -86,6 +86,13 @@ impl<P: Program> Headless<P> {
         self
     }
 
+    // Has the frames be as a live run's in which NVIDIA Reflex started, for
+    // its frame pacer, or didn't, as in a test, for the PerfBar.
+    pub fn set_reflex(&mut self, reflex: bool) -> &mut Self {
+        self.ui.environment.reflex = reflex;
+        self
+    }
+
     // Whether the program closed its window with Context::close.
     pub fn closed(&self) -> bool {
         self.closed
