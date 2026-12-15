@@ -400,6 +400,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "reflex"
+version = "0.1.0"
+dependencies = [
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "reflex-tests"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "reflex",
+]
+
+[[package]]
 name = "run-lightly-tests"
 version = "0.1.0"
 
