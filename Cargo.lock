@@ -489,6 +489,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "streamline"
+version = "0.1.0"
+dependencies = [
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "streamline-tests"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "streamline",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "ui-showcase"
 version = "0.1.0"
 dependencies = [

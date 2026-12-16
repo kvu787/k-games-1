@@ -1,0 +1,17 @@
+[package]
+name = "streamline-tests"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+graphics = { path = "../../Library/graphics" }
+streamline = { path = "../../Library/streamline" }
+windows-api-raw = { path = "../../Library/windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[lints]
+workspace = true

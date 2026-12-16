@@ -1,0 +1,19 @@
+[package]
+name = "streamline"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[lib]
+# Every test is in Test/streamline.
+test = false
+doctest = false
+
+[dependencies]
+windows-api-raw = { path = "../windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[lints]
+workspace = true

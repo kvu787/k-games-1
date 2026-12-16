@@ -114,6 +114,7 @@ programs start it.
 | [Displays](Library/displays/README.md)              | Finds the displays, and gives each a lasting identifier                                                     |
 | [PresentTiming](Library/present-timing/README.md)   | When each of a process's presents reached the screen, by PresentMon's rules                                 |
 | [Reflex](Library/reflex/README.md)                  | NVIDIA Reflex's low latency mode through NVAPI, for Gui2's frame pacer with Reflex                          |
+| [Streamline](Library/streamline/README.md)          | NVIDIA Streamline 2.14.16, hooked by hand, for Reflex and PC Latency: Gui2's frame pacer with Reflex        |
 | [ScanLine](Library/scan-line/README.md)             | When a display's refreshes start, from where its scanout is                                                 |
 | [Math](Library/math/README.md)                      | Vectors and matrices, in DirectXMath's conventions                                                          |
 | [Meshes](Library/meshes/README.md)                  | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
