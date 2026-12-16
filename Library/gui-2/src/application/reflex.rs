@@ -35,8 +35,6 @@ pub struct ReflexPacer {
     current: Option<Frame>,
     // The window message of PC Latency Stats' ping.
     ping_message: u32,
-    // Whether the ping came since the last frame started.
-    pinged: bool,
     // The first failure, which stops it.
     failure: Option<String>,
 }
@@ -56,7 +54,6 @@ impl ReflexPacer {
             frame: 0,
             current: None,
             ping_message: reflex.ping_message()?,
-            pinged: false,
             failure: None,
         })
     }
@@ -89,10 +86,11 @@ impl ReflexPacer {
         self.ping_message
     }
 
-    // PC Latency Stats' ping came: the next frame that it paces reads the
-    // input that came with it, and says so with Marker::PcLatencyPing.
+    // PC Latency Stats' ping came before the frame read its input, after
+    // `start`: the frame reads the input that came with it, and says so with
+    // Marker::PcLatencyPing.
     pub fn pinged(&mut self) {
-        self.pinged = self.paces();
+        self.mark(Marker::PcLatencyPing);
     }
 
     // The frame's first call, once the GPU and DXGI are ready, before it
@@ -108,9 +106,6 @@ impl ReflexPacer {
             self.record(slept);
         }
         self.mark(Marker::SimulationStart);
-        if std::mem::take(&mut self.pinged) {
-            self.mark(Marker::PcLatencyPing);
-        }
     }
 
     // The frame has done what its input does, and its Direct3D calls come

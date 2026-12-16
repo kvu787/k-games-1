@@ -511,13 +511,14 @@ GPU, as without a pacer, then the driver holds the thread in `slReflexSleep`, wi
 messages, until the frame can start late enough that it doesn't wait for the limiter after it reads
 its input, and the frame says where it is with PC Latency's markers, as it goes, which the driver
 gets, and PC Latency Stats' ETW events too, for tools like PresentMon. The window hands on PC
-Latency Stats' ping, a window message, to the next frame that Reflex's pacer paces, which marks it.
-NVIDIA asks programs to sleep and mark every frame, with Reflex's low latency mode on or off, for
-the latency stats, but only the frames that Reflex's pacer paces do, so that the other pacers'
-frames are as they'd be without Reflex. On SpinningCarTest2, with Max Frame Rate and both pacers at
-115, frames came 115.0 a second with either, and the input latency was 4.8 to 4.9 ms with Reflex's,
-about 0.4 ms less than with KGames'. Without NVIDIA's driver or GPU, Reflex doesn't start, and its
-pacer paces nothing, which the PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
+Latency Stats' ping, a window message, to the frame that reads its input next, which marks it after
+its sleep, as the ping most often comes during it. NVIDIA asks programs to sleep and mark every
+frame, with Reflex's low latency mode on or off, for the latency stats, but only the frames that
+Reflex's pacer paces do, so that the other pacers' frames are as they'd be without Reflex. On
+SpinningCarTest2, with Max Frame Rate and both pacers at 115, frames came 115.0 a second with
+either, and the input latency was 4.8 to 4.9 ms with Reflex's, about 0.4 ms less than with KGames'.
+Without NVIDIA's driver or GPU, Reflex doesn't start, and its pacer paces nothing, which the
+PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
 
 Every run starts with KGames' pacer, and `Ctrl+Shift+Alt+F9` switches between them (see
 [Input](#input)). Without a pacer, and in a scripted or `--no-activate` run, or on a display whose

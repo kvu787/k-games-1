@@ -3,8 +3,9 @@
 // window that's never shown, so never takes focus, on the NVIDIA GPU that
 // KGames needs, the main loop's way: each frame waits for the GPU and DXGI,
 // then starts with Reflex's sleep, marks the end of its simulation, and marks
-// its present's steps as it presents. And PC Latency Stats' ping, which the
-// window hands on to the next frame. A hidden window's
+// its present's steps as it presents. And PC Latency Stats' ping, which
+// comes after the window's messages, and which the window hands on to the
+// frame after its sleep, as it reads its input. A hidden window's
 // frames are composed at the display's fixed rate, without G-SYNC, so the cap
 // here is 60, which is below any display's rate, and the driver holds each
 // frame in its sleep, at the cap, instead of in Present.
@@ -46,13 +47,9 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
     let mut steps = Vec::new();
     let mut presented_at = clock::now();
     while times.len() < count {
+        window.pump();
         if pings.contains(&times.len()) {
             assert!(unsafe { PostMessageW(Some(window.hwnd()), reflex.ping_message(), WPARAM(0), LPARAM(0)) }.as_bool());
-        }
-        window.pump();
-        // As the main loop does.
-        if window.take_ping() {
-            reflex.pinged();
         }
         if !presenter.poll_ready(&gpu) {
             presenter.wait_ready(&gpu, 100).unwrap();
@@ -61,6 +58,10 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
         let waited = clock::now() - presented_at;
         let before = clock::now();
         reflex.start();
+        // As the main loop does.
+        if window.take_ping() {
+            reflex.pinged();
+        }
         let start = clock::now();
         reflex.simulated();
         let frame = presenter.begin().unwrap();

@@ -254,8 +254,18 @@ impl Window {
         self.ping_message = message;
     }
 
-    // Whether the ping came since the last call.
+    // Whether the ping came since the last call: to `pump`, or since, which
+    // it takes from the queue on its own, and leaves the other messages for
+    // the next `pump`.
     pub fn take_ping(&mut self) -> bool {
+        if self.ping_message != 0 {
+            let mut message = MSG::default();
+            unsafe {
+                while PeekMessageW(&mut message, None, self.ping_message, self.ping_message, PM_REMOVE as u32).as_bool() {
+                    self.pinged = true;
+                }
+            }
+        }
         std::mem::take(&mut self.pinged)
     }
 

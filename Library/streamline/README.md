@@ -93,7 +93,7 @@ NVIDIA asks programs to call them on every GPU.
 
 - **Every other feature,** like DLSS, and Vulkan and Direct3D 11.
 - **PC Latency Stats' ping by its own thread.** The ping comes as a window message, which a program
-  answers with `Marker::PcLatencyPing` on its next frame.
+  answers with `Marker::PcLatencyPing` on the frame that reads its input next.
 - **Streamline's hooking by itself,** which `sl.interposer.lib` would do, and the development DLLs
   of the SDK, with their logging and overlay.
 

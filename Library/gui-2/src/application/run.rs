@@ -228,13 +228,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         if !window.pump() {
             break;
         }
-        // PC Latency Stats' ping, which the next frame that Reflex's pacer
-        // paces marks, as it reads the input that came with it.
-        if window.take_ping()
-            && let Some(reflex) = &mut reflex
-        {
-            reflex.pinged();
-        }
         // Not while minimized, whose client area is off the screen: the
         // setup is checked again once the window is restored.
         if !window.minimized() && window.take_setup_changed() {
@@ -329,6 +322,15 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let mut reflex_frame = reflex.as_mut().filter(|reflex| reflex.paces());
         if let Some(reflex) = &mut reflex_frame {
             reflex.start();
+        }
+        // PC Latency Stats' ping, which came before the input that the frame
+        // reads next, which most often came during Reflex's sleep: the frame
+        // marks it, as the one that reads the input that came with it. Not
+        // with the other pacers, which mark nothing.
+        if window.take_ping()
+            && let Some(reflex) = &mut reflex_frame
+        {
+            reflex.pinged();
         }
         if let Some(pacer) = pacer.as_mut().filter(|_| kgames) {
             let now = clock::now();

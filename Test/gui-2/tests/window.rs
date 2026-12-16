@@ -87,8 +87,10 @@ fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
 }
 
 // NVIDIA's PC Latency Stats posts its ping to the foreground window as a
-// registered message, which the window hands on, once, for the next frame
-// (see application/reflex.rs), and only once it knows the message.
+// registered message, which the window hands on, once, to the frame that
+// reads its input next (see application/reflex.rs), and only once it knows
+// the message: one that `pump` took, or one that came since, which it takes
+// from the queue on its own, and leaves the other messages there.
 #[test]
 fn a_window_hands_on_pc_latency_stats_ping() {
     unsafe {
@@ -110,6 +112,19 @@ fn a_window_hands_on_pc_latency_stats_ping() {
         post();
         window.pump();
         assert!(window.take_ping());
+        assert!(!window.take_ping());
+
+        let other = RegisterWindowMessageW(windows_core::w!("KGamesWindowTestOther"));
+        assert_ne!(other, 0);
+        window.pump();
+        post();
+        assert!(PostMessageW(Some(hwnd), other, WPARAM(0), LPARAM(0)).as_bool());
+        post();
+        assert!(window.take_ping());
+        assert!(!window.take_ping());
+        let mut message = MSG::default();
+        assert!(PeekMessageW(&mut message, Some(hwnd), other, other, PM_REMOVE as u32).as_bool());
+        window.pump();
         assert!(!window.take_ping());
     }
 }
