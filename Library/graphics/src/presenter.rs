@@ -404,5 +404,9 @@ impl Drop for Presenter {
             let _ = CloseHandle(self.fence_event);
             let _ = CloseHandle(self.waitable);
         }
+        // The back buffers hold the native swap chain, so they go before the
+        // swap chain does: Streamline's proxy, with Streamline, expects to
+        // let go of the native swap chain's last reference itself.
+        self.buffers.clear();
     }
 }
