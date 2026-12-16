@@ -18,7 +18,7 @@ game-input-raw = { path = "../game-input-raw" }
 graphics = { path = "../graphics" }
 json = { path = "../json" }
 present-timing = { path = "../present-timing" }
-reflex = { path = "../reflex" }
+streamline = { path = "../streamline" }
 windows-api-raw = { path = "../windows-api-raw" }
 
 [dependencies.windows-core]

@@ -31,10 +31,12 @@
 //   the cap a little before it can let it go, and the limiter lets it go at
 //   its interval, so frames come at the cap.
 // - NVIDIA Reflex's waits for DXGI and the GPU, as without a pacer, then has
-//   NVIDIA's driver hold the thread in NvAPI_D3D_Sleep, without handling
-//   messages, until the frame can start late enough that it doesn't wait for
-//   the limiter after it reads its input, with Reflex's low latency mode on
-//   at the cap (see application/reflex.rs).
+//   NVIDIA's driver hold the thread in Streamline's slReflexSleep, without
+//   handling messages, until the frame can start late enough that it doesn't
+//   wait for the limiter after it reads its input, with Reflex's low latency
+//   mode on at the cap (see application/reflex.rs). A run that can pace
+//   starts NVIDIA Streamline, for Reflex, before its swap chain, whose
+//   frames then present through Streamline's proxies (see Library/streamline).
 //
 // Every run starts with KGames' pacer, and Ctrl+Shift+Alt+F9 switches to the
 // next: from KGames' to Reflex's, to none, and back to KGames'. The frame
@@ -164,7 +166,25 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // In the cursor's mode that the Cursor setting says, before the window
     // has focus, so that it keeps the cursor that way from the start.
     window.set_cursor_mode(common.cursor);
-    let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
+    // In a run in the foreground, the pacers keep frames to NVIDIA's cap for
+    // the display's refresh rate, which changes with the display's mode. The
+    // display must have G-SYNC on, and NVIDIA's settings be the ones that
+    // Documentation/FramePacer.md says, which nothing here checks. Reflex's
+    // pacer needs NVIDIA Streamline, which starts with the GPU, before the
+    // swap chain. Without Reflex, Reflex's pacer paces nothing, and a notice
+    // says why.
+    let can_pace_run = !scripted && !arguments.no_activate;
+    let choice = AdapterChoice::Monitor(window.monitor());
+    let mut no_reflex = None;
+    let gpu = if can_pace_run {
+        Gpu::with_streamline(choice).or_else(|error| {
+            no_reflex = Some(format!("NVIDIA Streamline didn't start: {error}"));
+            Gpu::new(choice)
+        })
+    } else {
+        Gpu::new(choice)
+    };
+    let mut gpu = gpu.map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
     let (width, height) = window.client_size();
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
@@ -173,12 +193,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
-    // In a run in the foreground, the pacers keep frames to NVIDIA's cap for
-    // the display's refresh rate, which changes with the display's mode. The
-    // display must have G-SYNC on, and NVIDIA's settings be the ones that
-    // Documentation/FramePacer.md says, which nothing here checks. Without
-    // NVIDIA Reflex, Reflex's pacer paces nothing, and a notice says why.
-    let can_pace_run = !scripted && !arguments.no_activate;
     let mut refresh_rate = display.refresh_rate;
     let mut pacer = refresh_rate.filter(|_| can_pace_run).and_then(|rate| Pacer::new(capped_rate(rate)));
     let wait_timer = can_pace_run
@@ -187,8 +201,11 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         .map_err(|error| format!("Couldn't make the wait timer: {error}"))?;
     let mut reflex = None;
     if can_pace_run {
-        match ReflexPacer::new(&gpu.device) {
-            Ok(started) => reflex = Some(started),
+        match no_reflex.map_or_else(|| gpu.reflex().and_then(ReflexPacer::new), Err) {
+            Ok(started) => {
+                window.set_ping_message(started.ping_message());
+                reflex = Some(started);
+            }
             Err(error) => ui.notices.push(reflex_notice(&format!("It didn't start, so its frame pacer paces nothing. {error}"))),
         }
     }
@@ -210,6 +227,13 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // WM_CLOSE, like the taskbar's Close, quits at once.
         if !window.pump() {
             break;
+        }
+        // PC Latency Stats' ping, which the next frame that Reflex's pacer
+        // paces marks, as it reads the input that came with it.
+        if window.take_ping()
+            && let Some(reflex) = &mut reflex
+        {
+            reflex.pinged();
         }
         // Not while minimized, whose client area is off the screen: the
         // setup is checked again once the window is restored.

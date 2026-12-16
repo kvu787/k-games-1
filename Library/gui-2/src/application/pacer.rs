@@ -50,9 +50,10 @@ pub enum FramePacer {
     // got to the screen.
     #[default]
     KGames,
-    // NVIDIA Reflex's low latency mode, at the same cap: the driver holds
-    // each frame in NvAPI_D3D_Sleep, before it reads its input, until it can
-    // start without waiting after it (see application/reflex.rs).
+    // NVIDIA Reflex's low latency mode, through NVIDIA Streamline, at the
+    // same cap: the driver holds each frame in slReflexSleep, before it reads
+    // its input, until it can start without waiting after it (see
+    // application/reflex.rs).
     Reflex,
 }
 

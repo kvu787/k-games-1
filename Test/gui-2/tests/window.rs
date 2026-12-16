@@ -85,3 +85,31 @@ fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     window.set_cursor_mode(CursorMode::GameInput);
     assert_eq!(window.cursor_mode(), CursorMode::GameInput);
 }
+
+// NVIDIA's PC Latency Stats posts its ping to the foreground window as a
+// registered message, which the window hands on, once, for the next frame
+// (see application/reflex.rs), and only once it knows the message.
+#[test]
+fn a_window_hands_on_pc_latency_stats_ping() {
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
+        let mut window = Window::create("Ping", monitor, false).unwrap();
+        let ping = RegisterWindowMessageW(windows_core::w!("PC_Latency_Stats_Ping"));
+        assert_ne!(ping, 0);
+        let hwnd = window.hwnd();
+        let post = || assert!(PostMessageW(Some(hwnd), ping, WPARAM(0), LPARAM(0)).as_bool());
+
+        post();
+        window.pump();
+        assert!(!window.take_ping());
+
+        window.set_ping_message(ping);
+        window.pump();
+        assert!(!window.take_ping());
+        post();
+        post();
+        window.pump();
+        assert!(window.take_ping());
+        assert!(!window.take_ping());
+    }
+}

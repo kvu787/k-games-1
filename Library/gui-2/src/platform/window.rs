@@ -128,6 +128,10 @@ pub struct Window {
     // In Windows' cursor mode, while the window keeps the cursor: where it
     // went since the last frame read its input.
     cursor_moves: Vec<CursorMove>,
+    // The window message of NVIDIA's PC Latency Stats' ping, or 0, and
+    // whether it came since the last call to take_ping.
+    ping_message: u32,
+    pinged: bool,
 }
 
 impl Window {
@@ -182,6 +186,8 @@ impl Window {
                 cursor: CursorKeeper::new(mice),
                 pointer_placed: None,
                 cursor_moves: Vec::new(),
+                ping_message: 0,
+                pinged: false,
             }
         }
     }
@@ -229,12 +235,28 @@ impl Window {
                 if message.message == WM_QUIT as u32 {
                     return false;
                 }
+                if self.ping_message != 0 && message.message == self.ping_message {
+                    self.pinged = true;
+                    continue;
+                }
                 // No TranslateMessage, whose WM_CHARs nothing reads: keys come
                 // from GameInput.
                 DispatchMessageW(&message);
             }
         }
         !self.shared().close_requested.get()
+    }
+
+    // Has `pump` look for the window message that NVIDIA's PC Latency Stats
+    // posts to the foreground window as a ping, while a tool like PresentMon
+    // measures latency (see application/reflex.rs).
+    pub fn set_ping_message(&mut self, message: u32) {
+        self.ping_message = message;
+    }
+
+    // Whether the ping came since the last call.
+    pub fn take_ping(&mut self) -> bool {
+        std::mem::take(&mut self.pinged)
     }
 
     // Waits for a message, like while the window is minimized.

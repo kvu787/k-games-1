@@ -503,15 +503,21 @@ at 116, frames came 116.0 a second, and the input latency was 5.3 ms with the pa
 less than without it. While Windows composes the window's frames, at the display's fixed refreshes,
 the next is due the cap's interval after the last instead.
 
-NVIDIA Reflex's pacer has NVIDIA's driver do it, through [Library/reflex](../reflex/README.md), with
-Reflex's low latency mode on at the cap while it's switched on, and off otherwise. The loop waits
-for DXGI and the GPU, as without a pacer, then the driver holds the thread in `NvAPI_D3D_Sleep`,
-without handling messages, until the frame can start late enough that it doesn't wait for the
-limiter after it reads its input, and the frame says where it is with Reflex's latency markers, as
-it goes. On SpinningCarTest2, with Max Frame Rate and both pacers at 115, frames came 115.0 a second
-with either, and the input latency was 4.8 to 4.9 ms with Reflex's, about 0.4 ms less than with
-KGames'. Without NVIDIA's driver or GPU, Reflex doesn't start, and its pacer paces nothing, which
-the PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
+NVIDIA Reflex's pacer has NVIDIA's driver do it, through NVIDIA Streamline, hooked by hand (see
+[Library/streamline](../streamline/README.md)), with Reflex's low latency mode on at the cap while
+it's switched on, and off otherwise. A run that can pace starts Streamline with its GPU, before its
+swap chain, whose frames then present through Streamline's proxies. The loop waits for DXGI and the
+GPU, as without a pacer, then the driver holds the thread in `slReflexSleep`, without handling
+messages, until the frame can start late enough that it doesn't wait for the limiter after it reads
+its input, and the frame says where it is with PC Latency's markers, as it goes, which the driver
+gets, and PC Latency Stats' ETW events too, for tools like PresentMon. The window hands on PC
+Latency Stats' ping, a window message, to the next frame that Reflex's pacer paces, which marks it.
+NVIDIA asks programs to sleep and mark every frame, with Reflex's low latency mode on or off, for
+the latency stats, but only the frames that Reflex's pacer paces do, so that the other pacers'
+frames are as they'd be without Reflex. On SpinningCarTest2, with Max Frame Rate and both pacers at
+115, frames came 115.0 a second with either, and the input latency was 4.8 to 4.9 ms with Reflex's,
+about 0.4 ms less than with KGames'. Without NVIDIA's driver or GPU, Reflex doesn't start, and its
+pacer paces nothing, which the PerfBar's `Pacer` says, as `no Reflex`, and a notice too.
 
 Every run starts with KGames' pacer, and `Ctrl+Shift+Alt+F9` switches between them (see
 [Input](#input)). Without a pacer, and in a scripted or `--no-activate` run, or on a display whose
@@ -755,7 +761,7 @@ cargo test -p gui-2-tests --test reflex -- --ignored
 | `src/application/run.rs`         | The main loop                                                              |
 | `src/application/pacer.rs`       | Which frame pacer paces, and KGames' pacer: its schedule, each pass's      |
 |                                  | step, and the timer it sleeps on                                           |
-| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/reflex                        |
+| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/streamline                    |
 | `src/application/settings.rs`    | `Settings.json`                                                            |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
 | `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
