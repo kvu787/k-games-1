@@ -67,7 +67,9 @@ error's message is in the next `Err` that a call gives.
 
 ## Using Reflex
 
-`Session::reflex` gives `Reflex` once the device is set, from `slGetFeatureFunction`:
+`Session::reflex` gives `Reflex` once the device is set, from `slGetFeatureFunction`, which a
+program can keep a clone of, for its frames: its calls fail once its session has shut down, as the
+plugins that they're in are gone then.
 
 | Function             | What it does                                                              |
 | -------------------- | ------------------------------------------------------------------------- |
@@ -101,8 +103,8 @@ NVIDIA asks programs to call them on every GPU.
 NVIDIA GPU that KGames needs, that every DLL has NVIDIA's signature, that a session finds Reflex and
 upgrades a factory, a device and its queue to proxies, that the driver takes the options, the sleep
 and the markers, that sessions follow one another, and that WARP has no low latency mode.
-`Test/graphics` presents through the proxies, and `Test/gui-2`'s `reflex.rs` has Reflex hold a real
-swap chain's frames, in a window that's never shown.
+`Test/graphics` tests a `Gpu` with a session, and `Test/gui-2`'s `reflex.rs` has Reflex hold the
+frames of a real swap chain, Streamline's proxy, in a window that's never shown.
 
 ## Layout
 

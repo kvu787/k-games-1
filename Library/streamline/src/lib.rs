@@ -20,6 +20,7 @@ pub mod sl;
 use core::ffi::{c_char, c_void};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, OnceLock};
 
 use windows_api_raw::*;
@@ -47,6 +48,9 @@ struct Interposer {
 
 static INTERPOSER: OnceLock<Result<Interposer, String>> = OnceLock::new();
 
+// A function's address, as GetProcAddress and slGetFeatureFunction give it.
+type Farproc = unsafe extern "system" fn() -> isize;
+
 // Checks sl.interposer.dll's signatures, loads it, and finds its functions.
 fn load_interposer() -> Result<Interposer, String> {
     let path = bin_folder().join("sl.interposer.dll");
@@ -58,7 +62,7 @@ fn load_interposer() -> Result<Interposer, String> {
     if module.0.is_null() {
         return Err(format!("Couldn't load {}: {}", path.display(), windows_core::Error::from_thread()));
     }
-    let find = |name: &'static [u8]| -> Result<unsafe extern "system" fn() -> isize, String> {
+    let find = |name: &'static [u8]| -> Result<Farproc, String> {
         unsafe { GetProcAddress(module, PCSTR(name.as_ptr())) }.ok_or_else(|| {
             let name = String::from_utf8_lossy(&name[..name.len() - 1]);
             format!("{} has no {name}.", path.display())
@@ -67,15 +71,15 @@ fn load_interposer() -> Result<Interposer, String> {
     // Each export has the type that sl_core_api.h gives it.
     unsafe {
         Ok(Interposer {
-            init: core::mem::transmute::<_, sl::Init>(find(b"slInit\0")?),
-            shutdown: core::mem::transmute::<_, sl::Shutdown>(find(b"slShutdown\0")?),
-            is_feature_supported: core::mem::transmute::<_, sl::IsFeatureSupported>(find(b"slIsFeatureSupported\0")?),
-            get_feature_version: core::mem::transmute::<_, sl::GetFeatureVersion>(find(b"slGetFeatureVersion\0")?),
-            set_d3d_device: core::mem::transmute::<_, sl::SetD3dDevice>(find(b"slSetD3DDevice\0")?),
-            upgrade_interface: core::mem::transmute::<_, sl::UpgradeInterface>(find(b"slUpgradeInterface\0")?),
-            get_native_interface: core::mem::transmute::<_, sl::GetNativeInterface>(find(b"slGetNativeInterface\0")?),
-            get_feature_function: core::mem::transmute::<_, sl::GetFeatureFunction>(find(b"slGetFeatureFunction\0")?),
-            get_new_frame_token: core::mem::transmute::<_, sl::GetNewFrameToken>(find(b"slGetNewFrameToken\0")?),
+            init: core::mem::transmute::<Farproc, sl::Init>(find(b"slInit\0")?),
+            shutdown: core::mem::transmute::<Farproc, sl::Shutdown>(find(b"slShutdown\0")?),
+            is_feature_supported: core::mem::transmute::<Farproc, sl::IsFeatureSupported>(find(b"slIsFeatureSupported\0")?),
+            get_feature_version: core::mem::transmute::<Farproc, sl::GetFeatureVersion>(find(b"slGetFeatureVersion\0")?),
+            set_d3d_device: core::mem::transmute::<Farproc, sl::SetD3dDevice>(find(b"slSetD3DDevice\0")?),
+            upgrade_interface: core::mem::transmute::<Farproc, sl::UpgradeInterface>(find(b"slUpgradeInterface\0")?),
+            get_native_interface: core::mem::transmute::<Farproc, sl::GetNativeInterface>(find(b"slGetNativeInterface\0")?),
+            get_feature_function: core::mem::transmute::<Farproc, sl::GetFeatureFunction>(find(b"slGetFeatureFunction\0")?),
+            get_new_frame_token: core::mem::transmute::<Farproc, sl::GetNewFrameToken>(find(b"slGetNewFrameToken\0")?),
         })
     }
 }
@@ -109,6 +113,12 @@ impl Drop for Turn {
         SESSION_ENDED.notify_one();
     }
 }
+
+// The session that's on, counted from 1, or 0 between sessions: a Reflex
+// works only in its own session, as its functions are in plugins that the
+// session's end unloads.
+static SESSION: AtomicU64 = AtomicU64::new(0);
+static SESSIONS: AtomicU64 = AtomicU64::new(0);
 
 // What Streamline last logged as an error, which the errors here add.
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
@@ -188,6 +198,7 @@ impl Session {
         };
         LAST_ERROR.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take();
         check("slInit", unsafe { (interposer.init)(&preferences, sl::SDK_VERSION) })?;
+        SESSION.store(SESSIONS.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Release);
         Ok(Session {
             interposer,
             reflex: None,
@@ -231,26 +242,27 @@ impl Session {
         Ok(())
     }
 
-    fn feature_function(&self, feature: u32, name: &'static [u8]) -> Result<unsafe extern "system" fn() -> isize, String> {
+    fn feature_function(&self, feature: u32, name: &'static [u8]) -> Result<Farproc, String> {
         let mut function: *mut c_void = core::ptr::null_mut();
         let shown = String::from_utf8_lossy(&name[..name.len() - 1]);
         check(&format!("slGetFeatureFunction({shown})"), unsafe { (self.interposer.get_feature_function)(feature, PCSTR(name.as_ptr()), &mut function) })?;
         if function.is_null() {
             return Err(format!("slGetFeatureFunction gave no {shown}."));
         }
-        Ok(unsafe { core::mem::transmute::<*mut c_void, unsafe extern "system" fn() -> isize>(function) })
+        Ok(unsafe { core::mem::transmute::<*mut c_void, Farproc>(function) })
     }
 
     fn find_reflex(&self) -> Result<Reflex, String> {
         // Each function has the type that sl_reflex.h or sl_pcl.h gives it.
         unsafe {
             Ok(Reflex {
-                get_state: core::mem::transmute::<_, sl::ReflexGetState>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexGetState\0")?),
-                sleep: core::mem::transmute::<_, sl::ReflexSleep>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexSleep\0")?),
-                set_options: core::mem::transmute::<_, sl::ReflexSetOptions>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexSetOptions\0")?),
-                pcl_get_state: core::mem::transmute::<_, sl::PclGetState>(self.feature_function(sl::FEATURE_PCL, b"slPCLGetState\0")?),
-                set_marker: core::mem::transmute::<_, sl::PclSetMarker>(self.feature_function(sl::FEATURE_PCL, b"slPCLSetMarker\0")?),
+                get_state: core::mem::transmute::<Farproc, sl::ReflexGetState>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexGetState\0")?),
+                sleep: core::mem::transmute::<Farproc, sl::ReflexSleep>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexSleep\0")?),
+                set_options: core::mem::transmute::<Farproc, sl::ReflexSetOptions>(self.feature_function(sl::FEATURE_REFLEX, b"slReflexSetOptions\0")?),
+                pcl_get_state: core::mem::transmute::<Farproc, sl::PclGetState>(self.feature_function(sl::FEATURE_PCL, b"slPCLGetState\0")?),
+                set_marker: core::mem::transmute::<Farproc, sl::PclSetMarker>(self.feature_function(sl::FEATURE_PCL, b"slPCLSetMarker\0")?),
                 get_new_frame_token: self.interposer.get_new_frame_token,
+                session: SESSION.load(Ordering::Acquire),
             })
         }
     }
@@ -271,8 +283,11 @@ impl Session {
             // Streamline left it as it was.
             return Ok(native.clone());
         }
-        // The proxy starts with one reference, the program's.
-        Ok(unsafe { T::from_raw(raw) })
+        // The proxy starts with one reference, the program's, as the newest
+        // version of its interface that the native object has, like
+        // IDXGIFactory7, which gives itself for each older one.
+        let proxy = unsafe { windows_core::IUnknown::from_raw(raw) };
+        proxy.cast::<T>().map_err(|error| format!("Streamline's proxy isn't a {}: {error}", core::any::type_name::<T>()))
     }
 
     // The native object behind one of Streamline's proxies, for the calls
@@ -292,6 +307,7 @@ impl Session {
 impl Drop for Session {
     fn drop(&mut self) {
         self.reflex = None;
+        SESSION.store(0, Ordering::Release);
         if let Err(error) = check("slShutdown", unsafe { (self.interposer.shutdown)() }) {
             let _ = writeln!(std::io::stderr(), "{error}");
         }
@@ -391,8 +407,10 @@ pub struct Report {
     pub gpu_frame_us: u32,
 }
 
-// Reflex's and PCL's functions, from their plugins, which a session holds
-// while they're loaded.
+// Reflex's and PCL's functions, from their plugins, which work while the
+// session that found them is on, and fail once it's shut down, as the
+// plugins are gone. A program can keep a clone, for its frames.
+#[derive(Clone)]
 pub struct Reflex {
     get_state: sl::ReflexGetState,
     sleep: sl::ReflexSleep,
@@ -400,9 +418,20 @@ pub struct Reflex {
     pcl_get_state: sl::PclGetState,
     set_marker: sl::PclSetMarker,
     get_new_frame_token: sl::GetNewFrameToken,
+    session: u64,
 }
 
 impl Reflex {
+    // Fails once its session has shut down.
+    fn on(&self, function: &str) -> Result<(), String> {
+        if SESSION.load(Ordering::Acquire) == self.session {
+            Ok(())
+        } else {
+            Err(format!("{function} wasn't called: its Streamline session has shut down."))
+        }
+    }
+
+
     pub fn set_options(&self, options: Options) -> Result<(), String> {
         let options = sl::ReflexOptions {
             base: sl::Base::new(sl::REFLEX_OPTIONS, 1),
@@ -416,12 +445,14 @@ impl Reflex {
             virtual_key: 0,
             id_thread: 0,
         };
+        self.on("slReflexSetOptions")?;
         check("slReflexSetOptions", unsafe { (self.set_options)(&options) })
     }
 
     // Reflex's state, and the driver's latency reports for the last 64
     // frames, oldest first, if it has them.
     pub fn state_and_reports(&self) -> Result<(State, Vec<Report>), String> {
+        self.on("slReflexGetState")?;
         let mut state = sl::ReflexState::new();
         check("slReflexGetState", unsafe { (self.get_state)(&mut *state) })?;
         let reports = if state.latency_report_available {
@@ -471,12 +502,14 @@ impl Reflex {
             base: sl::Base::new(sl::PCL_STATE, 1),
             stats_window_message: 0,
         };
+        self.on("slPCLGetState")?;
         check("slPCLGetState", unsafe { (self.pcl_get_state)(&mut state) })?;
         Ok(state.stats_window_message)
     }
 
     // The frame with the index, whose token Streamline keeps.
     pub fn frame(&self, index: u32) -> Result<Frame, String> {
+        self.on("slGetNewFrameToken")?;
         let mut token: *const c_void = core::ptr::null();
         check("slGetNewFrameToken", unsafe { (self.get_new_frame_token)(&mut token, &index) })?;
         Ok(Frame { index, token })
@@ -484,10 +517,12 @@ impl Reflex {
 
     // Sleeps for as long as Reflex's mode asks, before the frame reads input.
     pub fn sleep(&self, frame: Frame) -> Result<(), String> {
+        self.on("slReflexSleep")?;
         check("slReflexSleep", unsafe { (self.sleep)(frame.token) })
     }
 
     pub fn mark(&self, frame: Frame, marker: Marker) -> Result<(), String> {
+        self.on("slPCLSetMarker")?;
         check("slPCLSetMarker", unsafe { (self.set_marker)(marker as u32, frame.token) })
     }
 }
