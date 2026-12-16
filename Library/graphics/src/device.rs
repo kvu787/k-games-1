@@ -1,5 +1,7 @@
 // The GPU: its adapter, device, command queue and fence, and a command list
-// for setup work, like copying meshes into GPU memory.
+// for setup work, like copying meshes into GPU memory, and, for a Gpu that
+// asks for it, an NVIDIA Streamline session, for Reflex, which its swap
+// chains present through (see Library/streamline).
 
 use windows_api::check_handle;
 use windows_api_raw::*;
@@ -97,6 +99,11 @@ pub struct VideoMemory {
 }
 
 pub struct Gpu {
+    // First, so that it goes before the device, the queue and the factory,
+    // as NVIDIA asks, once the GPU has finished its work.
+    streamline: Option<Streamlined>,
+    // The program's own factory, device and queue, never Streamline's
+    // proxies, which only swap chains need.
     pub factory: IDXGIFactory6,
     pub adapter: IDXGIAdapter1,
     // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
@@ -114,6 +121,19 @@ pub struct Gpu {
 
 impl Gpu {
     pub fn new(choice: AdapterChoice) -> Result<Self> {
+        Self::make(choice, None)
+    }
+
+    // As `new`, with a Streamline session, which starts first, as NVIDIA
+    // asks, for Reflex: the Gpu's swap chains present through Streamline's
+    // proxies. Streamline has one session for a process at a time, so this
+    // waits for another Gpu's to end.
+    pub fn with_streamline(choice: AdapterChoice) -> Result<Self> {
+        let session = streamline::Session::start().map_err(streamline_error)?;
+        Self::make(choice, Some(session))
+    }
+
+    fn make(choice: AdapterChoice, session: Option<streamline::Session>) -> Result<Self> {
         // Before the device, so that the GPU's scheduler has the priority
         // for all of the process's devices.
         let priority = GpuPriority::from_environment()?;
@@ -132,10 +152,13 @@ impl Gpu {
                 .trim_end_matches('\0')
                 .to_string();
 
-            let queue: ID3D12CommandQueue = device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
-                Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
-                ..Default::default()
-            })?;
+            let streamline = session
+                .map(|session| Streamlined::new(session, &factory, description.AdapterLuid, &device))
+                .transpose()?;
+            let queue: ID3D12CommandQueue = match &streamline {
+                Some(streamlined) => streamlined.session.native(&streamlined.queue).map_err(streamline_error)?,
+                None => device.CreateCommandQueue(&QUEUE)?,
+            };
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
             let fence_event = CreateEventW(None, false, false, None);
             check_handle(fence_event.0)?;
@@ -147,6 +170,7 @@ impl Gpu {
 
             let info_queue = if debug { device.cast::<ID3D12InfoQueue>().ok() } else { None };
             Ok(Self {
+                streamline,
                 factory,
                 adapter,
                 name,
@@ -159,6 +183,44 @@ impl Gpu {
                 setup_list,
                 info_queue,
             })
+        }
+    }
+
+    // Whether the Gpu has a Streamline session.
+    pub fn streamline(&self) -> Option<&streamline::Session> {
+        self.streamline.as_ref().map(|streamlined| &streamlined.session)
+    }
+
+    // Streamline's Reflex, or why there's none: the Gpu has no Streamline
+    // session, or Streamline has no Reflex for the GPU, like with a driver
+    // that's too old. On a GPU that isn't NVIDIA's, Streamline has Reflex,
+    // but no low latency mode (see streamline::State).
+    pub fn reflex(&self) -> std::result::Result<&streamline::Reflex, String> {
+        let streamlined = self.streamline.as_ref().ok_or("The GPU has no Streamline session.")?;
+        match &streamlined.no_reflex {
+            Some(why) => Err(why.clone()),
+            None => streamlined.session.reflex().ok_or_else(|| "Streamline didn't find Reflex.".to_string()),
+        }
+    }
+
+    // What swap chains are made with: Streamline's proxies of the factory and
+    // of a direct queue, with Streamline, whose swap chains are its proxies
+    // too, or else the Gpu's own.
+    pub(crate) fn swap_chain_factory(&self) -> &IDXGIFactory6 {
+        self.streamline.as_ref().map_or(&self.factory, |streamlined| &streamlined.factory)
+    }
+
+    pub(crate) fn swap_chain_queue(&self) -> &ID3D12CommandQueue {
+        self.streamline.as_ref().map_or(&self.queue, |streamlined| &streamlined.queue)
+    }
+
+    // The native object behind one of Streamline's proxies, like a swap
+    // chain, for the calls that Streamline doesn't hook, or the object
+    // itself, without Streamline.
+    pub(crate) fn native<T: Interface>(&self, object: &T) -> Result<T> {
+        match &self.streamline {
+            Some(streamlined) => streamlined.session.native(object).map_err(streamline_error),
+            None => Ok(object.clone()),
         }
     }
 
@@ -289,6 +351,52 @@ impl Drop for Gpu {
         unsafe {
             let _ = CloseHandle(self.fence_event);
         }
+    }
+}
+
+// A direct command queue's description.
+const QUEUE: D3D12_COMMAND_QUEUE_DESC = D3D12_COMMAND_QUEUE_DESC {
+    Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
+    Priority: 0,
+    Flags: 0,
+    NodeMask: 0,
+};
+
+fn streamline_error(message: String) -> Error {
+    Error::new(E_FAIL, message)
+}
+
+// A Gpu's Streamline session, hooked by hand, and its proxies for what swap
+// chains are made with. The proxies go first, while the session is still on,
+// as a proxy queue points to the proxy device without holding it, and the
+// session shuts down after them.
+struct Streamlined {
+    factory: IDXGIFactory6,
+    queue: ID3D12CommandQueue,
+    _device: ID3D12Device,
+    // Why Streamline has no Reflex for the GPU, if it hasn't.
+    no_reflex: Option<String>,
+    session: streamline::Session,
+}
+
+impl Streamlined {
+    // Gives Streamline the device, and makes the proxies. A failure shuts
+    // the session down before the device goes.
+    fn new(mut session: streamline::Session, factory: &IDXGIFactory6, adapter: LUID, device: &ID3D12Device) -> Result<Streamlined> {
+        let no_reflex = [streamline::sl::FEATURE_REFLEX, streamline::sl::FEATURE_PCL]
+            .into_iter()
+            .find_map(|feature| session.supports(feature, adapter).err());
+        session.set_d3d12_device(device, no_reflex.is_none()).map_err(streamline_error)?;
+        let proxy_factory = session.upgrade(factory).map_err(streamline_error)?;
+        let proxy_device = session.upgrade(device).map_err(streamline_error)?;
+        let queue: ID3D12CommandQueue = unsafe { proxy_device.CreateCommandQueue(&QUEUE)? };
+        Ok(Streamlined {
+            factory: proxy_factory,
+            queue,
+            _device: proxy_device,
+            no_reflex,
+            session,
+        })
     }
 }
 

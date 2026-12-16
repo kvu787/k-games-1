@@ -170,6 +170,7 @@ dependencies = [
 name = "graphics"
 version = "0.1.0"
 dependencies = [
+ "streamline",
  "windows-api",
  "windows-api-raw",
  "windows-core",

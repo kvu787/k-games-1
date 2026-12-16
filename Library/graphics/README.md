@@ -10,6 +10,7 @@ widgets go on top.
 | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `Gpu`                                                       | The adapter, device, command queue and fence, and `run`, which records,    |
 |                                                             | runs and waits for setup work, like copying meshes into GPU memory         |
+| `Gpu::with_streamline`, `Gpu::reflex`                       | A Gpu with an NVIDIA Streamline session, and its Reflex                    |
 | `AdapterChoice`                                             | The GPU that a monitor is an output of, the fastest one, or WARP           |
 | `GpuPriority`, `set_gpu_priority`, `gpu_priority`           | Where the GPU's scheduler puts the process's work among other processes'   |
 | `Presenter`                                                 | A window's swap chain, with `poll_ready`, `begin` and `present`            |
@@ -62,6 +63,20 @@ game's, holds up neither the window's messages nor the main loop.
 
 The GPU that draws is the one that the window's monitor is an output of: drawing with another would
 add a copy between GPUs to every frame, and keep Windows from flipping frames straight to the screen.
+
+## NVIDIA Streamline
+
+`Gpu::with_streamline` starts an NVIDIA Streamline session before it makes the factory and the
+device, for NVIDIA Reflex (see [Library/streamline](../streamline/README.md)), which
+`Gpu::reflex` gives, and which Library/gui-2's frame pacer with Reflex paces frames with. Streamline
+is hooked by hand: the Gpu's `factory`, `device` and `queue` are the program's own, and take all
+its work, but the Gpu keeps Streamline's proxies for a factory, a device and a queue, which only
+swap chains are made with, so a `Presenter`'s swap chain is Streamline's proxy, whose `Present`,
+`ResizeBuffers`, `GetBuffer` and `GetCurrentBackBufferIndex` Streamline hooks. Its waitable object
+and its maximum frame latency come from the native swap chain. As the Gpu drops, the proxies go,
+then the session shuts down, before the device, the queue and the factory go, as NVIDIA asks.
+Streamline has one session for a process at a time, so `with_streamline` waits for another Gpu's
+session to end.
 
 ## GPU priority
 

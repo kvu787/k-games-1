@@ -28,6 +28,8 @@ const BUFFER_COUNT: u32 = 2;
 const FLAGS: u32 = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32 | DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING as u32;
 
 pub struct Presenter {
+    // Streamline's proxy, with Streamline: Present, ResizeBuffers, GetBuffer
+    // and GetCurrentBackBufferIndex are what Streamline hooks.
     swap_chain: IDXGISwapChain3,
     waitable: HANDLE,
     buffers: Vec<ID3D12Resource>,
@@ -74,10 +76,14 @@ impl Presenter {
                 Flags: FLAGS,
                 ..Default::default()
             };
+            // With Streamline, the swap chain is its proxy, for Present and
+            // the rest of what it hooks, and the native swap chain takes
+            // every other call.
             let swap_chain: IDXGISwapChain3 = gpu
-                .factory
-                .CreateSwapChainForHwnd(&gpu.queue, window, &description, None, None)?
+                .swap_chain_factory()
+                .CreateSwapChainForHwnd(gpu.swap_chain_queue(), window, &description, None, None)?
                 .cast()?;
+            let native = gpu.native(&swap_chain)?;
             // DXGI would otherwise watch the window's messages, and switch it
             // to fullscreen with SetFullscreenState on Alt+Enter, which
             // changes the display's mode, as Direct3D 12 has no exclusive
@@ -86,8 +92,8 @@ impl Presenter {
             gpu.factory
                 .MakeWindowAssociation(window, (DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER) as u32)
                 .ok()?;
-            swap_chain.SetMaximumFrameLatency(1).ok()?;
-            let waitable = swap_chain.GetFrameLatencyWaitableObject();
+            native.SetMaximumFrameLatency(1).ok()?;
+            let waitable = native.GetFrameLatencyWaitableObject();
             let views = DescriptorHeap::new(&gpu.device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, BUFFER_COUNT * 2, false)?;
             let (allocator, list) = command_list(&gpu.device)?;
             let fence_event = CreateEventW(None, false, false, None);

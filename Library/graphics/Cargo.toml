@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+streamline = { path = "../streamline" }
 windows-api = { path = "../windows-api" }
 windows-api-raw = { path = "../windows-api-raw" }
 
