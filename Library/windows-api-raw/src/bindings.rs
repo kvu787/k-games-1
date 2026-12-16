@@ -961,6 +961,14 @@ pub unsafe fn RegisterClassExW(param0: *const WNDCLASSEXW) -> ATOM {
     unsafe { RegisterClassExW(param0) }
 }
 #[inline]
+pub unsafe fn RegisterWindowMessageW<P0>(lpstring: P0) -> u32
+where
+    P0: windows_core::Param<windows_core::PCWSTR>,
+{
+    windows_core::link!("user32.dll" "system" fn RegisterWindowMessageW(lpstring : windows_core::PCWSTR) -> u32);
+    unsafe { RegisterWindowMessageW(lpstring.param().abi()) }
+}
+#[inline]
 pub unsafe fn ReleaseDC(hwnd: Option<HWND>, hdc: HDC) -> i32 {
     windows_core::link!("user32.dll" "system" fn ReleaseDC(hwnd : HWND, hdc : HDC) -> i32);
     unsafe { ReleaseDC(hwnd.unwrap_or(core::mem::zeroed()) as _, hdc) }

@@ -398,6 +398,10 @@ WS_EX_NOACTIVATE
 PostMessageW
 WM_APP
 
+// Test/gui-2: a registered window message, like NVIDIA's PC Latency Stats'
+// ping, which the window hands on to Reflex's frame pacer
+RegisterWindowMessageW
+
 // Library/graphics: the process's GPU scheduling priority, which coding
 // agents' runs lower, so that a game the user is playing keeps its frames
 D3DKMTGetProcessSchedulingPriorityClass
