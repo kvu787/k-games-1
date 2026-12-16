@@ -268,47 +268,60 @@ pacer's input latency was 5.25 ms and 5.19 ms.
 ## NVIDIA Reflex
 
 `Ctrl+Shift+Alt+F9` switches from the pacer above to one that NVIDIA's driver does, with NVIDIA
-Reflex's low latency mode, which [Library/reflex](../Library/reflex/README.md) calls through NVAPI,
-without NVIDIA's Reflex SDK or Streamline. `application/reflex.rs` has it pace the frames:
+Reflex's low latency mode, through NVIDIA Streamline 2.14.16, NVIDIA's own way into Reflex for
+games, hooked by hand (see [Library/streamline](../Library/streamline/README.md)). A run that can
+pace starts Streamline with its GPU, before its swap chain, which is then Streamline's proxy, whose
+`Present` Streamline hooks. Until 2026-12-16, KGames called Reflex's functions in NVIDIA's driver
+through NVAPI itself, without Streamline: the measurements of 2026-12-15 below are of that, and
+[Streamline against NVAPI](#streamline-against-nvapi) compares the two. `application/reflex.rs` has
+it pace the frames:
 
-- While Reflex's pacer is switched on, the driver's sleep mode is low latency, at the same cap, `C`,
-  with a minimum interval of `1 / C` rounded up to a whole microsecond: 8,696 µs at 115, 114.995
-  frames a second, so that it never lets frames go sooner than Max Frame Rate would. It doesn't ask
-  for boost, or for the driver to optimize with the markers. While another pacer is switched on, or
-  none, the sleep mode is off, as a device starts, so that the driver holds frames as it does
-  without Reflex.
-- Each frame waits for DXGI and the GPU, as without a pacer, then calls `NvAPI_D3D_Sleep`, which
-  holds the thread until the frame can start late enough that it doesn't wait for the limiter after
-  it reads its input: the limiter's wait moves from `Present`, after the input, to the sleep,
-  before it. The sleep comes after the wait for DXGI, so that the time from the sleep to `Present`
-  that the driver sees is the frame's own, and not a wait for the last frame to get to the screen.
-  Messages that come during the sleep wait for the frame, as during the pacer's spin.
-- Then the frame says where it is with Reflex's latency markers, with a number that goes up by one a
-  frame: `SIMULATION_START` as the sleep ends, before the input, `SIMULATION_END` and
-  `RENDERSUBMIT_START` once the input has done what it does, before the frame's first Direct3D call,
-  `RENDERSUBMIT_END` once its commands are on the GPU, and `PRESENT_START` and `PRESENT_END` around
-  `Present`.
+- While Reflex's pacer is switched on, Reflex's options, `slReflexSetOptions`, which set the
+  driver's sleep mode, are low latency, at the same cap, `C`, with a frame limit of `1 / C` rounded
+  up to a whole microsecond: 8,696 µs at 115, 114.995 frames a second, so that it never lets frames
+  go sooner than Max Frame Rate would. It doesn't ask for boost, or for the driver to optimize with
+  the markers. While another pacer is switched on, or none, Reflex is off, as it starts, so that the
+  driver holds frames as it does without Reflex.
+- Each frame waits for DXGI and the GPU, as without a pacer, then calls `slReflexSleep`, which calls
+  the driver's `NvAPI_D3D_Sleep`, which holds the thread until the frame can start late enough that
+  it doesn't wait for the limiter after it reads its input: the limiter's wait moves from `Present`,
+  after the input, to the sleep, before it. The sleep comes after the wait for DXGI, so that the
+  time from the sleep to `Present` that the driver sees is the frame's own, and not a wait for the
+  last frame to get to the screen. Messages that come during the sleep wait for the frame, as during
+  the pacer's spin.
+- Then the frame says where it is with PC Latency's markers, `slPCLSetMarker`, with the frame's
+  token, for a number that goes up by one a frame: `eSimulationStart` as the sleep ends, before the
+  input, `eSimulationEnd` and `eRenderSubmitStart` once the input has done what it does, before the
+  frame's first Direct3D call, `eRenderSubmitEnd` once its commands are on the GPU, and
+  `ePresentStart` and `ePresentEnd` around `Present`. Streamline gives each to the driver, and to PC
+  Latency Stats' ETW events, which tools like PresentMon read. PC Latency Stats' ping, a window
+  message that it posts while such a tool measures, goes to the frame that reads its input next,
+  which marks `ePCLatencyPing` after its sleep, as the ping most often comes during it, and before
+  its input, which comes from GameInput then.
 
 How the driver times each frame, NVIDIA doesn't publish. The loop doesn't know when the driver means
-a frame to start, so the PerfBar's `Late` is `-`. Without NVIDIA's driver, or on a GPU that isn't
-NVIDIA's, Reflex doesn't start, and while Reflex's pacer is switched on, nothing paces the frames:
-the PerfBar says `Pacer = no Reflex`, and a notice says why. So it is for the rest of the run if the
-driver fails a call later.
+a frame to start, so the PerfBar's `Late` is `-`. If Streamline doesn't start, or on a GPU that
+isn't NVIDIA's, for which Streamline has Reflex, but no low latency mode, Reflex's pacer doesn't
+start, and while it's switched on, nothing paces the frames: the PerfBar says `Pacer = no Reflex`,
+and a notice says why. So it is for the rest of the run if Streamline fails a call later.
 
-On 2026-12-15, with a swap chain in a window that's never shown, whose frames Windows composed at
-the display's fixed 120 Hz, at a cap of 60, the driver held each frame about 16.2 ms in its sleep,
-frames started 16.67 ms apart, and `Present` took about 0.2 ms. The driver said that it kept the
-latency low from about the 20th frame, and its latency report, `NvAPI_D3D_GetLatency`, had the last
-64 frames' markers, numbered as the frames were, and each frame's in order. Without a swap chain,
-its sleep returned at once.
+On 2026-12-15, through NVAPI, with a swap chain in a window that's never shown, whose frames Windows
+composed at the display's fixed 120 Hz, at a cap of 60, the driver held each frame about 16.2 ms in
+its sleep, frames started 16.67 ms apart, and `Present` took about 0.2 ms. The driver said that it
+kept the latency low from about the 20th frame, and its latency report, `NvAPI_D3D_GetLatency`, had
+the last 64 frames' markers, numbered as the frames were, and each frame's in order. Without a swap
+chain, its sleep returned at once. On 2026-12-16, both through NVAPI and through Streamline, frames
+started 16.67 ms apart, but the sleep held each only 8.8 to 14.5 ms, and the loop waited 1.9 to 7.6
+ms for DXGI before it, which takes the frame as the display's next refresh composes the hidden
+window: where the frames land among the refreshes changes from run to run.
 
 ### Reflex's pacer against KGames'
 
-On 2026-12-15, on CVVNY2, with Max Frame Rate and the pacers at 115, SpinningCarTest2 in the
-foreground, a mouse moving in circles from `SendInput` 1000 times a second, and `Ctrl+Shift+Alt+F9`,
-also from `SendInput`, switching between the pacers, over two or three runs of 15 seconds of each,
-with FrameTimes `--scan-line` and PresentMon 2.6.1, which lost events, and gave no screen times. The
-input latency is the PerfBar's at each run's end:
+On 2026-12-15, through NVAPI, on CVVNY2, with Max Frame Rate and the pacers at 115, SpinningCarTest2
+in the foreground, a mouse moving in circles from `SendInput` 1000 times a second, and
+`Ctrl+Shift+Alt+F9`, also from `SendInput`, switching between the pacers, over two or three runs of
+15 seconds of each, with FrameTimes `--scan-line` and PresentMon 2.6.1, which lost events, and gave
+no screen times. The input latency is the PerfBar's at each run's end:
 
 | Pacer  | Frames a second | Between presents, 5th to 95th percentile | In `Present` (median) | Mid-refresh | Input latency     |
 | ------ | --------------- | ---------------------------------------- | --------------------- | ----------- | ----------------- |
@@ -358,8 +371,71 @@ interval and the refresh interval, until 42 frames, 0.34 seconds, after the swit
 the cap. In the second after the switch, the PerfBar said 118.6 frames a second, and an input
 latency that rose to 13.0 ms by 1.25 seconds after it, and never above: the frames meanwhile were
 no later than without a pacer. `nvapi.h` recommends calling the sleep with low latency off too, for
-Max Frame Rate to benefit from, but without a pacer, the loop is meant to leave NVIDIA's limiter to
-hold frames in `Present`, so it calls the sleep only while Reflex's pacer is switched on.
+Max Frame Rate to benefit from, and Streamline's guide asks programs to call the sleep and the
+markers on every frame, for PC Latency Stats, but without a pacer, the loop is meant to leave
+NVIDIA's limiter to hold frames in `Present`, and with KGames' pacer, to hold them as without
+Reflex, so it calls them only while Reflex's pacer is switched on.
+
+### Streamline against NVAPI
+
+On 2026-12-16, on CVVNY2, as above, a release build of SpinningCarTest2 through NVAPI, as KGames was
+on 2026-12-15, and one through Streamline, each of which logged each frame's times, ran in turns:
+NVAPI, Streamline, Streamline, NVAPI, and so again, four runs of each, each with 12 seconds of
+Reflex's pacer, KGames', none, and Reflex's again, with FrameTimes `--scan-line` and PresentMon
+2.6.1. Between presents and in `Present` are PresentMon's, over all of a build's runs. The input
+latency is the PerfBar's at each phase's end. CPU is the process's time, as a share of one core:
+
+| Pacer  | Build      | Between presents, 5th to 95th percentile | In `Present` (median) | Mid-refresh | Input latency     | CPU |
+| ------ | ---------- | ---------------------------------------- | --------------------- | ----------- | ----------------- | --- |
+| Reflex | NVAPI      | 8.56 to 8.82 ms                          | 0.13 ms               | 0 to 20     | 4.88 to 4.95 ms   | 48% |
+| Reflex | Streamline | 8.58 to 8.80 ms                          | 0.13 ms               | 1 to 34     | 4.79 to 4.95 ms   | 47% |
+| KGames | NVAPI      | 8.59 to 8.80 ms                          | 0.66 ms               | 1 to 2      | 5.27 to 5.32 ms   | 30% |
+| KGames | Streamline | 8.61 to 8.79 ms                          | 0.67 ms               | 1 to 2      | 5.29 to 5.34 ms   | 29% |
+| None   | NVAPI      | 8.52 to 8.89 ms                          | 8.34 ms               | 15 to 21    | 12.99 to 13.03 ms | 14% |
+| None   | Streamline | 8.55 to 8.86 ms                          | 8.36 ms               | 1 to 12     | 12.98 to 13.03 ms | 13% |
+
+In every phase, frames came 115.0 a second, never one twice the median after the last, with the
+screen times 0.34 to 0.36 ms before the first line, and Reflex's sleep held each about 8.1 ms (the
+median) with either build. With 24 threads keeping every core busy, in two runs of each, the input
+latency with Reflex's pacer was 4.82 ms and 4.82 ms through NVAPI, and 4.82 ms and 4.80 ms through
+Streamline, and with KGames' pacer, 5.33 ms with each. Over 60 seconds of Reflex's pacer, the screen
+changed at most 9.55 ms apart through NVAPI and 9.93 ms through Streamline, 13 and 14 of 6,897
+frames came mid-refresh, and frames started 8.696 ms apart, with a standard deviation of 0.024 ms
+through NVAPI and 0.030 ms through Streamline. From Reflex's pacer to none, each went as above: two
+frames at once, then frames at the display's refresh interval. In the later runs below, one frame
+came twice the median after the last in 4 phases through NVAPI and 1 through Streamline, each
+waiting a refresh more for DXGI, 4 of them about 9.6 seconds after the switch to KGames' pacer, at
+the same time in each run.
+
+The time from the end of Reflex's sleep to the `Present` call was one of two lengths, about 0.12 ms
+or about 0.22 ms, with either build: the longer in 57% to 70% of the frames of each run through
+NVAPI, and in 2% to 60% through Streamline, depending on the run. The runs with the fewest long
+frames had the least input latency, 4.79 and 4.80 ms. A build that logged the time around each of
+Reflex's calls found the difference in none of them, but in the frame's draw and
+`ExecuteCommandLists`: 70 µs or 200 µs while Reflex's low latency mode was on, with either build, 73
+to 76 µs with KGames' pacer, and never long with every core busy, so it's the driver's, or the
+CPU's. Over three runs of each, the median from the sleep's end to `Present` was 229.5 µs through
+NVAPI and 228.7 µs through Streamline. Each marker took 0.3 to 1.7 µs (the median) through NVAPI,
+and 0.5 to 1.8 µs through Streamline, except that in 1% to 2% of Streamline's frames, 0.2 to 0.45
+seconds apart, `ePresentStart`'s took 100 to 180 µs, which NVAPI's did in 1 frame of 1,795. Called
+in a loop, without frames, the sleep and a marker each took 0.3 µs through NVAPI and 0.4 µs through
+Streamline.
+
+PresentMon 2.6.1 `--track_pc_latency` got PC Latency Stats' events only through Streamline, as
+NVAPI's markers go to the driver alone. Its PC latency, from the ping to the screen, was 4.77 ms and
+5.17 ms (the median) over two runs of Reflex's pacer, whose PerfBar said 4.87 ms and 4.90 ms. Before
+KGames marked the ping on the frame whose sleep it came during, which reads the input that came with
+it, it marked it on the next frame, and PC latency was 12.96 ms, about a frame more than the
+input's.
+
+Streamline costs a little as the program starts, and while it runs, whichever pacer is switched on.
+The window showed 390 to 472 ms after the program started, against 242 to 333 ms through NVAPI, as
+Streamline checks NVIDIA's signatures on its DLLs, and loads them. The process had 14 MB more
+working set and private memory, 113 MB against 99 MB, 4 to 5 more threads, about 155 more handles,
+and 11 more modules. The CPU time was the same: 45% to 48% of a core with Reflex's pacer, 24% to 30%
+with KGames', and 10% to 14% without a pacer. So the two drive the driver the same way: the same
+sleep, the same frames, at the same input latency, and Streamline gives PC Latency Stats what tools
+like PresentMon need, for about 140 ms more at the start, and 14 MB.
 
 ## Results
 
@@ -483,9 +559,8 @@ about 5.3 ms.
 - **Max Frame Rate under the cap.** The pacer takes it that NVIDIA's limiter is at the cap, or off.
   At a lower one, like 100 at 120 Hz, the limiter would hold every frame.
 - **Library/gui-1,** whose main loop is the same, without a pacer.
-- **Reflex's PC Latency stats,** the ETW events of the same markers that NVIDIA asks games with
-  Reflex to report, which NVIDIA's overlay and FrameView read (see
-  [Library/reflex](../Library/reflex/README.md#what-it-doesnt-do)).
+- **Reflex's sleep and markers in every frame,** which NVIDIA asks for, for PC Latency Stats: the
+  other pacers' frames have none (see [NVIDIA Reflex](#nvidia-reflex)).
 
 ## The designs that it replaced
 
