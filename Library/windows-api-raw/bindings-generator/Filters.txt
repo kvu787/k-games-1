@@ -159,11 +159,52 @@ GetModuleHandleExW
 GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
 GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT
 
-// Loading a DLL from System32, and finding a function in it, like NVIDIA's
-// nvapi64.dll, which Library/reflex calls Reflex through
+// Loading a DLL from its folder, or System32, and finding a function in it,
+// like NVIDIA Streamline's sl.interposer.dll, which Library/streamline loads
 GetProcAddress
 LoadLibraryExW
+LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR
 LOAD_LIBRARY_SEARCH_SYSTEM32
+
+// Checking a DLL's signatures before loading it, as NVIDIA asks for
+// Streamline's sl.interposer.dll: Windows' check of the signature, and the
+// public key of NVIDIA's own signature nested in it
+WinVerifyTrust
+WINTRUST_DATA
+WINTRUST_FILE_INFO
+WINTRUST_SIGNATURE_SETTINGS
+CERT_STRONG_SIGN_PARA
+CERT_STRONG_SIGN_OID_INFO_CHOICE
+WSS_GET_SECONDARY_SIG_COUNT
+WSS_VERIFY_SPECIFIC
+WTD_CHOICE_FILE
+WTD_REVOKE_NONE
+WTD_STATEACTION_CLOSE
+WTD_STATEACTION_VERIFY
+WTD_UI_NONE
+CertCloseStore
+CertFindCertificateInStore
+CertFreeCertificateContext
+CertOpenStore
+CryptDecodeObjectEx
+CryptMsgClose
+CryptMsgGetParam
+CryptMsgOpenToDecode
+CryptMsgUpdate
+CryptQueryObject
+CMSG_SIGNER_INFO
+CMSG_SIGNER_INFO_PARAM
+CERT_CLOSE_STORE_FORCE_FLAG
+CERT_FIND_SUBJECT_CERT
+CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED
+CERT_QUERY_FORMAT_FLAG_BINARY
+CERT_QUERY_OBJECT_FILE
+CERT_STORE_PROV_PKCS7
+CNG_RSA_PUBLIC_KEY_BLOB
+CRYPT_DECODE_ALLOC_FLAG
+PKCS_7_ASN_ENCODING
+X509_ASN_ENCODING
+LocalFree
 
 // Encoding PNGs with the Windows Imaging Component
 CoCreateInstance
