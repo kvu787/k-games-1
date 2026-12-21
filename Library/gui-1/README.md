@@ -365,13 +365,8 @@ before, but reports gamepads' whole state, their held buttons too.
   frame, `view` too, so no frame mixes the two; `ui.theme().kind` says which it is. Every widget,
   card and color role follows by itself, as long as the program colors with `ui.theme()` each
   frame.
-- `Ctrl+Shift+Alt+F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or
-  `--no-vsync` started it as, and the [PerfBar](#perfbar) says which. It's the interface's: it's
-  `F10`'s press while Ctrl, Shift and Alt are held, which the interface takes in its step, so no
-  program gets that press, or the key's release. The presses of the modifiers before it reach the
-  program, as any keys do, and `F10` alone, with fewer of them, or pressed before them, is a key
-  like any other. Scripts and tests press it like any shortcut. A program's own command for it calls
-  `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says whether it's on.
+- Programs have no vertical sync of their own to switch (see [Input latency](#input-latency)), so
+  `Ctrl+Shift+Alt+F10` is keys like any others, which reach the program.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
   frame's input before it happens, and nothing after it does. A program closes itself with
@@ -391,9 +386,8 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `F9` and `Ctrl+Shift+Alt+F10` are the library's in every program, even while a text field has
-  focus or a dialog is open, so a program mustn't also use `F9` for something else, and never gets
-  the other.
+- `F9` is the library's in every program, even while a text field has focus or a dialog is open,
+  so a program mustn't also use it for something else.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -443,25 +437,22 @@ says why. `Headless::start` starts a program in
 the theme that its `Startup`'s settings say, as a run does. Every program's `Settings.json` lists
 every one of the settings that every program has, which `Test/gui-1` checks.
 
-| Setting        | Value                                                                                                                                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Display`      | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
-| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never tear. `false`: frames present at once, and may tear                                                                               |
-| `Theme`        | `"Light"`, by default, or `"Dark"`: the theme that the program starts in                                                                                                                              |
-| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
+| Setting   | Value                                                                                                                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Display` | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
+| `Theme`   | `"Light"`, by default, or `"Dark"`: the theme that the program starts in                                                                                                                              |
+| `Cursor`  | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
 | `--display <id>`  | Opens on the display, which must be connected. `Primary` for the primary  |
 | `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
-| `--vsync`         | Waits for vertical sync, whatever `VerticalSync` says                     |
-| `--no-vsync`      | Doesn't wait for vertical sync, whatever `VerticalSync` says              |
 | `--theme <theme>` | Starts `Light` or `Dark`, whatever `Theme` says                           |
 | `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
 
-What the command line says goes into `startup.common` too, so a program sees the theme and vertical
-sync that it starts in. Of an argument given twice, the last one says.
+What the command line says goes into `startup.common` too, so a program sees the theme that it
+starts in. Of an argument given twice, the last one says.
 
 ## Input latency
 
@@ -475,25 +466,26 @@ layouts are cached, so a frame that shows the same text as the last one asks Dir
 nothing, and glyphs are rasterized once each into an atlas. Minimizing the window stops the loop
 drawing.
 
-Programs start with vertical sync on or off as `VerticalSync` says, unless `--vsync` or
-`--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
-another only once the last one has gone to the screen, so the loop waits for that, and for
-messages, instead of spinning: a frame couldn't begin any sooner, and the input is still read as
-soon as one can. `Ctrl+Shift+Alt+F10` switches it on and off while the program runs. With it off,
-frames present as soon as they're drawn, and may tear, and the loop spins, so that the input that
-reaches the screen is as fresh as it can be.
+Frames present as soon as they're drawn, allowed to tear, and programs have no vertical sync of
+their own, no setting, argument, shortcut or command for it: the NVIDIA Control Panel's Vertical
+Sync, On, syncs every flip with G-SYNC whatever a program asks, and NVIDIA's Max Frame Rate holds
+each frame in `Present` until its cap lets it go, 224 frames a second on 015JSG, at 240 Hz, as the
+[README's prerequisites](../../README.md#prerequisites) say, which nothing checks. DXGI can take
+another frame only once it has let the last one go, so the loop waits for that, and for messages,
+instead of spinning: a frame couldn't begin any sooner, and the input is still read as soon as one
+can.
 
-RunInBackground's test runs also start light, with `--theme Light`, whatever the program's
-settings say, so that scripts start the same way whatever someone set for themselves. They use
-`--no-activate`, `--vsync` and `--no-input`, so that they share the computer lightly with someone
-using it, like playing a game: the window opens
-beneath the others and the process asks Windows for efficiency mode, where a window that someone
-uses asks for full execution speed; frames wait for vertical sync, whatever the program's settings
-say, at most one a refresh, and the loop waits on DXGI between them, instead of spinning; GameInput,
-with its helper process that reads keyboards and mice, doesn't start; and without input there's no
-input latency to measure, so the ETW session that every process's presents would go through isn't
-started either. RunLightly, which RunInBackground runs through, also has the process put its GPU
-work after other processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
+RunInBackground's test runs also start light, with `--theme Light`, whatever the program's settings
+say, so that scripts start the same way whatever someone set for themselves. They use
+`--no-activate` and `--no-input`, so that they share the computer lightly with someone using it,
+like playing a game: the window opens beneath the others and the process asks Windows for efficiency
+mode, where a window that someone uses asks for full execution speed; NVIDIA's Max Frame Rate holds
+frames under the display's refresh rate, and the loop waits on DXGI between them, instead of
+spinning; GameInput, with its helper process that reads keyboards and mice, doesn't start; and
+without input there's no input latency to measure, so the ETW session that every process's presents
+would go through isn't started either. RunLightly, which RunInBackground runs through, also has the
+process put its GPU work after other processes' (see
+[Library/graphics](../graphics/README.md#gpu-priority)).
 
 ## PerfBar
 
@@ -510,21 +502,20 @@ every frame:
 | `Lookback`      | How many seconds back the stats look, 1                                                       |
 | `Mode`          | How frames reach the screen, one of PresentTiming's present modes                             |
 | `Flip`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh |
-| `VSync`         | Whether frames wait for vertical sync, `on` or `off`. `Ctrl+Shift+Alt+F10` switches it        |
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
 rate, a frame that the display takes at once replaces the one that it's scanning out, mid-refresh,
 which tears. With G-SYNC, or another variable refresh rate, the display waits for the frame and
-starts a new refresh for it instead, which doesn't tear, so `Flip` can say `immediate` with VSync
-on too.
+starts a new refresh for it instead, which doesn't tear, so `Flip` says `immediate` with the NVIDIA
+Control Panel's Vertical Sync on too.
 
 The PerfBar is pure black and white: `#000000` text on `#FFFFFF` in the light theme, and
 `#FFFFFF` on `#000000` in the dark one. Its text is set in Cascadia Mono at 14 pixels,
 `PERF_BAR_TEXT`, centered above its divider, in fields whose widths never change, so that every
 label and value stays in the same place: numbers are right-aligned in their fields, a number that
 isn't known yet, like the input latency's before the first present, is a dash, and one too wide for
-its field fills it with `#`. Without input latency, the PerfBar says why at its end, after `VSync`,
+its field fills it with `#`. Without input latency, the PerfBar says why at its end, after `Flip`,
 so that the stats before it stay in place when it comes and goes.
 
 Every GameInput reading that a frame takes has an input latency of its own: from the reading's
@@ -640,12 +631,12 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Theme`, `Size`,
-`VerticalSync`, the `Pointer`, what's `Hovered`, `Pressed` and `Focused`, the open
-`Popup` and `Dialog`, the `Tooltip` that shows, and `Targets`: every widget's `Area`, `Kind`,
-`Enabled` and `Label`, by name. Menu items are named after their menu and label, like
-`Menu/File/Menu/Save`, and a dialog's buttons like `Question/Primary`. A scripted run reads and
-writes its files in its output folder, through `startup.data_folder`.
+The state is the program's, and the interface's as `Interface`: the `Theme`, `Size`, the `Pointer`,
+what's `Hovered`, `Pressed` and `Focused`, the open `Popup` and `Dialog`, the `Tooltip` that shows,
+and `Targets`: every widget's `Area`, `Kind`, `Enabled` and `Label`, by name. Menu items are named
+after their menu and label, like `Menu/File/Menu/Save`, and a dialog's buttons like
+`Question/Primary`. A scripted run reads and writes its files in its output folder, through
+`startup.data_folder`.
 
 `Test/gui-1` tests the library itself, with a GPU test that draws offscreen.
 

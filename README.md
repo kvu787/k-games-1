@@ -59,8 +59,7 @@ that KGames is developed on. KGames doesn't check them.
   - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
   - Borderless fullscreen on a 3840 x 2160 display at 150% scale, the one window setup
-  - Each `Library/gui-1` program's Settings.json says whether it starts with VSync
-  - `Library/gui-2` programs always wait for VSync
+  - No program has VSync of its own: the NVIDIA Control Panel's syncs every frame
   - Optimize for minimal input latency
 
 GUI programs are built with [Library/gui-1](Library/gui-1/README.md), a user

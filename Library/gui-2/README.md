@@ -337,10 +337,9 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- Frames always wait for vertical sync, and the library doesn't pace them (see
-  [Input latency](#input-latency)), so there's nothing to switch: `Ctrl+Shift+Alt+F10`, which
-  switches vertical sync in programs on [Library/gui-1](../gui-1/README.md), and
-  `Ctrl+Shift+Alt+F9` are keys like any others here, which reach the program.
+- Programs have no vertical sync of their own, and the library doesn't pace frames (see
+  [Input latency](#input-latency)), so there's nothing to switch: `Ctrl+Shift+Alt+F9` and
+  `Ctrl+Shift+Alt+F10` are keys like any others, which reach the program.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
   [close button](#buttons) quits at once too. The frame's input before it happens, and nothing
@@ -446,8 +445,8 @@ which `Test/gui-2` checks.
 | `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
 | `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
 
-Of an argument given twice, the last one says. Library/gui-1's `--vsync` and `--no-vsync` are
-unknown arguments here, as frames always wait for vertical sync.
+Of an argument given twice, the last one says. `--vsync` and `--no-vsync` are unknown arguments, as
+programs have no vertical sync of their own.
 
 A program that can't start, like with an unknown argument, says why on standard error, and exits
 with a failure. It has no console of its own, so it says it in the console of the process that
@@ -465,29 +464,26 @@ instanced quads of whole pixels, from an atlas of the pixel font's glyphs that g
 and a second for the pointer, one quad whose pixel shader antialiases it, so the CPU only says where
 it is. Text is laid out by counting its characters. Minimizing the window stops the loop drawing.
 
-Frames always present with vertical sync: at the screen's refreshes, or with G-SYNC, as soon as the
-display is ready for them, and never tearing. DXGI can take another only once the last one has gone
-to the screen. There's no setting, argument, shortcut or button to switch it, as with G-SYNC and the
-NVIDIA Control Panel's vertical sync on, NVIDIA's driver syncs every flip whatever the program asks:
-on SpinningCarTest2, with the frame pacer that the library had then, the input latency was the same
-with the program's own vertical sync off, within a run's noise. A run in the foreground, not
-scripted or with `--no-activate`, needs G-SYNC, and NVIDIA's settings that the
+Frames present at once, allowed to tear, and programs have no vertical sync of their own, no
+setting, argument, shortcut or button for it: the NVIDIA Control Panel's Vertical Sync, On, syncs
+every flip with G-SYNC whatever a program asks, so frames reach the screen as soon as the display is
+ready for them, and never tear. A run needs G-SYNC, and NVIDIA's settings that the
 [README](../../README.md#prerequisites) says, which nothing checks.
 
 The library doesn't pace frames itself. The loop waits for DXGI and window messages, without
 spinning, and starts each frame as soon as DXGI can take one, and NVIDIA's Max Frame Rate holds the
 frame in `Present` until its cap lets it go: 224 frames a second on 015JSG, at 240 Hz. On
-SpinningCarTest2 there, frames came about 221 a second, with an input latency of about 6.9 ms.
-NVIDIA Reflex, through Streamline, is to pace them later, always on.
+SpinningCarTest2 there, frames came 224 a second, with an input latency of about 6.7 ms. NVIDIA
+Reflex, through Streamline, is to pace them later, always on.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
 process asks Windows for efficiency mode, where a window that someone uses asks for full execution
-speed; frames wait for vertical sync, at most one a refresh, and the loop waits on DXGI between
-them, instead of spinning; GameInput, with its helper process that reads keyboards and mice, doesn't
-start; and without input there's no input latency to measure, so the ETW session that every
-process's presents would go through isn't started either. RunLightly, which RunInBackground runs
-through, also has the process put its GPU work after other processes' (see
+speed; NVIDIA's Max Frame Rate holds frames under the display's refresh rate, and the loop waits on
+DXGI between them, instead of spinning; GameInput, with its helper process that reads keyboards and
+mice, doesn't start; and without input there's no input latency to measure, so the ETW session that
+every process's presents would go through isn't started either. RunLightly, which RunInBackground
+runs through, also has the process put its GPU work after other processes' (see
 [Library/graphics](../graphics/README.md#gpu-priority)).
 
 ## PerfBar
@@ -530,8 +526,8 @@ what doesn't fit isn't drawn, and no character is cut.
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
 rate, a frame that the display takes at once replaces the one that it's scanning out, mid-refresh,
 which tears. With G-SYNC, or another variable refresh rate, the display waits for the frame and
-starts a new refresh for it instead, which doesn't tear, so `Flip` can say `immediate` though
-frames always wait for vertical sync.
+starts a new refresh for it instead, which doesn't tear, so `Flip` says `immediate` with the NVIDIA
+Control Panel's Vertical Sync on too.
 
 Every GameInput reading that a frame takes has an input latency of its own: from the reading's
 time, when Windows got the device's report, to when the display took the first frame that shows
