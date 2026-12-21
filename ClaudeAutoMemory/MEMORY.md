@@ -1,4 +1,2 @@
-- [Benchmark methodology](benchmark-methodology.md) — frame times scale ~1.5x with gaming load; keep exes aside, interleave runs, compare ratios
 - [Interrupt core placement](interrupt-core-placement.md) — GPU interrupts/DPCs land on CPU 1; main thread sharing it swings uncapped fps 10-20%; pin when comparing
-- [Measuring frames from the agent](agent-sandbox-measuring.md) — PresentMon/FrameTimes see no presents while the PC is locked (not a sandbox); use cycle counts and GPU counters
 - [ClipCursor release behavior](clipcursor-release-behavior.md) — measured: Windows releases a confinement on normal-window activation (even if the holder is stuck), not on Start menu or process exit; background programs can confine
