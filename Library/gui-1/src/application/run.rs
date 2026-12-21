@@ -1,35 +1,5 @@
-// The main loop of every GUI program, built for the lowest input latency:
-//
-// 1. Handle the window's messages, without waiting.
-// 2. Go on handling them until the presenter is ready: the GPU has finished
-//    the last frame, and DXGI's queue has room.
-// 3. Only then read the input, from GameInput, build the frame's interface
-//    with the newest of it, draw the frame, and present it.
-//
-// So the input that a frame shows is as fresh as it can be when the frame
-// reaches the screen. While the window is minimized, the loop waits for
-// messages instead, which stops it drawing.
-//
-// Programs start in the theme that their Settings.json says, unless the
-// command line says otherwise, and the cursor's mode that it says, in
-// borderless fullscreen, the one supported setup.
-//
-// Frames present as soon as they're drawn, without vertical sync of their
-// own: the NVIDIA Control Panel's syncs them, with G-SYNC, and NVIDIA's Max
-// Frame Rate holds each in Present until its cap lets it go (see the
-// README's prerequisites). DXGI's queue has room again only once it has let
-// the last frame go, so the loop waits for that, and for messages, instead
-// of spinning: a frame couldn't begin any sooner, and the input is still
-// read as soon as one can.
-//
-// Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
-// sends WM_CLOSE, without asking the program, whether the window is
-// minimized, shows the error page, or neither.
-//
-// Ctrl+Shift+Alt+F11 switches between the pointer that the frames draw,
-// which GameInput's mice move, and Windows' cursor, which Windows moves and
-// draws, and which the pointer follows (see platform/cursor.rs), in the
-// frame that it's pressed in.
+// The main loop of every GUI program. It reads the input only once a frame can
+// be presented, so that the input is as fresh as it can be.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -58,9 +28,8 @@ use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
 use crate::widgets::info_bar::Severity;
 use crate::widgets::shell::unsupported_setup;
 
-// Runs the program that `create` makes until its window closes or its script
-// ends. If it can't start, or a script's expectation isn't met, it says why
-// on standard error and exits with a failure.
+// Runs the program until its window closes or its script ends. It fails if the
+// program can't start, or if a script's expectation isn't met.
 pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> ExitCode {
     match run_program(&options, create) {
         Ok(()) => ExitCode::SUCCESS,
@@ -74,7 +43,6 @@ pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Re
     }
 }
 
-// The program's state with the interface's, as scripts save and check it.
 pub fn state<P: Program>(program: &P, ui: &Interface) -> json::Value {
     let mut members = match program.state() {
         json::Value::Object(members) => members,
@@ -95,8 +63,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut source = Source::open(&arguments, options.gamepad, &data_folder)?;
     let scripted = matches!(source, Source::Script { .. });
 
-    // The settings that every program has, as the command line overrides
-    // them, then, in `create`, the program's own.
     let mut startup = Startup::new(Settings::load(&folder.join("Settings.json")), &data_folder, scripted);
     arguments.override_settings(&mut startup.common);
     startup.arguments = arguments.own.clone();
@@ -105,11 +71,8 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let displays = displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
     let display = displays::find(&displays, &arguments.display)?;
 
-    // The interface, in the theme that the settings say, with the PerfBar
-    // along the top of the window, and the input latency to the screen,
-    // which a scripted run has no input for, nor a run without input, which
-    // then also doesn't start the ETW session that every process's presents
-    // would go through.
+    // Without input, there's no input latency to measure, so the ETW session,
+    // which every process's presents would go through, isn't started.
     let mut ui = Interface::new(Fonts::new().map_err(|error| format!("Couldn't start DirectWrite: {error}"))?, common.theme);
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
@@ -126,19 +89,16 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         });
     }
 
-    // Whether the frames read GameInput's mice, which move the pointer, and
-    // so whether the window keeps Windows' cursor while it has focus: not
-    // with a script's input, or without input.
     let mice = matches!(source, Source::User { devices: Some(_), .. });
     let mut window = Window::create(&program.title(), display.monitor, ui.theme().background, mice).map_err(|error| format!("Couldn't open the window: {error}"))?;
-    // In the cursor's mode that the Cursor setting says, before the window
-    // has focus, so that it keeps the cursor that way from the start.
+    // Before the window has focus, so that it keeps the cursor this way from
+    // the start.
     window.set_cursor_mode(common.cursor);
     let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
     let (width, height) = window.client_size();
-    // The renderer before the presenter: what's made last goes first, and
-    // the presenter waits for the GPU to finish the last frame as it goes,
-    // before the renderer's buffers and the program's resources go.
+    // The renderer goes before the presenter, as what's made last is dropped
+    // first: the presenter waits for the GPU as it's dropped, before the
+    // renderer's buffers and the program's resources go.
     let mut renderer = Renderer::new(&gpu).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
@@ -151,27 +111,22 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut title = program.title();
     window.show(!arguments.no_activate);
 
-    // The tree the last frame showed, which the next frame's input is on.
     let mut shown: Option<Tree<P::Message>> = None;
     let mut problems = Vec::new();
     loop {
-        // WM_CLOSE, like the taskbar's Close, quits at once.
         if !window.pump() {
             break;
         }
-        // Not while minimized, whose client area is off the screen: the
-        // setup is checked again once the window is restored.
+        // A minimized window's client area is off the screen, so the setup is
+        // checked once it's restored.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
         }
-        // Focus, and Windows' cursor with it, on every pass, whatever woke
-        // the loop, before it waits while minimized, so that losing focus
-        // lets the cursor go at once.
+        // On every pass, and before waiting while minimized, so that losing
+        // focus lets the cursor go at once.
         window.check_focus();
-        // A minimized window runs no frames, and waits for messages. Its
-        // input waits too: what came meanwhile, like losing focus as it
-        // minimized, goes to the program in the first frame after it's
-        // restored. GameInput stops gamepads' motors without focus itself.
+        // Input that comes while the window is minimized waits for the first
+        // frame after it's restored.
         let (width, height) = window.client_size();
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
@@ -182,39 +137,28 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
         }
         if !presenter.poll_ready(&gpu) {
-            // The loop waits for the GPU and DXGI instead of spinning, which
-            // ends as soon as a frame can begin, or a message comes.
+            // This also ends when a message comes.
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
 
-        // The input, read as late as it can be. The frame draws the pointer
-        // exactly while Windows' cursor is kept, as this pass's check left
-        // it, and as the reader read the mice by, which a script's frames,
-        // and those without input, never do, and hidden, in GameInput's
-        // cursor mode as the frame's input leaves it, as Windows draws its
-        // own cursor in Windows'. While it isn't kept, the pointer is away.
+        // The frame draws the pointer exactly while Windows' cursor is kept
+        // hidden, and the pointer is away while it isn't kept.
         let input = source.read(&mut window, &ui, &mut program)?;
         let kept = window.keeps_cursor();
         ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
         ui.set_pointer_away(mice && !kept);
-        // The interface lays out in logical pixels, which the screen has
-        // SCALE of in each.
         let (width, height) = presenter.size();
         let size = Size::new(width as f32 / SCALE, height as f32 / SCALE);
         if problems.is_empty() {
             ui.frame(&mut program, &mut shown, &input.frame, Vec::new(), size);
         } else {
-            // The error instead of the program, until the setup is right.
             shown = None;
             ui.frame_of(&unsupported_setup::<P::Message>(&problems), &input.frame, size);
         }
-        // Where Windows' cursor shows as it's let go of, or as the frame's
-        // Ctrl+Shift+Alt+F11 switches to Windows' cursor mode, which the
-        // window takes on in the frame that it's pressed in, before it's
-        // presented, as it does the shape of the frame's pointer, which
-        // Windows' cursor takes in that mode, first, so that it shows in
-        // this frame's shape and not the last one's.
+        // Before the frame is presented, so that Windows' cursor shows where
+        // this frame's pointer is, in its shape. The shape goes before the
+        // mode, so that the last frame's never shows.
         if let Some(at) = ui.pointer() {
             window.set_pointer(at);
         }
@@ -226,10 +170,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
                 Request::Close => closed = true,
             }
         }
-        // Ctrl+Shift+Alt+F12 quits, once the frame has had the input that
-        // came before it, and so does a program that closes itself, except
-        // in a scripted run, whose frame that closes is drawn and checked
-        // first.
+        // A scripted run's frame that closes is drawn and checked first.
         if input.quit || (closed && input.script.is_none()) {
             return finish(&mut gpu, source);
         }
@@ -256,9 +197,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     finish(&mut gpu, source)
 }
 
-// Draws a frame: the theme's background, the program's 3D, unless it's
-// hidden, and the interface over them, and presents it. Returns what the
-// frame shows, if it's captured.
 fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool) -> Result<Option<Image>, String> {
     let target = presenter.begin().map_err(|error| format!("Couldn't begin a frame: {error}"))?;
     let background = ui.theme().background;
@@ -272,9 +210,8 @@ fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Ren
     readback.map(|readback| readback.read(gpu, fence).map_err(|error| format!("Couldn't read the frame back: {error}"))).transpose()
 }
 
-// Waits for the GPU to finish the last frame, as the presenter does as it
-// goes, on every way out of the loop, but says so when the wait fails, and
-// says whether a script's expectations were met.
+// The presenter also waits for the GPU as it's dropped, but can't say so if
+// that fails.
 fn finish(gpu: &mut Gpu, source: Source) -> Result<(), String> {
     gpu.flush().map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
     match source {
@@ -287,46 +224,34 @@ fn finish(gpu: &mut Gpu, source: Source) -> Result<(), String> {
     }
 }
 
-// Where the frames' input comes from: the user's devices, read with
-// GameInput, or a script, on a clock of its own, which the user's input
-// never reaches.
 enum Source {
     User {
         // None with --no-input.
         devices: Option<Rc<RefCell<Devices>>>,
         reader: Box<InputReader>,
-        // When the last frame read its input, which the next one's delta is
-        // from: none before the first, whose delta is 0.
+        // When the last frame read its input.
         last: Option<Instant>,
     },
     Script {
         runner: ScriptRunner,
-        // The next frame's number, from 0.
+        // The next frame's number.
         frame: u64,
         // Where captures go.
         folder: PathBuf,
     },
 }
 
-// A frame's input, from its source, and what the platform does with the
-// rest of what it read.
 struct Input {
     frame: FrameInput,
-    // Whether Ctrl+Shift+Alt+F12 was pressed, which quits.
     quit: bool,
-    // The cursor's mode as the frame's input leaves it, which
-    // Ctrl+Shift+Alt+F11 switches.
     cursor_mode: CursorMode,
-    // When GameInput got each reading that the frame took, for the input
-    // latency.
     input_times: Vec<i64>,
-    // What a script does around the frame.
     script: Option<ScriptFrame>,
 }
 
 impl Source {
-    // Every program needs GameInput 4.1.327 installed, and doesn't start
-    // without it, even when it doesn't read it (see Library/game-input).
+    // Fails without GameInput's runtime even if the run doesn't read it, as
+    // every program needs it.
     fn open(arguments: &Arguments, gamepad: bool, folder: &Path) -> Result<Source, String> {
         if let Some(path) = &arguments.script {
             let script = Script::load(path)?;
@@ -350,7 +275,6 @@ impl Source {
         })
     }
 
-    // The devices, for programs that read them themselves.
     fn devices(&self) -> Option<Rc<RefCell<Devices>>> {
         match self {
             Source::User { devices, .. } => devices.clone(),
@@ -358,8 +282,6 @@ impl Source {
         }
     }
 
-    // The frame's input. A script's steps for the program happen here, before
-    // the frame.
     fn read<P: Program>(&mut self, window: &mut Window, ui: &Interface, program: &mut P) -> Result<Input, String> {
         let state = WindowState::take(window);
         match self {
@@ -399,8 +321,6 @@ impl Source {
         }
     }
 
-    // After a scripted frame is drawn: saves its captures, with the state,
-    // and checks its expectations, even if the program closed itself in it.
     // Returns whether the script is done.
     fn check(&mut self, script: ScriptFrame, image: Option<Image>, closed: bool, state: impl FnOnce() -> json::Value) -> Result<bool, String> {
         let Source::Script { runner, frame, folder } = self else {

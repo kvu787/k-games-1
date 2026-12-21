@@ -1,14 +1,8 @@
-// The color roles of Fluent 2 on Windows, in WinUI 3's light theme and dark
-// one. Color with these roles, by what a thing is, instead of colors of your
-// own: secondary text is `text_secondary`, whatever theme is on.
-//
-// Every role is a WinUI 3 theme resource, from Common_themeresources_any.xaml
-// in microsoft/microsoft-ui-xaml, named in snake case without "Color",
-// "Brush" or "Default": TextFillColorPrimary is `text_primary`,
-// ControlFillColorDefault is `control_fill`, and AccentFillColorDefaultBrush
-// is `accent`. The accent is Windows 11's default blue, whose ramp WinUI
-// reads from the system. Mica and acrylic are solid here, in WinUI's own
-// stand-ins for them: the page's background and acrylic's fallback color.
+// The color roles of Fluent 2, in WinUI 3's light and dark themes. Every role
+// is a theme resource from Common_themeresources_any.xaml in
+// https://github.com/microsoft/microsoft-ui-xaml, without "Color", "Brush" or
+// "Default": TextFillColorPrimary is `text_primary`. Mica and acrylic are solid
+// here, in WinUI's own fallback colors for them.
 
 use crate::drawing::geometry::Color;
 
@@ -35,8 +29,7 @@ impl ThemeKind {
     }
 }
 
-// Windows' accent color and its shades, SystemAccentColor and its Light1-3
-// and Dark1-3: here, the default blue.
+// SystemAccentColor and its Light1-3 and Dark1-3.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AccentRamp {
     pub light3: Color,
@@ -63,64 +56,51 @@ pub struct Theme {
     pub kind: ThemeKind,
     pub accent_ramp: AccentRamp,
 
-    // Text, from most to least prominent, and on the inverse surface.
     pub text_primary: Color,
     pub text_secondary: Color,
     pub text_tertiary: Color,
     pub text_disabled: Color,
     pub text_inverse: Color,
-    // Text in the accent color, like a hyperlink's.
     pub accent_text: Color,
     pub accent_text_secondary: Color,
     pub accent_text_tertiary: Color,
     pub accent_text_disabled: Color,
-    // Text and icons on an accent fill.
     pub text_on_accent: Color,
     pub text_on_accent_secondary: Color,
     pub text_on_accent_disabled: Color,
 
-    // Controls' fills: at rest, with the pointer over, pressed, and more.
     pub control_fill: Color,
     pub control_fill_secondary: Color,
     pub control_fill_tertiary: Color,
     pub control_fill_quarternary: Color,
     pub control_fill_disabled: Color,
     pub control_fill_transparent: Color,
-    // A text field with focus.
     pub control_fill_input_active: Color,
-    // Strong fills, like a slider's rail or a switch's knob.
     pub control_strong_fill: Color,
     pub control_strong_fill_disabled: Color,
-    // Opaque, like a slider's thumb.
     pub control_solid_fill: Color,
-    // Fills of controls that are invisible at rest, like a list's rows or a
-    // subtle button.
+    // Controls that are invisible at rest, like a list's rows.
     pub subtle_fill_transparent: Color,
     pub subtle_fill_secondary: Color,
     pub subtle_fill_tertiary: Color,
     pub subtle_fill_disabled: Color,
-    // Fills of controls that are off, like an unchecked checkbox.
+    // Controls that are off, like an unchecked checkbox.
     pub control_alt_fill_transparent: Color,
     pub control_alt_fill_secondary: Color,
     pub control_alt_fill_tertiary: Color,
     pub control_alt_fill_quarternary: Color,
     pub control_alt_fill_disabled: Color,
-    // Controls over images, like a 3D view.
     pub control_on_image_fill: Color,
     pub control_on_image_fill_secondary: Color,
     pub control_on_image_fill_tertiary: Color,
     pub control_on_image_fill_disabled: Color,
 
-    // The accent, for what's on, chosen, or the one command that matters
-    // most: at rest, pointer over, pressed, and disabled.
     pub accent: Color,
     pub accent_secondary: Color,
     pub accent_tertiary: Color,
     pub accent_disabled: Color,
 
-    // Strokes.
     pub control_stroke: Color,
-    // The edge of a control that makes it look raised.
     pub control_stroke_secondary: Color,
     pub control_stroke_on_accent: Color,
     pub control_stroke_on_accent_secondary: Color,
@@ -136,7 +116,6 @@ pub struct Theme {
     pub surface_stroke_inverse: Color,
     pub divider: Color,
 
-    // Surfaces, from the window's background up.
     pub background: Color,
     pub background_secondary: Color,
     pub background_tertiary: Color,
@@ -147,20 +126,16 @@ pub struct Theme {
     pub card_background: Color,
     pub card_background_secondary: Color,
     pub card_background_tertiary: Color,
-    // Layers on the background, like a pane or a bar.
     pub layer: Color,
     pub layer_alt: Color,
     pub layer_on_acrylic: Color,
     pub layer_on_mica_base_alt: Color,
     pub layer_on_mica_base_alt_secondary: Color,
     pub layer_on_mica_base_alt_tertiary: Color,
-    // Flyouts, menus, popups and tooltips: in-app acrylic's fallback.
     pub acrylic: Color,
     pub acrylic_base: Color,
-    // Over the window, under a dialog.
     pub smoke: Color,
 
-    // Statuses: their colors, and the backgrounds of their info bars.
     pub success: Color,
     pub caution: Color,
     pub critical: Color,
@@ -175,12 +150,10 @@ pub struct Theme {
     pub solid_attention_background: Color,
     pub solid_neutral_background: Color,
 
-    // Colors that tell series apart, in graphs and the like.
     pub data: DataColors,
 }
 
-// Fluent 2's shared colors, for telling series apart where the color roles
-// don't apply.
+// Fluent 2's shared colors, for telling series apart.
 #[derive(Clone, Debug)]
 pub struct DataColors {
     pub red: Color,
@@ -417,13 +390,12 @@ impl Theme {
         }
     }
 
-    // How a card looks, opaque, over the window's background: what a 3D view
-    // in a card should clear to, to match it.
+    // An opaque card's color over the window's background, which a 3D view in a
+    // card should clear to.
     pub fn card_opaque(&self) -> Color {
         self.card_background.over(self.background)
     }
 
-    // The color of a status: success, caution, critical or attention.
     pub fn status(&self, severity: crate::widgets::info_bar::Severity) -> Color {
         use crate::widgets::info_bar::Severity;
         match severity {
@@ -434,7 +406,6 @@ impl Theme {
         }
     }
 
-    // Every role by its name, like "text_secondary", for showing the theme.
     pub fn roles(&self) -> Vec<(&'static str, Color)> {
         vec![
             ("text_primary", self.text_primary),

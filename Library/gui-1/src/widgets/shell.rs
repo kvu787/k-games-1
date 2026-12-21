@@ -1,14 +1,5 @@
-// The page that every program's window shows: the PerfBar along the very
-// top, which the library draws; an app bar under it, as tall as WinUI's
-// TitleBar control, with the program's icon, title and its own commands; a
-// menu row under that, if the program wants one, for a menu bar whose menus'
-// names line up with the page's left edge; notices under them; a status bar
-// along the bottom with shortcuts and status; and the page between them,
-// where the cards go. Tree::shell adds the bars and the notices, and says
-// where the page is:
-//
-//     let shell = tree.shell(ui, AppBar::new(Icon::Settings, "Settings"), false, Some(vec![Status::text("Ready")]));
-//     // Cards in shell.page.
+// The page that every program's window shows: an app bar, a menu row, notices,
+// a status bar, and the page between them, where the cards go.
 
 use crate::application::performance::Run;
 use crate::application::program::Notice;
@@ -28,8 +19,6 @@ use crate::drawing::text::Fonts;
 use crate::widgets::info_bar::{InfoBar, Severity};
 use crate::widgets::text::{KEYCAP_HEIGHT, draw_keys, keys_width};
 
-// The app bar: the program's icon and title. The rest of the bar, which
-// `commands` gives, is for the program's own tabs and commands.
 #[derive(Clone, Debug)]
 pub struct AppBar {
     icon: Icon,
@@ -51,13 +40,11 @@ impl AppBar {
         self
     }
 
-    // Where the app bar goes: under the PerfBar, the window's width.
     pub fn rect(ui: &Ui) -> Rect {
         Rect::new(0.0, ui.content_top(), ui.size().width, APP_BAR_HEIGHT)
     }
 
-    // The rest of the bar, right of the title, for the program's own tabs
-    // and commands.
+    // Right of the title, for the program's own tabs and commands.
     pub fn commands(&self, ui: &mut Ui) -> Rect {
         let rect = Self::rect(ui);
         let right = self.title_right(ui.fonts());
@@ -87,7 +74,7 @@ impl<M: 'static> Widget<M> for AppBar {
         let rect = ctx.rect();
         let mut painter = ctx.painter();
         let theme = painter.theme();
-        // Opaque, like Mica's solid stand-in, so that it covers a 3D view.
+        // Opaque, to cover a 3D view.
         painter.fill(rect, theme.background);
         let icon_center = Point::new(SPACE_L + ICON / 2.0, rect.center().y);
         painter.icon(icon_center, self.icon, ICON, theme.accent);
@@ -99,12 +86,7 @@ impl<M: 'static> Widget<M> for AppBar {
     }
 }
 
-// A row under the app bar, the window's width and as tall as WinUI's
-// MenuBar, for a menu bar and the program's commands. Its `area` is for
-// them: from where a menu bar's first menu has its name on the page's left
-// edge, in line with the PerfBar's text, the app bar's icon and the cards,
-// as Windows 11 lines up a navigation item's icon under the title bar's,
-// with its backplate out in the padding; to the page's right edge.
+// `area` lines a menu bar's first name up with the page's left edge.
 pub struct MenuRow;
 
 impl MenuRow {
@@ -131,21 +113,17 @@ impl<M: 'static> Widget<M> for MenuRow {
         let rect = ctx.rect();
         let mut painter = ctx.painter();
         let theme = painter.theme();
-        // Opaque, like the app bar.
         painter.fill(rect, theme.background);
     }
 }
 
-// What a status bar shows, from its left, then from its right after a
-// spacer.
+// From the left, then from the right after a Spacer.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status {
-    // Keys, like "Ctrl+S", as keycaps, and what they do.
+    // Keys, like "Ctrl+S", and what they do.
     Shortcut(String, String),
     Text(String),
-    // A dot in a status's color, and what it says.
     Indicator(Severity, String),
-    // What comes after goes along the right.
     Spacer,
 }
 
@@ -192,7 +170,6 @@ impl Status {
     }
 }
 
-// The status bar along the bottom.
 pub struct StatusBar {
     items: Vec<Status>,
 }
@@ -226,10 +203,8 @@ impl<M: 'static> Widget<M> for StatusBar {
         let spacer = self.items.iter().position(|item| matches!(item, Status::Spacer)).unwrap_or(self.items.len());
         let (left, right) = self.items.split_at(spacer);
         let right = right.get(1..).unwrap_or(&[]);
-        // The right's items, from the right edge in, so that the left's can
-        // be cut short where they'd meet them. They take at most the bar's
-        // right half, and the one that would go past its middle is cut
-        // short, like a long message.
+        // The right's items come first, so that the left's are cut short where
+        // they'd meet them. They take at most the bar's right half.
         let middle = rect.center().x;
         let mut right_edge = rect.right() - SPACE_L;
         for item in right.iter().rev() {
@@ -252,8 +227,7 @@ impl<M: 'static> Widget<M> for StatusBar {
     }
 }
 
-// A notice under the app bar: an info bar whose close button removes it
-// from the interface's notices.
+// An info bar whose close button removes it from the interface's notices.
 struct NoticeBar<M> {
     index: usize,
     bar: InfoBar<M>,
@@ -290,24 +264,18 @@ impl<M: Clone + 'static> Widget<M> for NoticeBar<M> {
     }
 }
 
-// Where the page's bars are, and the page between them.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Shell {
     pub app_bar: Rect,
-    // The app bar right of the title, for the program's own commands.
     pub commands: Rect,
-    // The menu row's area for a menu bar and commands, if there's a row.
     pub menu_row: Option<Rect>,
     pub status_bar: Option<Rect>,
-    // Between the bars, inside the page's padding, under the notices.
+    // Between the bars, inside the page's padding.
     pub page: Rect,
 }
 
 impl<M: Clone + 'static> Tree<M> {
-    // Adds the page's bars and the notices: the app bar, a menu row under
-    // it if `menu_row`, a status bar with the items if there are any, and
-    // each notice as "Notice/<index>". Returns where they are, and where the
-    // page is.
+    // Adds the page's bars, and each notice as "Notice/<index>".
     pub fn shell(&mut self, ui: &mut Ui, app_bar: AppBar, menu_row: bool, status: Option<Vec<Status>>) -> Shell {
         let bar = AppBar::rect(ui);
         let commands = app_bar.commands(ui);
@@ -355,16 +323,8 @@ fn notice_bar<M: Clone + 'static>(notice: &Notice) -> InfoBar<M> {
 }
 
 impl Interface {
-    // Draws the PerfBar along the top of the window: the frames a second,
-    // the input latency's mean from GameInput's readings to the screen, and
-    // how frames reach the screen, in sections that |s separate, one after another from the left, set in
-    // Cascadia Mono, in fields whose widths never change, so that every
-    // label and value stays in the same columns. It's pure black and white:
-    // black on white in the light theme, and white on black in the dark one.
-    // The frame draws it every frame; programs don't.
     pub(crate) fn perf_bar(&mut self) {
-        // Out of self while the painter borrows it, and back after: the
-        // summary's words are made with it, not copied here.
+        // Out of self while the painter borrows it.
         let Some(performance) = self.performance.take() else {
             return;
         };
@@ -377,10 +337,8 @@ impl Interface {
         };
         {
             let mut painter = self.painter();
-            // Opaque, even over a 3D view.
             painter.fill(bar, background);
             painter.fill(Rect::new(0.0, bar.bottom() - 1.0, bar.width, 1.0), divider);
-            // The text's ink centered above the divider.
             let above = bar.height - 1.0;
             let grid = PerfBarGrid {
                 advance: painter.measure("0", PERF_BAR_TEXT).width,
@@ -388,21 +346,16 @@ impl Interface {
                 color: text,
             };
             let columns = ((bar.width - PAGE_PADDING * 2.0) / grid.advance).floor() as usize;
-            // The stats from the first column, then why there's no input
-            // latency, if there isn't.
             grid.draw(&mut painter, columns, runs(&summary.stats).chain(runs(&summary.note)));
         }
         self.performance = Some(performance);
     }
 }
 
-// The PerfBar's text, as runs of labels and values.
 fn runs(runs: &[Run]) -> impl Iterator<Item = (&str, bool)> {
     runs.iter().map(|run| (run.text.as_str(), run.value))
 }
 
-// The PerfBar's columns, each a character of Cascadia Mono wide, from the
-// bar's padding, and its text's color.
 struct PerfBarGrid {
     advance: f32,
     y: f32,
@@ -410,8 +363,6 @@ struct PerfBarGrid {
 }
 
 impl PerfBarGrid {
-    // Draws runs from the first column, cutting short what would go past the
-    // end column.
     fn draw<'a>(&self, painter: &mut Painter, end: usize, runs: impl Iterator<Item = (&'a str, bool)>) {
         let mut column = 0;
         for (text, _) in runs {
@@ -428,8 +379,6 @@ impl PerfBarGrid {
     }
 }
 
-// What the window shows instead of the program in a setup that programs
-// don't support: what's wrong, and the setups that are.
 pub fn unsupported_setup<M: 'static>(problems: &[String]) -> Tree<M> {
     let mut tree = Tree::new();
     tree.draw(Rect::new(0.0, 0.0, 0.0, 0.0), UnsupportedSetup { problems: problems.to_vec() });

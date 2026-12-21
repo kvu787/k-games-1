@@ -1,15 +1,10 @@
-// What a widget is to the input: its identity, what it senses, its targets,
-// which the pointer can be on, and the interaction that says what a step of
-// a frame's input did to it. These are the types between the interface's frame
-// machinery, in interface.rs, and the widgets.
-
 use crate::drawing::geometry::{Point, Rect};
 use crate::drawing::painter::Layer;
 use crate::input::devices::MouseButton;
 
 pub type Id = u64;
 
-// A widget's identity, from its name: FNV-1a, which is fast for short names.
+// FNV-1a, which is fast for short names.
 pub fn id(name: &str) -> Id {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in name.bytes() {
@@ -19,30 +14,24 @@ pub fn id(name: &str) -> Id {
     hash
 }
 
-// What a widget does with the wheel turned over it, which decides whether
-// what it's in may scroll instead.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Wheel {
-    // Leaves the wheel to what it's in, like a list or a scroll area.
+    // Leaves it to what the widget is in, like a scroll area.
     #[default]
     Ignored,
-    // Takes the wheel, like a slider or a 3D view.
     Taken,
-    // Takes the wheel only while it has keyboard focus, as WinUI's
+    // Takes it only while the widget has keyboard focus, as WinUI's
     // NumberBox does.
     WhileFocused,
 }
 
-// What a widget wants from the pointer and the keyboard.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Sense {
-    // Presses of each mouse button on it.
+    // Presses of each button.
     pub left: bool,
     pub right: bool,
     pub middle: bool,
-    // Whether it's a text field: it takes keyboard focus when pressed, and
-    // the keys typed while it has it, which the program's keys then don't
-    // see. Nothing else takes keyboard focus.
+    // It's a text field, which takes keyboard focus when pressed.
     pub text: bool,
     pub wheel: Wheel,
 }
@@ -50,14 +39,11 @@ pub struct Sense {
 impl Sense {
     // Covers what's under it, and nothing else, like a card.
     pub const NONE: Sense = Sense::new(false, false, false);
-    // Left presses, like a button's.
     pub const CLICK: Sense = Sense::new(true, false, false);
-    // A text field's: left presses, keyboard focus, and typing.
     pub const TEXT: Sense = Sense {
         text: true,
         ..Sense::CLICK
     };
-    // Every button and the wheel, like a 3D view's.
     pub const VIEW: Sense = Sense::new(true, true, true).takes_wheel();
 
     pub const fn new(left: bool, right: bool, middle: bool) -> Self {
@@ -70,7 +56,6 @@ impl Sense {
         }
     }
 
-    // The widget takes the wheel, so what it's in won't scroll under it.
     pub const fn takes_wheel(mut self) -> Self {
         self.wheel = Wheel::Taken;
         self
@@ -90,16 +75,12 @@ impl Sense {
     }
 }
 
-// A part of a widget that's a target of its own, like a list's row or a
-// text field's clear button. The whole widget is `Whole`. A part's target
-// is named "<widget>/<suffix>", and keeps the part, so that the widget knows
-// which of its targets the input was on.
+// A part of a widget that's a target of its own, like a list's row. The
+// target is named "<widget>/<suffix>".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Part {
     Whole,
-    // By its index, like a row, an item or a swatch.
     Index(usize),
-    // By a name, like "Clear" or "Up", or a menu item's path.
     Named(String),
 }
 
@@ -112,25 +93,21 @@ impl Part {
     }
 }
 
-// A widget's area, which the pointer can be on: the whole widget, or one
-// of its parts.
 #[derive(Clone, Debug)]
 pub struct Target {
     pub id: Id,
     pub name: String,
-    // What it shows, like a row's text, for scripts and tests.
+    // What it shows, for scripts and tests.
     pub label: Option<String>,
-    // Its area, inside the clip it was in.
+    // Inside the clip it was in.
     pub rect: Rect,
     pub layer: Layer,
     pub enabled: bool,
     pub sense: Sense,
-    // Like "Button" or "Slider", as WinUI names its controls.
     pub kind: &'static str,
-    // Whether scripts and tests see it. Surfaces that only cover what's
-    // under them, like cards, aren't listed.
+    // Whether scripts and tests see it, unlike surfaces that only cover what's
+    // under them.
     pub listed: bool,
-    // The widget it belongs to, and which part of it.
     pub owner: Id,
     pub part: Part,
 }
@@ -145,40 +122,31 @@ pub enum ControlState {
     Disabled,
 }
 
-// What a step's input did to a target. Widgets act on presses, on the step
-// that the button goes down, and never wait for its release: then a button
-// sends its message, and a menu or a context menu opens.
+// What a step's input did to a target.
 #[derive(Clone, Debug, Default)]
 pub struct Hit {
     // The pointer is on it, and it's enabled.
     pub hovered: bool,
     // The left button went down on it in this step.
     pub pressed: bool,
-    // It has a press: a button that went down on it is still down.
+    // A button that went down on it is still down.
     pub held: bool,
-    // Its left press ended in this step, wherever the pointer was, which ends
-    // a drag, like a slider's, even if another button went down on it since.
+    // Its left press ended in this step, wherever the pointer was.
     pub released: bool,
-    // Its press was the second of a double-click.
     pub double_clicked: bool,
-    // The right button went down on it, which opens its context menu.
     pub secondary_pressed: bool,
-    // The middle button went down on it.
     pub middle_pressed: bool,
-    // The button that holds it, while it's held: of the buttons that went
-    // down on it and are still down, the last to go down.
+    // Of the buttons that went down on it and are still down, the last.
     pub held_button: Option<MouseButton>,
-    // Notches of the wheel turned over it.
+    // In notches.
     pub wheel: Point,
 }
 
 impl Hit {
-    // Whether the left button holds it down.
     pub fn pressing(&self) -> bool {
         self.held && self.held_button == Some(MouseButton::Left)
     }
 
-    // WinUI's visual state, from what the input did to it.
     pub fn state(&self, enabled: bool) -> ControlState {
         if !enabled {
             ControlState::Disabled
@@ -192,23 +160,19 @@ impl Hit {
     }
 }
 
-// What a step's input did to a widget and its parts, which the widget turns
-// into messages and changes of its own state.
 #[derive(Clone, Debug, Default)]
 pub struct Interaction {
     pub enabled: bool,
-    // What happened to each of its targets that something happened to, by
-    // part. A part that nothing happened to isn't here.
+    // Only the parts that something happened to.
     pub hits: Vec<(Part, Hit)>,
-    // It's a text field with keyboard focus, and the keys reach it: no
-    // dialog over it takes them.
+    // It has keyboard focus, and no dialog over it takes the keys.
     pub focused: bool,
-    // The pointer, while it's on the widget or the widget is held.
+    // While it's on the widget or the widget is held.
     pub pointer: Option<Point>,
     // How far the pointer moved in this step while the widget was held.
     pub drag_delta: Point,
-    // Notches of the wheel turned over the widget's area while what's under
-    // the pointer doesn't take the wheel itself, for what scrolls.
+    // Notches of the wheel that nothing under the pointer takes, for what
+    // scrolls.
     pub wheel_over: Point,
 }
 
@@ -217,17 +181,14 @@ impl Interaction {
         self.hits.iter().find(|(at, _)| at == part).map(|(_, hit)| hit)
     }
 
-    // The whole widget's hit, or nothing's.
     pub fn whole(&self) -> Hit {
         self.hit(&Part::Whole).cloned().unwrap_or_default()
     }
 
-    // The part that the pointer is on.
     pub fn hovered_part(&self) -> Option<&Part> {
         self.hits.iter().find(|(_, hit)| hit.hovered).map(|(part, _)| part)
     }
 
-    // The part with a press.
     pub fn held_part(&self) -> Option<&Part> {
         self.hits.iter().find(|(_, hit)| hit.held).map(|(part, _)| part)
     }
@@ -252,13 +213,11 @@ impl Interaction {
         self.hits.iter().any(|(_, hit)| hit.held)
     }
 
-    // The wheel over any of its targets.
     pub fn wheel(&self) -> Point {
         self.hits.iter().map(|(_, hit)| hit.wheel).fold(Point::ZERO, |sum, wheel| sum + wheel)
     }
 }
 
-// The pointer's looks, which widgets/pointer.rs draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Cursor {
     #[default]
@@ -288,7 +247,6 @@ impl Cursor {
         Cursor::NotAllowed,
     ];
 
-    // Like "ResizeHorizontal".
     pub fn name(self) -> &'static str {
         match self {
             Cursor::Arrow => "Arrow",

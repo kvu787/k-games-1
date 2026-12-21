@@ -1,17 +1,5 @@
-// WinUI's TextBox, one line: a field that takes typing while it has focus,
-// at a caret that blinks, which a press places and Backspace deletes
-// behind, with a delete button while it has text and focus, and a button of
-// its own, like AutoSuggestBox's query button.
-//
-// At rest its border is TextControlElevationBorderBrush, whose bottom edge is
-// the strong stroke; with focus its fill is ControlFillColorInputActive and
-// its bottom border is 2 pixels of the accent.
-//
-// The text is the program's: the field sends the text as the typing leaves
-// it, and the program keeps it. The caret and the scroll are the field's
-// own, kept between frames. The editing, the buttons and the drawing are
-// shared with the widgets built of a field, NumberBox and ColorField, for
-// which Enter takes what's typed.
+// WinUI's TextBox, one line. Its editing, buttons and drawing are shared with
+// the widgets built of a field, NumberBox and ColorField.
 
 use crate::core::interaction::{ControlState, Cursor, Interaction, Part, Sense, Wheel};
 use crate::core::interface::Interface;
@@ -25,23 +13,19 @@ use crate::input::devices::Key;
 use crate::widgets::buttons::draw_text_control_button;
 use crate::widgets::widget::{Elevation, Reaction, StateColors, react};
 
-// How long the caret shows, and hides, as it blinks: Windows' default.
+// In seconds: Windows' default.
 const CARET_BLINK: f64 = 0.53;
 
-// How a field is set up: what the text box and the widgets built of it
-// share.
 #[derive(Clone)]
 pub(crate) struct FieldSettings {
     pub placeholder: String,
     pub button: Option<Icon>,
     pub max_length: Option<usize>,
     pub accept: Option<fn(char) -> bool>,
-    // Room at its right end for controls of another widget's, like a number
-    // box's spin buttons, and at its left, like a color field's swatch.
+    // Room for another widget's controls, like NumberBox's spin buttons.
     pub trailing: f32,
     pub leading: f32,
-    // What its buttons do with the wheel, as the field does, like a number
-    // box's, which takes it while it has focus.
+    // What its buttons do with the wheel.
     pub wheel: Wheel,
 }
 
@@ -76,47 +60,40 @@ impl<M: Clone + 'static> TextBox<M> {
         }
     }
 
-    // What typing sends, with the text as it is then.
     pub fn on_change(mut self, reaction: impl Fn(String) -> M + 'static) -> Self {
         self.on_change = Some(react(reaction));
         self
     }
 
-    // What a click on its own button sends.
     pub fn on_button(mut self, message: M) -> Self {
         self.on_button = Some(message);
         self
     }
 
-    // What the field says while it's empty, in the secondary color.
     pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.settings.placeholder = placeholder.into();
         self
     }
 
-    // A button of its own at its right, named "<name>/Button", like a
-    // search box's.
+    // Named "<name>/Button".
     pub fn button(mut self, icon: Icon) -> Self {
         self.settings.button = Some(icon);
         self
     }
 
-    // At most this many characters.
     pub fn max_length(mut self, length: usize) -> Self {
         self.settings.max_length = Some(length);
         self
     }
 
-    // Only characters that `accept` says yes to are typed or pasted.
     pub fn accept(mut self, accept: fn(char) -> bool) -> Self {
         self.settings.accept = Some(accept);
         self
     }
 }
 
-// What a field keeps between frames: its caret, as a byte index, how far its
-// text is scrolled, and when the caret last moved, which restarts its
-// blinking.
+// The caret is a byte index, and `moved` is when it last moved, which restarts
+// its blinking.
 #[derive(Default)]
 pub(crate) struct Editing {
     caret: usize,
@@ -124,13 +101,11 @@ pub(crate) struct Editing {
     moved: f64,
 }
 
-// The byte index of the character before the index.
 fn previous_boundary(text: &str, index: usize) -> usize {
     text[..index].char_indices().next_back().map_or(0, |(at, _)| at)
 }
 
-// The byte index, or the start of the character it's in, if it's inside
-// one, or the text's end, if it's past it.
+// The index, or the last character boundary before it.
 fn boundary(text: &str, index: usize) -> usize {
     let mut index = index.min(text.len());
     while !text.is_char_boundary(index) {
@@ -139,7 +114,6 @@ fn boundary(text: &str, index: usize) -> usize {
     index
 }
 
-// What's typed, less what would make the field longer than its limit.
 fn limit(text: &str, typed: &str, max_length: Option<usize>) -> String {
     let Some(max) = max_length else {
         return typed.to_string();
@@ -147,7 +121,6 @@ fn limit(text: &str, typed: &str, max_length: Option<usize>) -> String {
     typed.chars().take(max.saturating_sub(text.chars().count())).collect()
 }
 
-// Where a field's content, clear button and own button are.
 struct FieldLayout {
     content: Rect,
     clear: Option<Rect>,
@@ -160,7 +133,7 @@ fn field_layout(rect: Rect, settings: &FieldSettings, clear_shown: bool) -> Fiel
     let mut button = None;
     if let Some(_icon) = settings.button {
         button_space += TEXT_BOX_QUERY_BUTTON_WIDTH;
-        // AutoSuggestBox's query button: 32 by 28, inset 1 by 3.
+        // As AutoSuggestBox's query button is.
         button_x -= TEXT_BOX_QUERY_BUTTON_WIDTH;
         let column = Rect::new(button_x, rect.center().y - 14.0, TEXT_BOX_QUERY_BUTTON_WIDTH, 28.0);
         button = Some(column.pad(Insets::new(1.0, 3.0, 1.0, 3.0)));
@@ -181,19 +154,15 @@ fn field_layout(rect: Rect, settings: &FieldSettings, clear_shown: bool) -> Fiel
     FieldLayout { content, clear, button }
 }
 
-// What a step's input did to a field.
 #[derive(Default)]
 pub(crate) struct Edited {
-    // The text as the typing leaves it, if it changed.
     pub text: Option<String>,
     pub submitted: bool,
     pub button_clicked: bool,
 }
 
-// Registers a field's buttons as parts: its clear button while it has
-// text and focus, and its own button. And scrolls the text to keep the caret
-// in sight, as each step's tree is laid out, so that a press in the next step
-// lands on the text where it is then, after typing in the same frame.
+// Scrolls the text here, not in field_draw, so that a press in the next step of
+// the same frame lands on the text where it is then.
 pub(crate) fn field_parts(ctx: &mut Parts, text: &str, settings: &FieldSettings) {
     let clear_shown = ctx.is_focused() && !text.is_empty() && ctx.enabled();
     let layout = field_layout(ctx.rect(), settings, clear_shown);
@@ -222,8 +191,6 @@ pub(crate) fn field_parts(ctx: &mut Parts, text: &str, settings: &FieldSettings)
     *ctx.memory::<Editing>() = editing;
 }
 
-// Does what the input did to a field with the text, and says how the text
-// came out.
 pub(crate) fn field_interact<M>(text: &str, settings: &FieldSettings, interaction: &Interaction, ctx: &mut Dispatch<M>) -> Edited {
     let mut edited = Edited::default();
     let hit = interaction.whole();
@@ -236,15 +203,13 @@ pub(crate) fn field_interact<M>(text: &str, settings: &FieldSettings, interactio
     // The program may have changed the text since the last frame.
     editing.caret = boundary(&text, editing.caret);
 
-    // A press puts the caret where it is.
     if hit.pressed && let Some(pointer) = interaction.pointer {
         let layout = ctx.fonts().layout(&text, BODY, None);
         editing.caret = layout.hit(Point::new(pointer.x - content.x + editing.scroll, BODY.line_height / 2.0));
         editing.moved = now;
     }
 
-    // What's typed goes in at the caret, Backspace deletes the character
-    // before it, and Enter submits. Keys with Ctrl are the program's.
+    // Keys with Ctrl are the program's.
     if interaction.focused && interaction.enabled && !ctx.modifiers().control {
         let input = ctx.input();
         for key in input.keys_pressed() {
@@ -268,7 +233,6 @@ pub(crate) fn field_interact<M>(text: &str, settings: &FieldSettings, interactio
         }
     }
 
-    // The buttons: delete, and the field's own.
     if interaction.pressed(&Part::Named("Button".to_string())) {
         edited.button_clicked = true;
     }
@@ -283,7 +247,6 @@ pub(crate) fn field_interact<M>(text: &str, settings: &FieldSettings, interactio
     edited
 }
 
-// Draws a field with the text, as it looks.
 pub(crate) fn field_draw(ctx: &mut Draw, text: &str, settings: &FieldSettings) {
     let rect = ctx.rect();
     let state = ctx.state();
@@ -295,7 +258,6 @@ pub(crate) fn field_draw(ctx: &mut Draw, text: &str, settings: &FieldSettings) {
     let content = layout.content;
     let text_y = (rect.center().y - BODY.line_height / 2.0).round();
 
-    // Scrolled as the tree was laid out (see field_parts).
     let mut editing = std::mem::take(ctx.memory::<Editing>());
     editing.caret = boundary(text, editing.caret);
     let caret_x = ctx.fonts().layout(text, BODY, None).caret_x(editing.caret);
@@ -352,7 +314,6 @@ impl<M: Clone + 'static> Widget<M> for TextBox<M> {
         "TextBox"
     }
 
-    // A text field's, while the pointer is on it.
     fn cursor(&self, _ui: &Interface, hovered: bool, _held: bool) -> Option<Cursor> {
         hovered.then_some(Cursor::Text)
     }

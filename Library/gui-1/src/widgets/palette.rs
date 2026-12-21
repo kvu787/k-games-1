@@ -1,6 +1,4 @@
-// A palette: swatches of colors in rounded squares, left to right and then
-// in rows, of which one may be picked, which shows an accent ring around it.
-// Each swatch is a target named "<name>/<index>", labeled with its color.
+// Swatches of colors, of which one may be picked, named "<name>/<index>".
 
 use crate::core::interaction::{Interaction, Part, Sense};
 use crate::core::tree::{Dispatch, Draw, Parts, Widget};
@@ -18,7 +16,6 @@ pub struct Palette<M> {
 }
 
 impl<M: Clone + 'static> Palette<M> {
-    // Swatches a control tall, a small space apart.
     pub fn new(picked: Option<usize>, colors: &[Color]) -> Self {
         Self {
             picked,
@@ -29,31 +26,26 @@ impl<M: Clone + 'static> Palette<M> {
         }
     }
 
-    // What a click on a swatch sends, with its index.
     pub fn on_pick(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_pick = Some(react(reaction));
         self
     }
 
-    // Each swatch's side.
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
         self
     }
 
-    // The space between swatches, across and down.
     pub fn gap(mut self, gap: f32) -> Self {
         self.gap = gap;
         self
     }
 
-    // How tall its rows of swatches are in the width.
     pub fn height(&self, width: f32) -> f32 {
         let rows = self.colors.len().div_ceil(self.columns(width)).max(1) as f32;
         rows * self.size + (rows - 1.0) * self.gap
     }
 
-    // How many swatches a row of the width has.
     fn columns(&self, width: f32) -> usize {
         (((width + self.gap) / (self.size + self.gap)) as usize).max(1)
     }
@@ -104,7 +96,6 @@ impl<M: Clone + 'static> Widget<M> for Palette<M> {
             {
                 let mut painter = ctx.painter();
                 let theme = painter.theme();
-                // A picked swatch's color is inset, inside its ring.
                 let inner = area.inset(if picked { 3.0 } else { 0.0 });
                 painter.shape(inner, RADIUS_SMALL.max(RADIUS_CONTROL - 1.0), *color, Some(Border::new(theme.control_stroke_secondary, 1.0)));
                 if picked {

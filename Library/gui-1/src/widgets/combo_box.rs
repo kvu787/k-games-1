@@ -1,8 +1,5 @@
-// WinUI's ComboBox: a button that shows the chosen item and a chevron, whose
-// list opens over it as a popup, with the chosen item where the combo box's
-// text is, as WinUI places it. Items are named "<name>/<index>", labeled with
-// their text, and the combo box's own label is the chosen item. A press
-// outside the list closes it.
+// WinUI's ComboBox, whose list opens with the chosen item over the combo box's
+// text. Items are named "<name>/<index>".
 
 use crate::core::interaction::{ControlState, Interaction, Part, Sense};
 use crate::core::interface::Ui;
@@ -25,9 +22,8 @@ pub struct ComboBox<M> {
     on_select: Option<Reaction<usize, M>>,
 }
 
-// Which item is at the top of the open list, which the wheel scrolls, and
-// which of the list's rows the chosen item opened in, which places the list
-// while it's open.
+// The item at the top of the open list, and the list's row that the chosen item
+// opened in.
 #[derive(Default, Clone, Copy)]
 struct ComboState {
     first: usize,
@@ -44,20 +40,16 @@ impl<M: Clone + 'static> ComboBox<M> {
         }
     }
 
-    // What choosing an item sends, with its index.
     pub fn on_select(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_select = Some(react(reaction));
         self
     }
 
-    // What it shows while no item is selected, like with no items.
     pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.placeholder = placeholder.into();
         self
     }
 
-    // How wide a combo box is for its widest item: ComboBoxPadding around
-    // it, and the chevron's column.
     pub fn width(ui: &mut Ui, items: &[impl AsRef<str>]) -> f32 {
         let widest = items.iter().map(|item| ui.measure(item.as_ref(), BODY).width).fold(0.0, f32::max).ceil();
         (COMBO_BOX_PADDING.left + widest + COMBO_BOX_CHEVRON_COLUMN).max(COMBO_BOX_MIN_WIDTH)
@@ -67,10 +59,8 @@ impl<M: Clone + 'static> ComboBox<M> {
         self.items.get(self.selected).map(String::as_str)
     }
 
-    // The list's panel and its first item's slot, with the row that the
-    // chosen item opened in over the combo box's text and the rest around
-    // it, as WinUI opens it, inside the window. The wheel scrolls the items
-    // in it, and doesn't move it.
+    // The list's panel and its first item's slot, with `row` over the combo
+    // box's text.
     fn list(&self, bounds: Rect, rect: Rect, row: usize) -> (Rect, Rect) {
         let count = self.items.len();
         let shown = count.min(COMBO_BOX_POPUP_MAX_ITEMS);
@@ -89,7 +79,6 @@ impl<M: Clone + 'static> ComboBox<M> {
     }
 }
 
-// Opens the list, as the popup named after the combo box.
 fn open_list(ctx: &mut Dispatch<impl Clone + 'static>, selected: usize, count: usize, name: &str) {
     ctx.open_popup(name);
     let state = ctx.memory::<ComboState>();
@@ -114,8 +103,7 @@ impl<M: Clone + 'static> Widget<M> for ComboBox<M> {
         if !ctx.popup_open() || self.items.is_empty() {
             return;
         }
-        // The list stays full of items as their number changes while it's
-        // open, on the frame that it does.
+        // The number of items may change while the list is open.
         let last_first = self.items.len() - self.shown_count();
         let state = ctx.memory::<ComboState>();
         state.first = state.first.min(last_first);
@@ -138,8 +126,7 @@ impl<M: Clone + 'static> Widget<M> for ComboBox<M> {
         let hit = interaction.whole();
         let name = ctx.name().to_string();
         let mut open = ctx.popup_open();
-        // The list can't show nothing, like after its last item went while
-        // it was open.
+        // The last item may have gone while the list was open.
         if open && count == 0 {
             ctx.close_popup();
             open = false;
@@ -158,7 +145,6 @@ impl<M: Clone + 'static> Widget<M> for ComboBox<M> {
             let mut state = *ctx.memory::<ComboState>();
             let shown = self.shown_count();
             state.first = state.first.min(count.saturating_sub(shown));
-            // The wheel over the list scrolls it.
             let notches = ctx.memory::<WheelRemainder>().notches(interaction.wheel().y);
             if notches != 0.0 {
                 let scrolled = state.first as f32 - notches;
@@ -192,7 +178,6 @@ impl<M: Clone + 'static> Widget<M> for ComboBox<M> {
         let text = self.chosen().unwrap_or(&self.placeholder).to_string();
         let theme = ctx.theme().clone();
         let background = StateColors::new(theme.control_fill, theme.control_fill_secondary, theme.control_fill_tertiary, theme.control_fill_disabled);
-        // ComboBoxForeground and ComboBoxPlaceHolderForeground.
         let foreground = if placeholder {
             StateColors::new(theme.text_secondary, theme.text_secondary, theme.text_tertiary, theme.text_disabled)
         } else {
@@ -231,7 +216,7 @@ impl<M: Clone + 'static> Widget<M> for ComboBox<M> {
             let item_rect = slot.pad(COMBO_BOX_ITEM_MARGIN);
             let part = Part::Index(index);
             let item_state = look.part_state(&part);
-            // ComboBoxItemBackground, selected or not.
+            // ComboBoxItemBackground.
             let fill = match (index == self.selected, item_state) {
                 (false, ControlState::Pressed) => theme.subtle_fill_tertiary,
                 (false, ControlState::PointerOver) => theme.subtle_fill_secondary,

@@ -5,7 +5,6 @@ edition = "2024"
 license.workspace = true
 
 [lib]
-# Every test is in Test/gui-1.
 test = false
 doctest = false
 
@@ -16,12 +15,10 @@ gameinput-bindings-raw = { path = "../gameinput-bindings-raw" }
 graphics = { path = "../graphics" }
 json = { path = "../json" }
 present-timing = { path = "../present-timing" }
-# Creates the COM objects that DirectWrite's, DXGI's and D3D12's functions give.
 windows-api = { path = "../windows-api" }
 windows-bindings-raw = { path = "../windows-bindings-raw" }
 
-# Without its proc macros: the one COM object written here, the text
-# renderer that collects DirectWrite's glyphs, is written by hand.
+# Without its proc macros, as its one COM object is written by hand.
 [dependencies.windows-core]
 workspace = true
 

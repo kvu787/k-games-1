@@ -1,8 +1,3 @@
-// WinUI's InfoBar: a message of one of four severities, in its background
-// color, with its status icon, its title in Body Strong and its message in
-// Body after it on the same line, or under it if they don't fit, and a close
-// button if it's closable, named "<name>/Close".
-
 use crate::core::interaction::{Interaction, Part, Sense};
 use crate::core::interface::Ui;
 use crate::core::tree::{Dispatch, Draw, Parts, Widget};
@@ -64,14 +59,13 @@ impl<M: Clone + 'static> InfoBar<M> {
         self
     }
 
-    // What its close button sends, which it has then.
+    // Also gives it a close button.
     pub fn on_close(mut self, message: M) -> Self {
         self.closable = true;
         self.on_close = Some(message);
         self
     }
 
-    // How tall the bar is in the width.
     pub fn height(&self, ui: &mut Ui, width: f32) -> f32 {
         self.height_with(ui.fonts(), width)
     }
@@ -93,8 +87,8 @@ impl<M: Clone + 'static> InfoBar<M> {
         INFO_BAR_PANEL_MARGIN_RIGHT + if self.closable { INFO_BAR_CLOSE_BUTTON_SIZE + INFO_BAR_CLOSE_BUTTON_MARGIN * 2.0 - INFO_BAR_PANEL_MARGIN_RIGHT } else { 0.0 }
     }
 
-    // Whether the title and message fit on one line, and if not, the
-    // message's height, wrapped.
+    // Whether it fits on one line, and its text's height, or its message's if
+    // not.
     fn layout(&self, fonts: &mut Fonts, width: f32) -> (bool, f32) {
         let room = (width - self.text_left() - self.text_right()).max(1.0);
         let title = fonts.measure(&self.title, BODY_STRONG).width;
@@ -166,8 +160,6 @@ impl<M: Clone + 'static> Widget<M> for InfoBar<M> {
                 let message_top = title.bottom() + INFO_BAR_WRAPPED_MESSAGE_GAP;
                 painter.text_wrapped(Rect::new(left, message_top, room, rect.bottom() - message_top), &self.message, BODY, theme.text_primary);
             }
-            // The icon's top is 16 from the bar's, as is a one-line bar's
-            // middle.
             let icon_center = Point::new(rect.x + INFO_BAR_PADDING_LEFT + INFO_BAR_ICON_SIZE / 2.0, rect.y + INFO_BAR_ICON_MARGIN.top + INFO_BAR_ICON_SIZE / 2.0);
             status_icon(&mut painter, icon_center, self.severity, INFO_BAR_ICON_SIZE);
         }

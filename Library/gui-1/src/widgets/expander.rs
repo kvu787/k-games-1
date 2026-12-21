@@ -1,8 +1,5 @@
-// WinUI's Expander: a header, as tall as ExpanderMinHeight, with a chevron
-// button that shows or hides the content under it. The header is a card's
-// fill and stroke; the content is the secondary card fill, which
-// ExpanderContent draws under the header, with the program's widgets as its
-// children.
+// WinUI's Expander: a header that shows or hides the ExpanderContent that the
+// program adds under it.
 
 use crate::core::interaction::{ControlState, Interaction, Sense};
 use crate::core::tree::{Dispatch, Draw, Widget};
@@ -21,7 +18,6 @@ pub struct Expander<M> {
 }
 
 impl<M: Clone + 'static> Expander<M> {
-    // The header, which the element's rectangle is.
     pub fn new(expanded: bool, header: impl Into<String>) -> Self {
         Self {
             expanded,
@@ -31,13 +27,11 @@ impl<M: Clone + 'static> Expander<M> {
         }
     }
 
-    // A caption under the header's text.
     pub fn caption(mut self, caption: impl Into<String>) -> Self {
         self.caption = Some(caption.into());
         self
     }
 
-    // What a click sends, with whether it's expanded then.
     pub fn on_toggle(mut self, reaction: impl Fn(bool) -> M + 'static) -> Self {
         self.on_toggle = Some(react(reaction));
         self
@@ -72,7 +66,6 @@ impl<M: Clone + 'static> Widget<M> for Expander<M> {
         {
             let mut painter = ctx.painter();
             let theme = painter.theme();
-            // ExpanderChevronBackground: only the chevron's button changes.
             let chevron_fill = match state {
                 ControlState::PointerOver => theme.subtle_fill_secondary,
                 ControlState::Pressed => theme.subtle_fill_tertiary,
@@ -101,12 +94,10 @@ impl<M: Clone + 'static> Widget<M> for Expander<M> {
     }
 }
 
-// The content of an expanded expander, under its header: its fill, with
-// the program's widgets as its children, inside `inner`.
+// The program's widgets go in `inner`.
 pub struct ExpanderContent;
 
 impl ExpanderContent {
-    // The area inside the content's padding.
     pub fn inner(rect: Rect) -> Rect {
         rect.inset(EXPANDER_CONTENT_PADDING)
     }

@@ -1,15 +1,4 @@
-// WinUI's ScrollBar, and a region whose content scrolls behind it, like a
-// ScrollViewer. The bar's thumb is a 2-pixel line while the pointer is away,
-// and is 6 pixels, over an acrylic track, once the pointer has rested on the
-// bar; the wheel scrolls the region under the pointer.
-//
-// How far something is scrolled is its own, kept between frames, which the
-// program reads with Ui::memory to lay out what's in it:
-//
-//     let content = ScrollArea::content(ui, "Log", viewport, height);
-//     tree.container(Some("Log"), viewport, ScrollArea::new(height), |area| {
-//         area.draw(Rect::new(content.x, content.y + 40.0, content.width, 20.0), Text::label("A line"));
-//     });
+// WinUI's ScrollBar, and a region whose content scrolls.
 
 use crate::core::interaction::{Hit, Id, Interaction, Part, Sense, id};
 use crate::core::interface::Ui;
@@ -21,17 +10,14 @@ use crate::design::controls::{
 use crate::drawing::geometry::{Point, Rect};
 use crate::widgets::widget::{Reaction, react};
 
-// Pixels that a notch of the wheel scrolls: three lines of 48.
 pub const WHEEL_SCROLL: f32 = 144.0;
 
-// How far something that scrolls is scrolled, which it keeps between frames
-// under its name.
+// What a widget that scrolls keeps between frames, under its name.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Scrolled {
     pub offset: f32,
 }
 
-// The part that a widget's bar is, named "<widget>/ScrollBar".
 const BAR: &str = "ScrollBar";
 
 pub(crate) fn bar_part() -> Part {
@@ -42,8 +28,7 @@ fn bar_id(widget: &str) -> Id {
     id(&format!("{widget}/{BAR}"))
 }
 
-// When the pointer came onto the bar or left it, for its delays, whether
-// its press took the thumb, and where in the thumb.
+// `grab` is where in the thumb the press took it.
 #[derive(Default)]
 struct BarState {
     over_since: Option<f64>,
@@ -53,8 +38,6 @@ struct BarState {
     grab: f32,
 }
 
-// A bar's track and thumb, for content `content` tall seen through
-// `viewport`.
 struct BarGeometry {
     track: Rect,
     thumb_length: f32,
@@ -79,18 +62,13 @@ impl BarGeometry {
     }
 }
 
-// Registers a widget's bar along its viewport's right edge, if its content
-// is taller than the viewport.
 pub(crate) fn scroll_bar_part(ctx: &mut Parts, viewport: Rect, content: f32) {
     if content > viewport.height {
         ctx.part(bar_part(), BAR, viewport.right_strip(SCROLL_BAR_SIZE), Sense::CLICK, "ScrollBar", None);
     }
 }
 
-// What the input on a bar does: a press on the thumb drags it, and a press
-// on the track pages toward it, once, and leaves the thumb where the page
-// put it while the button is held. Returns the offset as the input leaves
-// it.
+// Returns the new offset.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn bar_input<M>(ctx: &mut Dispatch<M>, state_id: Id, hit: &Hit, pointer: Option<Point>, bar: Rect, content: f32, viewport: f32, offset: f32) -> f32 {
     let geometry = BarGeometry::new(bar, content, viewport);
@@ -115,9 +93,7 @@ pub(crate) fn bar_input<M>(ctx: &mut Dispatch<M>, state_id: Id, hit: &Hit, point
     offset.clamp(0.0, geometry.range)
 }
 
-// Draws a bar: expanded after the pointer has rested on it, and collapsed
-// a while after the pointer left. `over` is whether the pointer is on it or
-// holds it this frame.
+// `over` is whether the pointer is on it or holds it.
 pub(crate) fn bar_draw(ctx: &mut Draw, state_id: Id, over: bool, bar: Rect, content: f32, viewport: f32, offset: f32) {
     let geometry = BarGeometry::new(bar, content, viewport);
     if geometry.range <= 0.0 {
@@ -156,8 +132,7 @@ pub(crate) fn bar_draw(ctx: &mut Draw, state_id: Id, over: bool, bar: Rect, cont
     painter.rounded(thumb, SCROLL_BAR_RADIUS.min(width / 2.0), color);
 }
 
-// A vertical scroll bar on its own, for content `content` tall, seen
-// through a viewport `viewport` tall, scrolled down by `offset`.
+// A scroll bar on its own, for content seen through a viewport.
 pub struct ScrollBar<M> {
     offset: f32,
     content: f32,
@@ -175,7 +150,6 @@ impl<M: Clone + 'static> ScrollBar<M> {
         }
     }
 
-    // What moving it sends, with the offset.
     pub fn on_scroll(mut self, reaction: impl Fn(f32) -> M + 'static) -> Self {
         self.on_scroll = Some(react(reaction));
         self
@@ -211,11 +185,7 @@ impl<M: Clone + 'static> Widget<M> for ScrollBar<M> {
     }
 }
 
-// A region whose content scrolls: its children are clipped to it and go
-// where `content` says, moved up by how far it's scrolled, and its bar is
-// along its right edge, named "<name>/ScrollBar". The wheel over it scrolls
-// it, unless a widget under the pointer takes the wheel itself, like a
-// slider, or a menu or a dialog is over it.
+// Its children go where `content` says, and are clipped to it.
 pub struct ScrollArea {
     content_height: f32,
 }
@@ -225,9 +195,7 @@ impl ScrollArea {
         Self { content_height }
     }
 
-    // Where the content of the scroll area with the name goes: the
-    // viewport's width less the bar's, as tall as the content, moved up by
-    // how far it's scrolled.
+    // As tall as the content, and moved up by how far it's scrolled.
     pub fn content(ui: &mut Ui, name: &str, viewport: Rect, content_height: f32) -> Rect {
         let range = (content_height - viewport.height).max(0.0);
         let offset = ui.memory::<Scrolled>(name).offset.clamp(0.0, range);
@@ -247,8 +215,8 @@ impl<M: 'static> Widget<M> for ScrollArea {
 
     fn parts(&self, ctx: &mut Parts) {
         let rect = ctx.rect();
-        // How far it's scrolled stays inside its content as that changes, so
-        // that it doesn't come back once the content is tall again.
+        // So that an old offset doesn't come back once the content is tall
+        // again.
         let range = (self.content_height - rect.height).max(0.0);
         let scrolled = ctx.memory::<Scrolled>();
         scrolled.offset = scrolled.offset.clamp(0.0, range);

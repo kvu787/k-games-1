@@ -1,31 +1,7 @@
-// Every program's input devices, read with GameInput: gamepads, keyboards and
-// mice, which are all the input there is. The main loop reads them once a
-// frame, right before the frame, and turns what they read into the
-// interface's events (input/reader.rs). Programs that show the devices
-// themselves, like GameInputDemo, read the same frame's readings and device
-// events from here, through Startup::devices, and run gamepads' motors.
-//
-// GameInput's input is readings, not presses and releases: each reading is a
-// snapshot of one device's whole state, with the time that it came. GameInput
-// puts every device's readings in one stream, "in the order that the input
-// occurred", and keeps a short history of it. Each frame walks the stream, as
-// Microsoft's documentation and its GameInputSequential sample do: from the
-// last reading handed out, with GetNextReading, until there's nothing newer,
-// filtered to gamepad, keyboard and mouse input together, so that the frame
-// hands out every reading since the last frame once, in the stream's order.
-// The reading objects are where the walk is: GameInput's readings are
-// singletons, which compare by pointer, while two readings can have the same
-// timestamp, so nothing here orders or tells readings apart by their times.
-//
-// The history is short: about 513 readings, which is about 70 ms of a gamepad
-// that reports thousands of times a second, measured on the development
-// machine with GameInput 4.0.306. A frame that takes longer than that loses
-// its place in the stream, and starts over from the history's start (see
-// `Walker`), so that only the readings that left the history in between are
-// lost, and no device keeps what it held before them. Readings' times are
-// GameInput's microseconds, which `qpc` turns into the performance counter's
-// ticks, on the clock that frames, the window's focus changes and the
-// display's flips are timed on.
+// Reads gamepads, keyboards and mice with GameInput, once a frame. A reading is
+// a snapshot of one device's whole state. GameInput puts every device's
+// readings in one stream, in the order the input happened, with a short history
+// of it.
 
 use std::ffi::c_void;
 use std::sync::Mutex;
@@ -37,20 +13,16 @@ use windows_core::{GUID, HRESULT, Interface};
 use crate::platform::clock;
 use crate::platform::window::FocusChange;
 
-// A gamepad, keyboard or mouse, with everything that GameInput says about it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Device {
-    // Tells devices apart, and stays the same while a device is connected.
+    // Stays the same while the device is connected.
     pub id: usize,
-    // What it calls itself, like "Xbox Controller".
     pub name: String,
-    // Its name, then its vendor and product IDs, like "Xbox Controller
-    // (045E:0B13)".
+    // Like "Xbox Controller (045E:0B13)".
     pub label: String,
     pub vendor_id: u16,
     pub product_id: u16,
     pub revision: u16,
-    // Its HID usage page and usage, like 0x01 and 0x06 for a keyboard.
     pub usage: GameInputUsage,
     pub hardware_version: GameInputVersion,
     pub firmware_version: GameInputVersion,
@@ -59,9 +31,9 @@ pub struct Device {
     pub rumble_motors: GameInputRumbleMotors,
     pub system_buttons: GameInputSystemButtons,
     // Windows' container of the physical device, which the devices it makes
-    // up share, like a mouse's keyboard for its macros.
+    // up share.
     pub container_id: GUID,
-    // The path of its device interface, or "" if it has none.
+    // "" if it has none.
     pub pnp_path: String,
     pub xinput_index: Option<u32>,
     pub keyboard: Option<GameInputKeyboardInfo>,
@@ -69,38 +41,27 @@ pub struct Device {
     pub gamepad: Option<GameInputGamepadInfo>,
 }
 
-// A snapshot of one device's whole state, at a time.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Reading {
-    // The ID of the device it's from (see Device), or None when GameInput
-    // doesn't say.
+    // None when GameInput doesn't say.
     pub device: Option<usize>,
     // On GameInput's clock, in microseconds.
     pub timestamp: u64,
-    // Which kinds of input the reading has, like a gamepad's, or both a
-    // keyboard's and a mouse's.
+    // A reading can have more than one.
     pub kinds: GameInputKind,
     pub gamepad: GameInputGamepadState,
-    // The keys held down.
     pub keys: Vec<GameInputKeyState>,
     // The buttons held, and running totals of the motion and the wheels.
     pub mouse: GameInputMouseState,
-    // Whether it's only its device's state as the walk first found the
-    // device, from before GameInput's history, like a device's state at rest
-    // from before the process's first input (see Walker): what the device
-    // holds, but no input of the frame's, so that no input latency starts at
-    // it.
+    // Whether it's one of `Walked::states`, and so no input of the frame's.
     pub state: bool,
 }
 
-// The kinds of input that every frame reads, in one walk of the stream: a
-// reading with any of them.
 pub const KINDS: GameInputKind = GameInputKindGamepad | GameInputKindKeyboard | GameInputKindMouse;
 
 type DeviceQueue = Mutex<Vec<(GameInputDeviceEvent, IGameInputDevice)>>;
 
-// GameInput's device callback runs on one of its threads. It only queues the
-// event, and the main thread takes it in `read`.
+// Runs on one of GameInput's threads.
 unsafe extern "system" fn on_device_event(
     _token: GameInputCallbackToken,
     context: *mut c_void,
@@ -117,44 +78,32 @@ pub struct Devices {
     game_input: IGameInput,
     runtime: Runtime,
     callback_token: GameInputCallbackToken,
-    // The queue that the callback fills, which it holds a pointer to. It's
-    // GameInput's thread that pushes the devices that the main thread takes:
-    // GameInput's objects can be used from any thread, though its bindings
-    // don't say that they're Send and Sync.
+    // The callback holds a pointer to it. The main thread takes the devices
+    // that GameInput's thread pushes: GameInput's objects can be used from any
+    // thread, though the bindings don't say that they're Send and Sync.
     queue: *mut DeviceQueue,
-    // Where the walk of the stream is.
     walker: Walker<IGameInput>,
-    // How many times a frame's walk lost its place in the stream, and started
-    // over from the history's start.
     restarts: u64,
-    // Every device seen, as GameInput's object and as data. GameInput keeps
-    // one object per device, so the object's address tells devices apart.
+    // GameInput keeps one object per device, so the object's address tells
+    // devices apart.
     known: Vec<(IGameInputDevice, Device)>,
-    // GameInput's microseconds at the counter's tick 0, which GameInput's
-    // clock is a fixed distance from. Checked again every few seconds.
+    // GameInput's microseconds at the counter's tick 0.
     epoch: i64,
     calibrated: i64,
-    // This frame's readings, in the stream's order, device events, and the
-    // window's focus changes, on GameInput's clock.
+    // This frame's.
     readings: Vec<Reading>,
     device_events: Vec<(GameInputDeviceEvent, Device)>,
     focus_changes: Vec<(u64, bool)>,
-    // The devices connected now, in the order they connected, as every
-    // frame's device events so far say.
+    // In the order they connected.
     connected: Vec<Device>,
-    // Whether the window has focus, as the last focus change left it.
     focused: bool,
     frame: u64,
 }
 
-// How often GameInput's clock is checked against the counter's, in seconds.
 const CALIBRATION_SECONDS: f64 = 10.0;
 
 impl Devices {
-    // Starts GameInput, with GameInput.lib's loader, which loads the installed
-    // runtime (see Library/game-input), and starts listening for gamepads,
-    // keyboards and mice. The callback also reports the devices that are already
-    // connected.
+    // The callback also reports the devices that are already connected.
     pub fn new() -> Result<Devices, String> {
         let (game_input, runtime) = game_input::create()?;
         let queue = Box::into_raw(Box::new(DeviceQueue::default()));
@@ -172,14 +121,8 @@ impl Devices {
             drop(unsafe { Box::from_raw(queue) });
             return Err(format!("GameInput couldn't listen for devices: {} ({})", error.message(), error.code()));
         }
-        // GameInput's background input stays off, as it is by default, so
-        // GameInput gives the process input only while it has focus. On, it
-        // would give input without focus too, but GameInput then reads a
-        // gamepad in Xbox 360 mode on a timer instead of as it reports. On the
-        // development machine, with GameInput 4.0.306, two GameSir controllers
-        // in Xbox 360 mode that report 8,000 times a second gave a focused
-        // window 64 readings a second with background input on, 15.6 ms
-        // apart, and about 7,500 with it off.
+        // EnableBackgroundInput isn't called, as with it, GameInput reads
+        // gamepads in Xbox 360 mode on a slow timer instead of as they report.
         let mut devices = Devices {
             game_input,
             runtime,
@@ -205,7 +148,7 @@ impl Devices {
         &self.runtime
     }
 
-    // The time now on GameInput's clock, in microseconds.
+    // On GameInput's clock, in microseconds.
     pub fn now(&self) -> u64 {
         unsafe { self.game_input.GetCurrentTimestamp() }
     }
@@ -220,8 +163,7 @@ impl Devices {
         (self.epoch + clock::microseconds_from_ticks(ticks)).max(0) as u64
     }
 
-    // Finds where GameInput's clock is from the counter's, from the closest
-    // of a few readings of both.
+    // From the closest of a few readings of both clocks.
     fn calibrate(&mut self) {
         let mut best = (i64::MAX, 0, 0);
         for _ in 0..8 {
@@ -238,10 +180,6 @@ impl Devices {
         self.calibrated = middle;
     }
 
-    // Reads the frame's input: every reading since the last frame, in the
-    // stream's order, and what happened to devices, with the window's focus
-    // changes since the last frame, which GameInput doesn't have, for
-    // programs that read the readings themselves.
     #[allow(non_upper_case_globals)]
     pub fn read(&mut self, focus_changes: &[FocusChange]) {
         self.frame += 1;
@@ -255,8 +193,7 @@ impl Devices {
         self.device_events.clear();
         let events: Vec<_> = unsafe { (*self.queue).lock().unwrap().drain(..).collect() };
         for (event, object) in events {
-            // A device that connects, or whose keyboard layout or XInput
-            // index changes, is described again.
+            // These change what GameInput says about the device.
             if matches!(
                 event,
                 GameInputDeviceEventConnected | GameInputDeviceEventKeyboardLayoutUpdated | GameInputDeviceEventXInputIndexUpdated
@@ -293,60 +230,50 @@ impl Devices {
             .collect();
     }
 
-    // How many frames have read input, which tells a program whether it has
-    // already seen this frame's readings.
+    // Tells a program whether it has already seen this frame's readings.
     pub fn frame(&self) -> u64 {
         self.frame
     }
 
-    // This frame's readings, in the stream's order: the order the input
-    // happened in.
+    // This frame's, in the stream's order.
     pub fn readings(&self) -> &[Reading] {
         &self.readings
     }
 
-    // How many times a frame lost its place in the stream, like after a frame
-    // that took longer than GameInput's history lasts, and lost the readings
-    // that left the history.
+    // How many times a frame took longer than GameInput's history lasts, and
+    // lost the readings that left it.
     pub fn restarts(&self) -> u64 {
         self.restarts
     }
 
-    // What happened to devices this frame, oldest first: they connected,
-    // disconnected, or changed.
+    // This frame's, oldest first.
     pub fn device_events(&self) -> &[(GameInputDeviceEvent, Device)] {
         &self.device_events
     }
 
-    // The devices connected now, in the order they connected, as this and
-    // every earlier frame's device events say, for a program that didn't see
-    // some frames' events, like those that the error page of a wrong window
-    // setup showed in, which the program doesn't run in.
+    // In the order they connected. For a program that didn't run in every
+    // frame, like those that showed the unsupported setup's error.
     pub fn connected(&self) -> &[Device] {
         &self.connected
     }
 
-    // When the window got or lost focus since the last frame, oldest first,
-    // on GameInput's clock, as its readings' timestamps are.
+    // Since the last frame, oldest first, on GameInput's clock.
     pub fn focus_changes(&self) -> &[(u64, bool)] {
         &self.focus_changes
     }
 
-    // Whether the window has focus as the frame's read leaves it, for
-    // programs that read the readings themselves: the interface never hears
-    // of focus.
+    // As the frame's read leaves it.
     pub fn focused(&self) -> bool {
         self.focused
     }
 
-    // Runs a gamepad's motors, or stops them with None.
+    // None stops the motors.
     pub fn set_rumble(&mut self, device: usize, params: Option<&GameInputRumbleParams>) {
         if let Some((object, _)) = self.known.iter().find(|(_, known)| known.id == device) {
             unsafe { object.SetRumbleState(params.map(|params| params as *const _)) };
         }
     }
 
-    // The device's data, from what's known about it, or from GameInput.
     unsafe fn device(&mut self, device: &IGameInputDevice) -> Device {
         match self.known.iter().position(|(object, _)| object == device) {
             Some(index) => self.known[index].1.clone(),
@@ -361,9 +288,8 @@ impl Devices {
     unsafe fn reading(&mut self, reading: &IGameInputReading) -> Reading {
         unsafe {
             let kinds = reading.GetInputKind();
-            // The device's object is kept, even if its device event hasn't
-            // come yet, so that no other device can get its address, and with
-            // it its ID.
+            // Keeps the device's object even before its device event comes, so
+            // that no other device can get its address, which is its ID.
             let mut device = None;
             reading.GetDevice(&mut device);
             let device = device.map(|device| self.device(&device).id);
@@ -390,10 +316,7 @@ impl Devices {
     }
 }
 
-// GameInput's stream as a walk sees it: GetCurrentReading, GetNextReading
-// and GetPreviousReading, of every kind that frames read, with a device's
-// filter or without, each with the HRESULT it fails with, and a reading's
-// device. A test makes one up.
+// GameInput's stream, which a test can make up. The errors are GameInput's own.
 pub trait Stream {
     type Reading: Clone + PartialEq;
     type Device: Clone + PartialEq;
@@ -403,58 +326,35 @@ pub trait Stream {
     fn device(&self, reading: &Self::Reading) -> Option<Self::Device>;
 }
 
-// What a frame's walk of the stream found.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Walked<R> {
-    // The readings to hand out, in the stream's order.
+    // In the stream's order.
     pub readings: Vec<R>,
-    // Those of them that are only their devices' states as the walk first
-    // found the devices, from before the history, and no input since the
-    // last walk: the newest reading of a device that has none in the history,
-    // or GameInput's newest reading before the process's first, which isn't
-    // in it, when the walk has handed out none of the device's before. They
-    // can be from long before, like from as the program started.
+    // Those that are only a device's state from before the history, and no
+    // input since the last walk, as the walk handed out none of the device's
+    // before.
     pub states: Vec<R>,
-    // Whether the walk lost its place and started over, which loses the
-    // readings that left the history meanwhile, if any did.
+    // Whether the walk lost its place, and maybe readings with it.
     pub restarted: bool,
 }
 
-// Walks GameInput's stream, a frame at a time, as Microsoft's documentation
-// and its GameInputSequential sample walk it:
+// Walks GameInput's stream, a frame at a time, as Microsoft's
+// GameInputSequential sample does:
 //
-// - Each walk hands out every reading after the last one handed out, in the
-//   stream's order, until GAMEINPUT_E_READING_NOT_FOUND says there's nothing
-//   newer.
-// - The first walk, and one that loses its place, on any other failure, like
-//   the last reading having left GameInput's history, start over: they hand
-//   out every reading in the history after the last reading handed out, or
-//   all of it, in the stream's order, after the newest reading of each device
-//   that has none in it, which is older than the history, whose order the
-//   history no longer has, unless it was handed out already. Microsoft's
-//   sample starts over from the newest reading of the one device it walks;
-//   this keeps what the history still has, so only the readings that left it
-//   are lost, which a frame that took longer than the history lasts can't
-//   help, and no device keeps what it held before them, like a key that was
-//   let go of in them. A reading from before the history, of a device that
-//   the walk has handed out none of before, is only the device's state, and
-//   no input since the last walk: it's among the walk's `states`. One of a
-//   device that the walk knew came since the last walk, like a key let go of
-//   while a frame took longer than the history lasts, and is input.
-// - Until the process has its first reading, GetCurrentReading gives one
-//   that isn't in the history, a device's state at rest, from which
-//   GetNextReading and GetPreviousReading fail, as measured with GameInput
-//   4.0.306, so each walk starts over until then, and loses nothing: the
-//   history holds no reading from before it.
-// - If there's no newest reading, the next walk starts as the first did.
+// - A walk hands out every reading after the last one handed out, until
+//   GAMEINPUT_E_READING_NOT_FOUND says there's nothing newer.
+// - On any other failure, like the last reading having left the history, it
+//   starts over, as the first walk does. It hands out the newest reading of
+//   each device that has none in the history, so that no device keeps what it
+//   held in the readings that were lost, and then what's in the history.
+// - Before the process's first reading, GetCurrentReading gives one that isn't
+//   in the history, from which GetNextReading and GetPreviousReading fail, so
+//   each walk starts over until then.
 //
-// Readings are known by their objects, which GameInput's readings compare
-// by, never by their times, which can't tell readings apart, so a reading is
-// never handed out twice, and nothing is reordered.
+// Readings are told apart by their objects, as two can have the same time.
 pub struct Walker<S: Stream> {
-    // The last reading handed out, which the next walk starts after.
     last: Option<S::Reading>,
-    // The last reading handed out of each device.
+    // Each device's last reading handed out.
     latest: Vec<(Option<S::Device>, S::Reading)>,
 }
 
@@ -468,8 +368,6 @@ impl<S: Stream> Default for Walker<S> {
 }
 
 impl<S: Stream> Walker<S> {
-    // A frame's walk of the stream, with the devices known, which a walk that
-    // starts over brings up to date.
     pub fn walk(&mut self, stream: &S, devices: &[S::Device]) -> Walked<S::Reading> {
         let mut walked = Walked {
             readings: Vec::new(),
@@ -500,7 +398,6 @@ impl<S: Stream> Walker<S> {
         walked
     }
 
-    // Hands a reading out, as its device's last.
     fn hand_out(&mut self, stream: &S, reading: S::Reading, readings: &mut Vec<S::Reading>) {
         let device = stream.device(&reading);
         match self.latest.iter_mut().find(|(known, _)| *known == device) {
@@ -510,8 +407,6 @@ impl<S: Stream> Walker<S> {
         readings.push(reading);
     }
 
-    // Starts the walk over, and hands out what `start` finds, with the
-    // devices' states among the walk's `states`.
     fn start_over(&mut self, stream: &S, devices: &[S::Device], from: Option<&S::Reading>, walked: &mut Walked<S::Reading>) {
         for (reading, state) in self.start(stream, devices, from) {
             if state {
@@ -521,22 +416,17 @@ impl<S: Stream> Walker<S> {
         }
     }
 
-    // Starts the walk over, after `from`, the last reading handed out, if any:
-    // the newest reading of each device that has none in the history, which
-    // is older than it, then every reading in the history after `from`, in
-    // the stream's order, the newest last, leaving out those handed out
-    // already. Each with whether it's only its device's state: from before
-    // the history, of a device that the walk hasn't handed out a reading of.
+    // The readings to hand out as the walk starts over after `from`, each with
+    // whether it's only its device's state.
     fn start(&mut self, stream: &S, devices: &[S::Device], from: Option<&S::Reading>) -> Vec<(S::Reading, bool)> {
         let Ok(newest) = stream.current(None) else {
             self.last = None;
             return Vec::new();
         };
-        // Before the process's first reading, the newest is a device's state
-        // at rest, outside the history, which GetNextReading fails from.
+        // Before the process's first reading, the newest is outside the
+        // history.
         let newest_outside = matches!(stream.next(&newest, None), Err(code) if code != GAMEINPUT_E_READING_NOT_FOUND);
-        // The readings in the history, met walking back from the newest, as
-        // far as `from` or the history's start.
+        // The history's readings, from the newest back to `from` or its start.
         let mut met: Vec<(Option<S::Device>, S::Reading)> = vec![(stream.device(&newest), newest.clone())];
         let mut reading = newest.clone();
         while Some(&reading) != from {
@@ -551,11 +441,9 @@ impl<S: Stream> Walker<S> {
         }
         met.reverse();
         // The newest reading of each device that the walk back didn't meet,
-        // which is older than the history, or at or before `from`, unless it's
-        // after the newest, which the next walk hands out: one is, if the
-        // device has a reading after the newest, which is looked for after
-        // the device's newest reading was taken, so that a reading that comes
-        // in between can't be handed out twice.
+        // unless it's after `newest`, when the next walk hands it out. That's
+        // looked for after taking the reading, so that one that comes in
+        // between can't be handed out twice.
         let mut older = Vec::new();
         for device in devices {
             if met.iter().any(|(known, _)| known.as_ref() == Some(device)) {
@@ -587,11 +475,8 @@ impl<S: Stream> Walker<S> {
     }
 }
 
-// GameInput's stream, read with GetCurrentReading, GetNextReading and
-// GetPreviousReading of every kind that frames read, with the HRESULT that
-// GameInput returns. GetNextReading fails every frame that has nothing new,
-// and the bindings' Result makes each failure a windows_core::Error, which
-// asks COM for the thread's error info.
+// It doesn't use the bindings' Result, which asks COM for the thread's error
+// info at each failure, as GetNextReading fails every frame.
 impl Stream for IGameInput {
     type Reading = IGameInputReading;
     type Device = IGameInputDevice;
@@ -640,8 +525,7 @@ impl Drop for Devices {
     }
 }
 
-// The reading that a GameInput call returned, which is now ours to release,
-// or the HRESULT that it failed with.
+// The reading is ours to release.
 unsafe fn returned(code: HRESULT, reading: *mut c_void) -> Result<IGameInputReading, HRESULT> {
     if code.is_ok() {
         Ok(unsafe { IGameInputReading::from_raw(reading) })
@@ -650,7 +534,6 @@ unsafe fn returned(code: HRESULT, reading: *mut c_void) -> Result<IGameInputRead
     }
 }
 
-// A device's data, from GameInput.
 unsafe fn describe(device: &IGameInputDevice) -> Device {
     unsafe {
         let name = utf8(|size, buffer| device.GetDisplayName(size, buffer));
@@ -692,9 +575,8 @@ unsafe fn describe(device: &IGameInputDevice) -> Device {
     }
 }
 
-// A string that a GameInput method writes as UTF-8 with a terminating zero,
-// into a buffer of the size it's given, after saying how big it is when given
-// no buffer.
+// `get` writes UTF-8 with a terminating zero into a buffer of the size it's
+// given, and says how big it is when given none.
 fn utf8(get: impl Fn(u32, Option<*mut i8>) -> u32) -> String {
     let mut buffer = vec![0u8; get(0, None) as usize];
     if !buffer.is_empty() {

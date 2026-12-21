@@ -1,11 +1,5 @@
-// Draws a frame's draw list with Direct3D 12 in one draw call: the instances,
-// clips and polygon corners go into an upload buffer, the glyphs rasterized
-// since the last frame go into the atlas texture, and one instanced draw of a
-// 4-vertex strip draws everything, layer by layer.
-//
-// It binds the frame's target, viewport and scissor itself, so a program's
-// 3D may leave anything bound, or draw into a target of its own and copy it
-// into the frame.
+// Draws a frame's draw list in one draw call. It binds the target, viewport and
+// scissor itself, so a program's 3D may leave anything bound.
 
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_texture, transition};
 use windows_bindings_raw::*;
@@ -18,8 +12,7 @@ use crate::drawing::text::{ATLAS_SIZE, Fonts};
 const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/InterfaceVertex.cso"));
 const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/InterfacePixel.cso"));
 
-// Where each part of the upload buffer starts: copies of texture rows need
-// 512-byte alignment.
+// Of the upload buffer's parts, as copies of texture rows need.
 const ALIGNMENT: usize = 512;
 
 pub struct Renderer {
@@ -35,7 +28,6 @@ impl Renderer {
         unsafe {
             let device = &gpu.device;
             let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER.as_ptr().cast(), VERTEX_SHADER.len())?;
-            // Premultiplied alpha.
             let blend = D3D12_RENDER_TARGET_BLEND_DESC {
                 BlendEnable: true.into(),
                 SrcBlend: D3D12_BLEND_ONE,
@@ -103,9 +95,8 @@ impl Renderer {
         }
     }
 
-    // Records the draw list's drawing into the frame, over what it has. The
-    // GPU must be done with the last frame this renderer drew, which the main
-    // loop's pacing makes sure of.
+    // The GPU must be done with the last frame that this renderer drew, which
+    // the main loop's pacing makes sure of.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList, fonts: &mut Fonts) -> Result<()> {
         let uploads = fonts.take_uploads();
         let instance_bytes = (list.instance_count() * size_of::<Instance>()).max(size_of::<Instance>());
@@ -114,13 +105,12 @@ impl Renderer {
         let glyph_bytes: usize = uploads.iter().map(|glyph| (pitch(glyph.width) * glyph.height as usize).next_multiple_of(ALIGNMENT)).sum();
         let needed = [instance_bytes, clip_bytes, point_bytes].iter().map(|bytes| bytes.next_multiple_of(ALIGNMENT)).sum::<usize>() + glyph_bytes;
         if self.upload.as_ref().is_none_or(|upload| upload.size < needed) {
-            // Half again as big, so that a growing interface doesn't make a
-            // new buffer every frame.
+            // Half again as big, so that a growing interface doesn't make one a
+            // frame.
             self.upload = Some(unsafe { UploadBuffer::new(&gpu.device, (needed * 3 / 2).max(1 << 20))? });
         }
         let upload = self.upload.as_mut().unwrap();
 
-        // The instances, layer by layer, then the clips, then the corners.
         let mut offset = 0;
         for layer in Layer::ALL {
             let instances = list.layer_instances(layer);
@@ -184,8 +174,6 @@ impl Renderer {
             commands.SetPipelineState(&self.pipeline);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
-            // The interface is in logical pixels, which the shader draws in
-            // the screen's.
             let constants = [frame.width as f32, frame.height as f32, SCALE, 0.0];
             commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
             commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));

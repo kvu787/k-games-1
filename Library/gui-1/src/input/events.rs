@@ -1,68 +1,38 @@
-// A frame's input, FrameInput: the time since the frame before, and the
-// events since then, from GameInput's readings, or made up by a script or a
-// test, in the order they happened, which is all that the interface and
-// programs get of the devices and the clock. The interface takes the events
-// in steps (see `Input::steps`), each of which it
-// handles on the state that the steps before it left, and gathers each
-// step's events into what happened in the step and what's held. Programs
-// and widgets read it the same way whatever made it.
+// A frame's input: the events from GameInput's readings, a script or a test, in
+// the order they happened, and what each step of the frame sees of them.
 //
-// The window's focus isn't input: the reader (input/reader.rs) gives no
-// events without it, lets go of everything held as it goes, with releases
-// and the gamepad at rest, and holds back what's held as it comes, until
-// it's let go of. So a program never hears of focus, and nothing it holds
-// is ever stuck.
-//
-// The pointer is the interface's: the mice's motion moves it, in GameInput's
-// counts times MOUSE_SENSITIVITY, inside the frame, as SDL's relative mode
-// keeps one. It starts in the frame's middle with the first of the mice's
-// events, and carries on from where it is after that, except where it's
-// placed: a window places it where Windows' cursor is, or in the middle if
-// that's outside the window, as it starts to keep the cursor, like as it
-// gets focus (see platform/cursor.rs), which isn't motion. In Windows'
-// cursor mode, Windows' cursor moves it instead, to where it went, which is
-// motion. It moves in the events' order, so a press happens where the
-// pointer was as the button went down. It's worked out in f64, so that a
-// test's motion, worked out from where the pointer is to a point, lands on
-// that point exactly (see testing/gestures.rs).
+// The pointer is the interface's own. Events move it in their order, so that a
+// press happens where the pointer was as the button went down.
 
 use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
 use crate::input::typing::typed;
 
-// How far the pointer moves for each count of the mice's motion, in pixels.
+// Logical pixels for each count of the mice's motion.
 pub const MOUSE_SENSITIVITY: f64 = 0.8;
 
-// A frame's input.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FrameInput {
-    // Seconds since the frame before, which the frame's last step has as
-    // Ui::delta, and which Ui::time adds up.
+    // Seconds since the frame before.
     pub delta: f64,
-    // What happened since the frame before, in the order it happened.
+    // In the order they happened.
     pub events: Vec<Event>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    // The mice's motion, in GameInput's counts, before MOUSE_SENSITIVITY. A
-    // real mouse moves by whole counts; a test may move by parts of one, to
-    // land the pointer on a point.
+    // The mice's motion, in GameInput's counts. Only a test's has parts of one,
+    // to land the pointer on a point.
     MouseMoved { x: f64, y: f64 },
-    // The pointer put at a point in the frame, inside it, as the mice's input
-    // starts: where Windows' cursor was as the window started to keep it, or
-    // the middle if that was outside the window.
-    // Unlike motion, it's no part of `Input::pointer_delta`, so a drag or a
-    // camera that the pointer turns doesn't jump with it.
+    // The pointer put somewhere as the mice's input starts. It isn't motion,
+    // so that a drag, or a camera that the pointer turns, doesn't jump with it.
     PointerPlaced(Point),
-    // The pointer moved to a point in the frame, inside it, as Windows'
-    // cursor did, which it follows in Windows' cursor mode (see
-    // platform/cursor.rs). It's motion, like MouseMoved, in
-    // `Input::pointer_delta`.
+    // The pointer following Windows' cursor, in Windows' cursor mode, which is
+    // motion.
     PointerMoved(Point),
     ButtonPressed(MouseButton),
     ButtonReleased(MouseButton),
-    // In notches of the wheel, +y away from the user, +x to the right.
+    // In notches, +y away from the user, +x to the right.
     Wheel(Point),
     KeyPressed(Key),
     KeyReleased(Key),
@@ -70,8 +40,6 @@ pub enum Event {
 }
 
 impl Event {
-    // The shortcut that the event presses, with the modifiers held before it,
-    // if it's a key's press: a press of S with Ctrl held is Ctrl+S.
     pub(crate) fn shortcut(&self, held: Modifiers) -> Option<Shortcut> {
         match self {
             Event::KeyPressed(key) => Some(Shortcut::new(held, *key)),
@@ -79,7 +47,6 @@ impl Event {
         }
     }
 
-    // Shift, Ctrl and Alt as the event leaves them, from those held before it.
     pub(crate) fn modifiers_after(&self, held: Modifiers) -> Modifiers {
         let (key, down) = match self {
             Event::KeyPressed(key) => (*key, true),
@@ -97,8 +64,7 @@ impl Event {
     }
 }
 
-// How close in time and place a press must be to the last one to make a
-// double-click: Windows' defaults.
+// Windows' defaults.
 pub const DOUBLE_CLICK_TIME: f64 = 0.5;
 pub const DOUBLE_CLICK_DISTANCE: f32 = 4.0;
 
@@ -107,7 +73,7 @@ struct ButtonState {
     down: bool,
     pressed: bool,
     released: bool,
-    // Presses in a row, close in time and place: 2 for a double-click.
+    // Presses in a row, close in time and place.
     clicks: u32,
     press_time: f64,
     press_position: Point,
@@ -115,34 +81,29 @@ struct ButtonState {
 
 #[derive(Clone, Debug)]
 pub struct Input {
-    // Seconds since the program started, the frame's in each of its steps,
-    // and since the last frame, in a frame's last step, and 0 in the steps
-    // before it, so that a simulation moves once a frame, after its events.
+    // Seconds since the program started, and since the last frame, which is 0
+    // in the steps before a frame's last.
     pub time: f64,
     pub delta: f32,
-    // The frame's size, which the pointer stays inside, and starts in the
-    // middle of.
+    // The frame's size, which the pointer stays inside.
     pub size: Size,
     pub pointer: Option<Point>,
-    // How far the mice's motion moved the pointer in this step, without
-    // where it was placed.
+    // How far motion moved the pointer in this step, without PointerPlaced.
     pub pointer_delta: Point,
-    // Notches of the wheel in this step.
+    // In notches.
     pub wheel: Point,
-    // What was typed in this step: the ASCII that its key types (see
-    // input/typing.rs).
+    // What was typed in this step.
     pub text: String,
     pub gamepad: Gamepad,
-    // The gamepad as the step before left it.
+    // As the step before left it.
     pub previous_gamepad: Gamepad,
     buttons: [ButtonState; 3],
     keys_down: [bool; 256],
-    // This step's presses.
+    // In this step.
     keys_pressed: Vec<Key>,
     keys_released: Vec<Key>,
-    // The gamepad's buttons as the last Gamepad event that `steps` saw had
-    // them, which tells a change of them, which is a step, from a reading
-    // of the sticks, which isn't.
+    // As the last Gamepad event that `steps` saw had them, to tell a change of
+    // the buttons, which is a step, from one of the sticks, which isn't.
     step_gamepad_buttons: u32,
 }
 
@@ -168,22 +129,15 @@ impl Default for Input {
 }
 
 impl Input {
-    // Splits a frame's events into its steps, in order, which the interface
-    // handles one at a time, each on the state that the steps before it
-    // left, so that each event sees what the events before it did. Each
-    // event that does something is the end of a step: a press or a release
-    // of a button or a key, the wheel, or a change of the gamepad's
-    // buttons. A key's press and the text it types are one
-    // step, as the text is made from the key. The events before it that only
-    // move or place something, the
-    // pointer or the gamepad's sticks, are its step's too, so that it
-    // happens where they left the pointer. Those after the frame's last such
-    // event are a step of their own if they move the pointer, so that the
-    // event before them happens where the pointer was then, and are the last
-    // step's otherwise. A frame with no events is one step with none.
+    // Splits a frame's events into its steps. Each event that does something
+    // ends a step: a press, a release, the wheel, or a change of the gamepad's
+    // buttons. What only moves the pointer or the sticks before it is in its
+    // step, so that it happens where they left the pointer. Moves of the
+    // pointer after the last such event are a step of their own, so that the
+    // event happens where the pointer was then. A frame with no events is one
+    // step with none.
     pub fn steps<'a>(&mut self, events: &'a [Event]) -> Vec<&'a [Event]> {
         let mut steps: Vec<&'a [Event]> = Vec::new();
-        // Where the step being gathered starts, and where the last one did.
         let mut start = 0;
         let mut last_start = 0;
         let mut index = 0;
@@ -211,8 +165,6 @@ impl Input {
         steps
     }
 
-    // Starts a step at the time: the last step's presses are forgotten, and
-    // its events apply in order.
     pub fn begin(&mut self, time: f64, events: &[Event]) {
         self.delta = (time - self.time).max(0.0) as f32;
         self.time = time;
@@ -226,7 +178,7 @@ impl Input {
         self.keys_released.clear();
         self.previous_gamepad = self.gamepad;
         let before = self.pointer;
-        // How far the step's placements took the pointer, which isn't motion.
+        // How far the placements took the pointer, which isn't motion.
         let mut placed = Point::ZERO;
         for event in events {
             let from = self.pointer;
@@ -242,7 +194,7 @@ impl Input {
     }
 
     fn apply(&mut self, event: &Event) {
-        // The pointer starts with the mice's first event.
+        // The pointer starts in the middle, with the mice's first event.
         if matches!(event, Event::MouseMoved { .. } | Event::ButtonPressed(_) | Event::ButtonReleased(_) | Event::Wheel(_)) && self.pointer.is_none() {
             self.pointer = Some(moved_pointer(None, 0.0, 0.0, self.size));
         }
@@ -292,8 +244,6 @@ impl Input {
         }
     }
 
-    // The frame's size, which the pointer stays inside: a smaller one takes it
-    // in at once.
     pub fn resize(&mut self, size: Size) {
         self.size = size;
         if let Some(pointer) = self.pointer {
@@ -313,12 +263,11 @@ impl Input {
         self.buttons[button.index()].released
     }
 
-    // 1 for this step's press if it's a click, 2 for a double-click, and on.
+    // 2 for a double-click.
     pub fn clicks(&self, button: MouseButton) -> u32 {
         self.buttons[button.index()].clicks
     }
 
-    // Where the button last went down.
     pub fn press_position(&self, button: MouseButton) -> Point {
         self.buttons[button.index()].press_position
     }
@@ -331,7 +280,6 @@ impl Input {
         self.keys_down[key.0 as usize]
     }
 
-    // Pressed in this step.
     pub fn key_pressed(&self, key: Key) -> bool {
         self.keys_pressed.contains(&key)
     }
@@ -340,12 +288,10 @@ impl Input {
         self.keys_released.contains(&key)
     }
 
-    // This step's releases, in order.
     pub fn keys_released(&self) -> &[Key] {
         &self.keys_released
     }
 
-    // This step's presses, in order.
     pub fn keys_pressed(&self) -> &[Key] {
         &self.keys_pressed
     }
@@ -358,13 +304,11 @@ impl Input {
         Modifiers::new(self.key_down(Key::CONTROL), self.key_down(Key::SHIFT), self.key_down(Key::ALT))
     }
 
-    // Whether the shortcut's key was pressed in this step, with exactly its
-    // modifiers held.
+    // With exactly its modifiers.
     pub fn shortcut_pressed(&self, shortcut: Shortcut) -> bool {
         self.modifiers() == shortcut.modifiers && self.key_pressed(shortcut.key)
     }
 
-    // Whether a gamepad button went down in this step.
     pub fn gamepad_pressed(&self, button: u32) -> bool {
         self.gamepad.buttons.contains(button) && !self.previous_gamepad.buttons.contains(button)
     }
@@ -374,20 +318,17 @@ impl Input {
     }
 }
 
-// Where the mice's motion of x and y counts moves the pointer from `from`, or
-// from the middle of a frame of the size if it's nowhere yet: by the counts
-// times MOUSE_SENSITIVITY, worked out in f64, inside the frame, from 0 to its
-// width or height less 1, as SDL keeps its own.
+// Where motion of x and y counts moves the pointer from `from`, or from the
+// frame's middle if it's nowhere yet. It stays from 0 to the frame's width or
+// height less 1, as SDL keeps its own. In f64, so that motion_to's motion lands
+// on its point exactly.
 pub fn moved_pointer(from: Option<Point>, x: f64, y: f64, size: Size) -> Point {
     let from = from.unwrap_or(Point::new(size.width / 2.0, size.height / 2.0));
     let inside = |at: f64, extent: f32| at.clamp(0.0, (extent as f64 - 1.0).max(0.0)) as f32;
     Point::new(inside(from.x as f64 + x * MOUSE_SENSITIVITY, size.width), inside(from.y as f64 + y * MOUSE_SENSITIVITY, size.height))
 }
 
-// The mice's motion that moves the pointer from `from` to `to`, or from the
-// middle of a frame of the size if it's nowhere yet, for tests and scripts,
-// which point at places: moved_pointer then lands on `to` exactly, if it's
-// inside the frame.
+// The motion that moves the pointer from `from` to `to`, for tests and scripts.
 pub fn motion_to(from: Option<Point>, to: Point, size: Size) -> Event {
     let from = from.unwrap_or(Point::new(size.width / 2.0, size.height / 2.0));
     Event::MouseMoved {

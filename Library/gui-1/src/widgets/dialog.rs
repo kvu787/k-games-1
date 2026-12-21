@@ -1,15 +1,5 @@
-// WinUI's ContentDialog: a box in the middle of the window, over smoke that
-// keeps the page from input, with a title, a message or content of the
-// program's own, and up to three buttons, of which the primary one is the
-// accent's.
-//
-// The program's view adds it while it's open, in the area that `area`
-// gives, with its own content as children in `area.content`, and the
-// dialog sends which button was chosen:
-//
-//     let dialog = Dialog::new("Quit?", "Unsaved work is lost.").primary("Quit").on_result(Message::Quit);
-//     let area = dialog.area(ui);
-//     tree.add("Quit", area.rect, dialog);
+// WinUI's ContentDialog. The program's view adds it while it's open, in the
+// rectangle that `area` gives.
 
 use crate::core::interaction::{Interaction, Part, Sense};
 use crate::core::interface::Ui;
@@ -30,8 +20,6 @@ pub enum DialogResult {
 }
 
 impl DialogResult {
-    // The part of the dialog that its button is, named "<dialog>/Primary"
-    // and so on.
     fn part_name(self) -> &'static str {
         match self {
             DialogResult::Primary => "Primary",
@@ -48,19 +36,16 @@ pub struct Dialog<M> {
     secondary: Option<String>,
     close: String,
     width: Option<f32>,
-    // How tall the program's own content under the message is.
     content_height: f32,
     on_result: Option<Reaction<DialogResult, M>>,
 }
 
-// Where a dialog is, and where its content goes.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DialogArea {
     pub rect: Rect,
     pub content: Rect,
 }
 
-// A dialog's layout, from its texts.
 struct Metrics {
     rect: Rect,
     inner: f32,
@@ -88,7 +73,6 @@ impl<M: Clone + 'static> Dialog<M> {
         }
     }
 
-    // The primary button, which is the default, in the accent's colors.
     pub fn primary(mut self, text: impl Into<String>) -> Self {
         self.primary = Some(text.into());
         self
@@ -104,26 +88,22 @@ impl<M: Clone + 'static> Dialog<M> {
         self
     }
 
-    // Its width, between ContentDialogMinWidth and ContentDialogMaxWidth.
     pub fn width(mut self, width: f32) -> Self {
         self.width = Some(width);
         self
     }
 
-    // Room under the message for content of the program's own, which goes
-    // in the dialog's children, in `area().content`.
+    // Room for the program's own content, which goes in `area().content`.
     pub fn content_height(mut self, height: f32) -> Self {
         self.content_height = height;
         self
     }
 
-    // What choosing a button sends.
     pub fn on_result(mut self, reaction: impl Fn(DialogResult) -> M + 'static) -> Self {
         self.on_result = Some(react(reaction));
         self
     }
 
-    // Where the dialog goes in the window, and where its content goes.
     pub fn area(&self, ui: &mut Ui) -> DialogArea {
         let bounds = ui.bounds();
         let metrics = self.metrics(ui.fonts(), bounds);
@@ -143,8 +123,6 @@ impl<M: Clone + 'static> Dialog<M> {
         let commands_height = DIALOG_PADDING * 2.0 + CONTROL_HEIGHT;
         let height = (top_height + commands_height).max(DIALOG_MIN_HEIGHT);
         let rect = bounds.centered(Size::new(width, height)).round();
-        // Under the title, and the message if there is one, each with its
-        // gap, as top_height has them.
         let message_gap = if message_height > 0.0 { gap(content_height) } else { 0.0 };
         let content_top = rect.y + DIALOG_PADDING + title_height + gap(message_height + content_height) + message_height + message_gap;
         Metrics {
@@ -157,9 +135,8 @@ impl<M: Clone + 'static> Dialog<M> {
         }
     }
 
-    // The buttons, which share the command area's width, the last at its
-    // right: in columns of equal width, at least two, as ContentDialog's
-    // command grid has, so that a lone button takes its right half.
+    // At least two columns, as ContentDialog's command grid has, so that a lone
+    // button takes its right half.
     fn buttons(&self, rect: Rect) -> Vec<(Rect, DialogResult, &str)> {
         let mut buttons: Vec<(&str, DialogResult)> = Vec::new();
         if let Some(text) = &self.primary {
@@ -204,7 +181,7 @@ impl<M: Clone + 'static> Widget<M> for Dialog<M> {
     }
 
     fn parts(&self, ctx: &mut Parts) {
-        // The smoke covers the page and takes its input.
+        // The smoke takes the page's input.
         let bounds = ctx.bounds();
         ctx.cover_on(Layer::Dialog, bounds);
         for (rect, result, text) in self.buttons(ctx.rect()) {

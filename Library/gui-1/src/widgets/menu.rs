@@ -1,14 +1,5 @@
-// WinUI's menus: MenuFlyout, which opens from a button, from a right-click as
-// a context menu, or from a MenuBar's items; its items with their icons,
-// checks and keyboard accelerators; its separators; and its submenus, which
-// open beside their item. A menu shows whole on the frame that opens it, and
-// goes on the frame that closes it.
-//
-// Items are targets named "<menu>/<label>", and each carries the message
-// that choosing it sends. The pointer resting on an item with a submenu
-// opens it, a press chooses, and a press outside closes every menu. The
-// functions here are what every owner of a menu shares: a button, a menu
-// bar's item, and an element with a context menu.
+// WinUI's MenuFlyout, which a button, a MenuBar's item or a right-click on an
+// element opens, and MenuBar. Items are named "<menu>/<label>".
 
 use crate::core::interaction::{ControlState, Id, Interaction, Part, Sense, id};
 use crate::core::interface::Ui;
@@ -27,12 +18,9 @@ use crate::drawing::text::Fonts;
 pub struct MenuItem<M> {
     label: String,
     icon: Option<Icon>,
-    // Its keyboard accelerator's text, like "Ctrl+S".
     accelerator: Option<String>,
     enabled: bool,
-    // A ToggleMenuFlyoutItem's check.
     checked: Option<bool>,
-    // What choosing it sends.
     message: Option<M>,
     submenu: Option<Vec<MenuItem<M>>>,
     separator: bool,
@@ -86,7 +74,6 @@ impl<M: Clone + 'static> MenuItem<M> {
         self
     }
 
-    // What choosing it sends.
     pub fn on_choose(mut self, message: M) -> Self {
         self.message = Some(message);
         self
@@ -101,18 +88,14 @@ impl<M: Clone + 'static> MenuItem<M> {
     }
 }
 
-// Where an open menu is: its top left, and where its bottom goes instead if
-// there's no room under that, like above the button it's from, which it
-// mustn't cover.
+// The menu's bottom goes at `above` if there's no room under its origin.
 #[derive(Default, Clone)]
 pub(crate) struct MenuState {
     origin: Point,
     above: f32,
-    // The submenu open from one of its items.
     open_submenu: Option<usize>,
 }
 
-// A menu's panel and columns, from its items and where it opens.
 struct MenuLayout {
     panel: Rect,
     has_icons: bool,
@@ -136,8 +119,6 @@ fn layout<M: Clone + 'static>(fonts: &mut Fonts, bounds: Rect, origin: Point, ab
     }
     let width = width.ceil();
     let height = MENU_FLYOUT_PADDING.vertical() + items.iter().map(MenuItem::height).sum::<f32>();
-    // It opens down from its origin, or up from `above` if there's no room
-    // below.
     let mut y = origin.y;
     if y + height > bounds.bottom() - SPACE_S {
         y = (above - height).max(bounds.y + SPACE_S);
@@ -150,7 +131,6 @@ fn layout<M: Clone + 'static>(fonts: &mut Fonts, bounds: Rect, origin: Point, ab
     }
 }
 
-// Each item's slot in the panel, from the top.
 fn slots<M: Clone + 'static>(panel: Rect, items: &[MenuItem<M>]) -> Vec<Rect> {
     let mut top = panel.y + MENU_FLYOUT_PADDING.top;
     items
@@ -171,8 +151,6 @@ fn child_name(item_name: &str) -> String {
     format!("{item_name}/Menu")
 }
 
-// Opens the menu named `name` that `owner` owns, down from the point, or up
-// from `above` if there's no room below.
 pub(crate) fn open_menu<M>(ctx: &mut Dispatch<M>, owner: Id, name: &str, origin: Point, above: f32) {
     ctx.open_popup_of(owner, name);
     let state = ctx.memory_of::<MenuState>(id(name));
@@ -181,8 +159,6 @@ pub(crate) fn open_menu<M>(ctx: &mut Dispatch<M>, owner: Id, name: &str, origin:
     state.open_submenu = None;
 }
 
-// Registers an open menu's targets: its panel, its items, and its open
-// submenu's, recursively.
 pub(crate) fn parts_menu<M: Clone + 'static>(ctx: &mut Parts, name: &str, owner: Id, items: &[MenuItem<M>]) {
     if !ctx.popup_open_of(owner) {
         return;
@@ -208,9 +184,6 @@ pub(crate) fn parts_menu<M: Clone + 'static>(ctx: &mut Parts, name: &str, owner:
     }
 }
 
-// Does what the input on an open menu means: the pointer opens submenus,
-// and a press chooses, which sends the item's message and closes every
-// menu.
 pub(crate) fn interact_menu<M: Clone + 'static>(interaction: &Interaction, ctx: &mut Dispatch<M>, name: &str, owner: Id, items: &[MenuItem<M>]) {
     if !ctx.popup_open_of(owner) {
         return;
@@ -249,7 +222,6 @@ pub(crate) fn interact_menu<M: Clone + 'static>(interaction: &Interaction, ctx: 
     state.open_submenu = open_child;
     *ctx.memory_of::<MenuState>(menu_id) = state;
 
-    // The open submenu, beside its item, and what's chosen from it.
     if let Some(index) = open_child
         && let Some(item) = items.get(index)
         && let Some(children) = &item.submenu
@@ -258,8 +230,7 @@ pub(crate) fn interact_menu<M: Clone + 'static>(interaction: &Interaction, ctx: 
         let item_id = id(&item_name);
         let child = child_name(&item_name);
         if !ctx.popup_open_of(item_id) {
-            // The submenu of another of its items that's open closes first,
-            // with those open from it, so that only this one is over it.
+            // First, as closing a popup closes those opened after it.
             for sibling in items.iter().filter(|sibling| sibling.submenu.is_some()) {
                 let sibling_id = id(&self::item_name(name, sibling));
                 if sibling_id != item_id {
@@ -279,7 +250,6 @@ pub(crate) fn interact_menu<M: Clone + 'static>(interaction: &Interaction, ctx: 
         }
         interact_menu(interaction, ctx, &child, item_id, children);
     } else {
-        // Any submenu that was open from this menu closes.
         for item in items.iter().filter(|item| item.submenu.is_some()) {
             ctx.close_popup_of(id(&item_name(name, item)));
         }
@@ -289,7 +259,6 @@ pub(crate) fn interact_menu<M: Clone + 'static>(interaction: &Interaction, ctx: 
     }
 }
 
-// Draws an open menu, and its open submenu.
 pub(crate) fn draw_menu<M: Clone + 'static>(ctx: &mut Draw, name: &str, owner: Id, items: &[MenuItem<M>]) {
     if !ctx.popup_open_of(owner) {
         return;
@@ -345,7 +314,6 @@ pub(crate) fn draw_menu<M: Clone + 'static>(ctx: &mut Draw, name: &str, owner: I
         painter.text_in(Rect::new(x, rect.y, content.right() - x, rect.height), &item.label, BODY, foreground, Align::Start);
         if item.submenu.is_some() {
             let center = Point::new(content.right() - MENU_ITEM_CHEVRON_SIZE / 2.0, rect.center().y);
-            // MenuFlyoutSubItem's chevron, U+E974.
             painter.icon(center, Icon::ChevronRightMed, MENU_ITEM_CHEVRON_SIZE, secondary);
         } else if let Some(text) = &item.accelerator {
             painter.text_in(content, text, CAPTION, secondary, Align::End);
@@ -362,8 +330,6 @@ pub(crate) fn draw_menu<M: Clone + 'static>(ctx: &mut Draw, name: &str, owner: I
     }
 }
 
-// A context menu on an element: named "<element>/ContextMenu", opened at
-// the pointer by a right press, on the frame the button goes down.
 fn context_menu_name(element: &str) -> String {
     format!("{element}/ContextMenu")
 }
@@ -392,10 +358,7 @@ pub(crate) fn draw_context_menu<M: Clone + 'static>(ctx: &mut Draw, items: &[Men
     draw_menu(ctx, &name, owner, items);
 }
 
-// WinUI's MenuBar: menus' names along a bar, each opening its menu below it.
-// While one is open, the pointer moving onto another opens that one. Its
-// items are targets named "<name>/<title>", and their menus
-// "<name>/<title>/Menu".
+// Items are named "<name>/<title>", and their menus "<name>/<title>/Menu".
 pub struct MenuBar<M> {
     menus: Vec<(String, Vec<MenuItem<M>>)>,
 }
@@ -407,12 +370,10 @@ impl<M: Clone + 'static> MenuBar<M> {
         }
     }
 
-    // The width its items take.
     pub fn width(&self, ui: &mut Ui) -> f32 {
         self.menus.iter().map(|(title, _)| ui.measure(title, BODY).width.ceil() + MENU_BAR_ITEM_PADDING.horizontal() + MENU_BAR_ITEM_MARGIN.horizontal()).sum()
     }
 
-    // Each item's rectangle, from the bar's left.
     fn items(&self, fonts: &mut Fonts, rect: Rect) -> Vec<Rect> {
         let mut x = rect.x;
         self.menus
@@ -462,7 +423,6 @@ impl<M: Clone + 'static> Widget<M> for MenuBar<M> {
             let part = Part::Named(item_name.clone());
             let hit = interaction.hit(&part).cloned().unwrap_or_default();
             let open = ctx.popup_open_of(item_id);
-            // Moving across the bar while a menu is open opens this one.
             if hit.pressed || (any_open && !open && hit.hovered) {
                 if open {
                     ctx.close_popup_of(item_id);

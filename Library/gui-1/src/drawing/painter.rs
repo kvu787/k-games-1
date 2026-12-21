@@ -1,12 +1,4 @@
-// What a frame draws: shapes and text, as instances of one quad that the GPU
-// draws in one call. Each instance's pixel shader computes its shape's
-// coverage from a signed distance, so every edge is antialiased and every
-// corner round, at any size.
-//
-// Widgets draw with a Painter, and so do programs, for their own graphics
-// like graphs and previews, in the theme's colors. Brushes are WinUI's:
-// solid colors, and linear gradients, which is how WinUI draws the elevation
-// borders that make controls look raised.
+// What a frame draws: shapes and text, as instances of one quad.
 
 use std::borrow::Cow;
 use crate::design::icons::Icon;
@@ -14,41 +6,37 @@ use crate::design::theme::Theme;
 use crate::drawing::geometry::{Color, Insets, Point, Rect, Size};
 use crate::drawing::text::{Fonts, GlyphQuad, TextStyle};
 
-// The kinds of instance, as the shader numbers them.
+// As Interface.hlsl numbers them.
 const KIND_SHAPE: u32 = 0;
 const KIND_GLYPH: u32 = 1;
 const KIND_LINE: u32 = 2;
 const KIND_ARC: u32 = 3;
 const KIND_POLYGON: u32 = 4;
-// With the kind: a shape that the renderer draws where it is, in parts of the
-// screen's pixels, without rounding its edges to them (see Interface.hlsl).
+// A flag in the kind, for Painter::unsnapped.
 const UNSNAPPED: u32 = 0x100;
 
-// One quad for the GPU, laid out as Interface.hlsl's Instance.
+// Laid out as Interface.hlsl's Instance.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Instance {
-    // A shape's left, top, right and bottom, or a line's ends, or an arc's
-    // center, radius and width.
+    // A shape's left, top, right and bottom, a line's ends, or an arc's center,
+    // radius and width.
     pub bounds: [f32; 4],
-    // Corner radii, top left first, clockwise; or what else the kind needs.
+    // Top left first, clockwise; or what else the kind needs.
     pub radii: [f32; 4],
-    // The border's width on each side: left, top, right, bottom.
+    // Left, top, right, bottom.
     pub border: [f32; 4],
-    // The fill's gradient, from (x, y) to (z, w), in the window's logical
-    // pixels, like the rest.
+    // Gradients from (x, y) to (z, w).
     pub fill_line: [f32; 4],
-    // The border's gradient, from (x, y) to (z, w).
     pub border_line: [f32; 4],
     // Premultiplied sRGB: the fill from and to, the border from and to.
     pub colors: [u32; 4],
-    // The kind, and the index of its clip in the top 16 bits.
+    // With the index of its clip in the top 16 bits.
     pub kind: u32,
     pub padding: [u32; 3],
 }
 
-// Layers draw in order: a dialog covers the page, a popup like a combo box's
-// list covers both, and a tooltip covers everything.
+// In the order they draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum Layer {
     #[default]
@@ -62,7 +50,6 @@ impl Layer {
     pub const ALL: [Layer; 4] = [Layer::Base, Layer::Dialog, Layer::Popup, Layer::Tooltip];
 }
 
-// The radius of each corner.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Corners {
     pub top_left: f32,
@@ -130,9 +117,6 @@ impl From<f32> for Corners {
     }
 }
 
-// What fills a shape or its border: a color, or WinUI's LinearGradientBrush
-// with two stops, between two points in the window. Past the points, the
-// end colors go on, as XAML's do.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Brush {
     Solid(Color),
@@ -140,7 +124,6 @@ pub enum Brush {
 }
 
 impl Brush {
-    // From one color at the top of the rectangle to another at its bottom.
     pub fn vertical(rect: Rect, top: Color, bottom: Color) -> Brush {
         Brush::Linear {
             from: Point::new(rect.x, rect.y),
@@ -150,7 +133,6 @@ impl Brush {
         }
     }
 
-    // From one color at the left of the rectangle to another at its right.
     pub fn horizontal(rect: Rect, left: Color, right: Color) -> Brush {
         Brush::Linear {
             from: Point::new(rect.x, rect.y),
@@ -167,7 +149,6 @@ impl Brush {
         }
     }
 
-    // The colors and the line, as the shader takes them.
     fn encode(&self) -> ([u32; 2], [f32; 4]) {
         match self {
             Brush::Solid(color) => {
@@ -187,8 +168,7 @@ impl From<Color> for Brush {
     }
 }
 
-// A shape's border, inside its edge: a width on each side, like a XAML
-// Border's BorderThickness, and its brush.
+// Inside the shape's edge.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Border {
     pub widths: Insets,
@@ -216,7 +196,6 @@ pub enum Align {
     End,
 }
 
-// A run of text in its own style and color, for a line of several.
 #[derive(Clone, Copy, Debug)]
 pub struct Span<'a> {
     pub text: &'a str,
@@ -230,7 +209,6 @@ impl<'a> Span<'a> {
     }
 }
 
-// Everything a frame draws, layer by layer.
 #[derive(Default)]
 pub struct DrawList {
     layers: [Vec<Instance>; 4],
@@ -238,12 +216,11 @@ pub struct DrawList {
     pub(crate) points: Vec<[f32; 2]>,
     clip_stack: Vec<u16>,
     layer: Layer,
-    // Whether what's drawn now is UNSNAPPED.
     unsnapped: bool,
 }
 
 impl DrawList {
-    // Starts over for a frame of the size, whose bounds are the first clip.
+    // The first clip is the whole frame, which clip_index falls back to.
     pub fn clear(&mut self, size: Size) {
         for layer in &mut self.layers {
             layer.clear();
@@ -267,14 +244,12 @@ impl DrawList {
         self.layer
     }
 
-    // How many instances the current layer has, to mark a place in it.
     pub fn layer_len(&self) -> usize {
         self.layers[self.layer as usize].len()
     }
 
-    // Moves the current layer's instances from `middle` on to before those
-    // from `first`, so that what was drawn last draws under what was drawn
-    // since `first`, like a card that's drawn after what's in it.
+    // Puts what was drawn from `middle` on under what was drawn from `first`
+    // on.
     pub fn move_to_back(&mut self, first: usize, middle: usize) {
         let layer = &mut self.layers[self.layer as usize];
         let moved = layer.len() - middle;
@@ -294,9 +269,6 @@ impl DrawList {
         Rect::new(left, top, right - left, bottom - top)
     }
 
-    // Draws only inside the rectangle, and inside the clip it's in, until
-    // pop_clip. With `absolute`, the clip it's in doesn't matter, for what
-    // floats over everything, like a popup from a scrolled list.
     pub fn push_clip(&mut self, rect: Rect, absolute: bool) {
         let rect = if absolute { rect } else { rect.intersect(self.clip()) };
         self.clips.push([rect.left(), rect.top(), rect.right(), rect.bottom()]);
@@ -322,8 +294,6 @@ pub struct Painter<'a> {
 }
 
 impl<'a> Painter<'a> {
-    // The theme, for as long as the painter's borrow of the interface, so
-    // that it can be read while the painter draws.
     pub fn theme(&self) -> &'a Theme {
         self.theme
     }
@@ -336,9 +306,7 @@ impl<'a> Painter<'a> {
         self.list.set_layer(layer);
     }
 
-    // Draws without rounding shapes' edges to the screen's pixels, as the
-    // renderer does otherwise, for what's drawn where it is in parts of a
-    // pixel, like the pointer, whose shapes and lines then move together.
+    // Draws without rounding shapes' edges to the screen's pixels.
     pub fn unsnapped(&mut self, draw: impl FnOnce(&mut Self)) {
         let before = std::mem::replace(&mut self.list.unsnapped, true);
         draw(self);
@@ -353,9 +321,7 @@ impl<'a> Painter<'a> {
         self.list.push_clip(rect, false);
     }
 
-    // Draws only inside the rectangle, whatever clip it's in, until
-    // pop_clip, for what floats over everything, like a popup of a widget
-    // in a scrolled list, whose targets aren't clipped to the list either.
+    // Whatever clip it's in, for what floats over everything.
     pub fn push_clip_over(&mut self, rect: Rect) {
         self.list.push_clip(rect, true);
     }
@@ -372,8 +338,6 @@ impl<'a> Painter<'a> {
         self.shape(rect, corners, color, None);
     }
 
-    // A rounded rectangle with a fill and maybe a border inside its edge,
-    // like a XAML Border.
     pub fn shape(&mut self, rect: Rect, corners: impl Into<Corners>, fill: impl Into<Brush>, border: Option<Border>) {
         let fill = fill.into();
         let border = border.filter(|border| border.brush.is_visible() && !border.widths.is_zero());
@@ -405,7 +369,7 @@ impl<'a> Painter<'a> {
         );
     }
 
-    // An outline outside the rectangle.
+    // Outside the rectangle.
     pub fn outline(&mut self, rect: Rect, radius: f32, width: f32, color: Color) {
         self.shape(rect.expand(width), radius + width, Color::TRANSPARENT, Some(Border::new(color, width)));
     }
@@ -415,15 +379,14 @@ impl<'a> Painter<'a> {
         self.shape(rect, radius, color, None);
     }
 
-    // A circle's outline, `width` wide, inside the radius.
+    // Inside the radius.
     pub fn ring(&mut self, center: Point, radius: f32, width: f32, color: Color) {
         let rect = Rect::from_center(center, Size::square(radius * 2.0));
         self.shape(rect, radius, Color::TRANSPARENT, Some(Border::new(color, width)));
     }
 
-    // Part of a ring centered on the radius, from `start` clockwise by
-    // `sweep`, in radians from straight up, with round ends, like a progress
-    // ring's.
+    // Centered on the radius, from `start` clockwise by `sweep`, in radians
+    // from straight up, with round ends.
     pub fn arc(&mut self, center: Point, radius: f32, width: f32, start: f32, sweep: f32, color: Color) {
         if sweep == 0.0 {
             return;
@@ -440,10 +403,9 @@ impl<'a> Painter<'a> {
         );
     }
 
-    // A line `width` wide, with round ends.
+    // With round ends.
     pub fn line(&mut self, from: Point, to: Point, width: f32, color: Color) {
-        // Only the part in the clip is drawn, so that a line that reaches far
-        // past the window, like a grid's in a zoomed view, isn't a huge quad.
+        // A line that reaches far past the window would be a huge quad.
         let Some((from, to)) = clip_segment(from, to, self.clip().expand(width)) else {
             return;
         };
@@ -464,8 +426,7 @@ impl<'a> Painter<'a> {
         }
     }
 
-    // A convex polygon, like a hexagon or a triangle, with its corners in
-    // either order around it.
+    // Convex, with its corners in either order.
     pub fn polygon(&mut self, points: &[Point], color: Color) {
         if points.len() < 3 || color.a <= 0.0 {
             return;
@@ -506,25 +467,20 @@ impl<'a> Painter<'a> {
         self.fonts.measure(text, style)
     }
 
-    // The size of the text wrapped at a width.
     pub fn measure_wrapped(&mut self, text: &str, style: TextStyle, width: f32) -> Size {
         self.fonts.measure_wrapped(text, style, width)
     }
 
-    // A line of text with its line box's top left at `origin`. Returns its
-    // size.
+    // `origin` is the line box's top left.
     pub fn text(&mut self, origin: Point, text: &str, style: TextStyle, color: Color) -> Size {
         self.glyphs(origin, text, style, None, color)
     }
 
-    // Text wrapped at the rectangle's width, from its top left. Returns its
-    // size.
     pub fn text_wrapped(&mut self, rect: Rect, text: &str, style: TextStyle, color: Color) -> Size {
         self.glyphs(rect.origin(), text, style, Some(rect.width.max(1.0)), color)
     }
 
-    // A line of text centered vertically in the rectangle and aligned across
-    // it. Returns where its line box went.
+    // Centered vertically. Returns where the line box went.
     pub fn text_in(&mut self, rect: Rect, text: &str, style: TextStyle, color: Color, align: Align) -> Rect {
         let size = self.measure(text, style);
         let x = match align {
@@ -537,23 +493,19 @@ impl<'a> Painter<'a> {
         Rect::new(x, y, size.width, size.height)
     }
 
-    // Like text_in, but text too wide for the rectangle is cut short with an
-    // ellipsis, as XAML's TextTrimming does. Returns where it went, and
-    // whether it was cut.
+    // Like text_in, but too wide a text is cut short, which the bool says.
     pub fn text_fit(&mut self, rect: Rect, text: &str, style: TextStyle, color: Color, align: Align) -> (Rect, bool) {
         let fitted = self.fit(text, style, rect.width);
         let cut = matches!(fitted, Cow::Owned(_));
         (self.text_in(rect, &fitted, style, color, align), cut)
     }
 
-    // The text, cut short with an ellipsis if it's wider than `width`, or
-    // the text itself if it fits, without a copy.
+    // Cuts it short with an ellipsis if it's wider than `width`.
     pub fn fit<'t>(&mut self, text: &'t str, style: TextStyle, width: f32) -> Cow<'t, str> {
         fit_text(self.fonts, text, style, width)
     }
 
-    // A line of runs in their own styles and colors, one after another,
-    // sharing a baseline. Returns the width.
+    // Runs that share a baseline. Returns the width.
     pub fn spans(&mut self, origin: Point, spans: &[Span]) -> f32 {
         let line_height = spans.iter().map(|span| span.style.line_height).fold(0.0, f32::max);
         let mut x = origin.x;
@@ -570,9 +522,8 @@ impl<'a> Painter<'a> {
         }
         let packed = color.pack_premultiplied();
         // Direct2D's grayscale text blending, as Windows Terminal's copy of
-        // DirectWrite's has it: enhanced contrast, the default 1 for dark
-        // text and none for light, and the text's intensity, for the alpha
-        // correction that the shader applies with them.
+        // DirectWrite's has it: enhanced contrast, and the text's intensity,
+        // for the shader's alpha correction.
         let lightness = 0.30 * color.r + 0.59 * color.g + 0.11 * color.b;
         let contrast = (4.0 * (0.75 - lightness)).clamp(0.0, 1.0);
         let intensity = 0.25 * color.r + 0.5 * color.g + 0.25 * color.b;
@@ -591,7 +542,6 @@ impl<'a> Painter<'a> {
         self.fonts.quads(text, style, wrap, origin, &mut emit)
     }
 
-    // An icon of `size` pixels, centered on the point.
     pub fn icon(&mut self, center: Point, icon: Icon, size: f32, color: Color) {
         let mut buffer = [0u8; 4];
         let text = icon.glyph().encode_utf8(&mut buffer);
@@ -602,14 +552,11 @@ impl<'a> Painter<'a> {
     }
 }
 
-// The text, cut short with an ellipsis if it's wider than `width`, or the
-// text itself if it fits, without a copy: most labels fit, every frame.
 pub(crate) fn fit_text<'t>(fonts: &mut Fonts, text: &'t str, style: TextStyle, width: f32) -> Cow<'t, str> {
     if fonts.measure(text, style).width <= width {
         return Cow::Borrowed(text);
     }
     let boundaries: Vec<usize> = text.char_indices().map(|(index, _)| index).skip(1).collect();
-    // The most characters whose text with an ellipsis fits.
     let (mut low, mut high) = (0usize, boundaries.len());
     while low < high {
         let middle = (low + high).div_ceil(2);
@@ -623,8 +570,7 @@ pub(crate) fn fit_text<'t>(fonts: &mut Fonts, text: &'t str, style: TextStyle, w
     Cow::Owned(if low == 0 { "…".to_string() } else { format!("{}…", text[..boundaries[low - 1]].trim_end()) })
 }
 
-// The part of the segment inside the rectangle, by Liang and Barsky's
-// clipping, or None if none of it is.
+// Liang and Barsky's clipping.
 fn clip_segment(from: Point, to: Point, rect: Rect) -> Option<(Point, Point)> {
     let delta = to - from;
     let (mut enter, mut leave) = (0.0f32, 1.0f32);
