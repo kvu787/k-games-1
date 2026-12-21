@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-bindings-generator = { path = "../../Library/windows-api-raw/bindings-generator" }
+generate-windows-bindings = { path = "../../Program/generate-windows-bindings" }
 
 [lints]
 workspace = true

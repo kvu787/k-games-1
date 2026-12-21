@@ -1,4 +1,4 @@
-// What KGames adds to the GameInput bindings in Library/game-input-raw, which
+// What KGames adds to the GameInput bindings in Library/gameinput-bindings-raw, which
 // are only the API: create, which starts GameInput, once it has checked that
 // the runtime that KGames needs is installed (see installation.rs), and says
 // which runtime it started. Bindings go there, never here.
@@ -11,8 +11,8 @@ use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use game_input_raw::{GameInputInitialize, IGameInput};
-use windows_api_raw::*;
+use gameinput_bindings_raw::{GameInputInitialize, IGameInput};
+use windows_bindings_raw::*;
 use windows_core::{Error, Interface, PCWSTR, PWSTR};
 
 // The GameInput runtime that GameInput.lib's loader loaded, for display.

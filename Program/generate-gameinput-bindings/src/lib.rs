@@ -1,6 +1,6 @@
 // Writes the bindings that windows-bindgen generates for the part of
 // GameInput's v4 header that KGames uses: keyboards, mice and gamepads.
-// main.rs writes them to GameInputRaw's src/lib.rs, and Test/game-input
+// main.rs writes them to GameInputBindingsRaw's src/lib.rs, and Test/game-input
 // writes them somewhere else, to check that the committed file is still
 // exactly what this writes.
 //
@@ -30,7 +30,7 @@
 //
 // windows-bindgen declares a function with link!, whose raw-dylib takes it
 // from a DLL, but GameInputInitialize is in GameInput.lib, a static library
-// that GameInputRaw's build script links. So it's declared with extern, as
+// that GameInputBindingsRaw's build script links. So it's declared with extern, as
 // windows-bindgen declares functions with --sys --extern.
 
 mod header;
@@ -189,17 +189,17 @@ const PREAMBLE: &str = "\
 // windows-bindgen generates for bindings-generator's scope of the header,
 // which bindings-generator describes as Windows metadata for it. A usize in a
 // vtable is the slot of a method that's out of scope. Don't edit it by hand:
-// regenerate it with `cargo run -p game-input-bindings-generator`.
+// regenerate it with `cargo run -p generate-gameinput-bindings`.
 
 #![allow(non_camel_case_types, non_snake_case, non_upper_case_globals, dead_code, clippy::all)]
 
 ";
 
-// GameInput.h, in the Microsoft.GameInput package that GameInputRaw's
-// NuGetPackages.csproj declares, where GameInputRaw's build script had dotnet
+// GameInput.h, in the Microsoft.GameInput package that GameInputBindingsRaw's
+// NuGetPackages.csproj declares, where GameInputBindingsRaw's build script had dotnet
 // restore it.
 pub fn header() -> PathBuf {
-    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../NuGetPackages.csproj");
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library/gameinput-bindings-raw/NuGetPackages.csproj");
     let output = Command::new("dotnet")
         .arg("msbuild")
         .arg(&project)
@@ -212,7 +212,7 @@ pub fn header() -> PathBuf {
     let header = Path::new(package.trim()).join(r"native\include\v4\GameInput.h");
     assert!(
         header.is_file(),
-        "{} isn't there: build game-input-raw, whose build script restores the package",
+        "{} isn't there: build gameinput-bindings-raw, whose build script restores the package",
         header.display()
     );
     header

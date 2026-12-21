@@ -9,7 +9,7 @@ use std::process::Command;
 
 // What a build says when there's no dotnet to restore the packages with.
 const NO_DOTNET_MESSAGE: &str = "Building KGames needs the .NET SDK, 10 or later, whose dotnet restores \
-    the Microsoft.GameInput NuGet package that Library/game-input-raw/NuGetPackages.csproj declares. Visual Studio \
+    the Microsoft.GameInput NuGet package that Library/gameinput-bindings-raw/NuGetPackages.csproj declares. Visual Studio \
     installs it with its .NET desktop development workload, or get it from https://dotnet.microsoft.com/download";
 
 fn main() {

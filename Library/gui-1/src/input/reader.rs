@@ -86,8 +86,8 @@
 // the reader ignores them too, unless the interface has them already, from
 // another gamepad.
 
-use game_input_raw::*;
-use windows_api_raw::*;
+use gameinput_bindings_raw::*;
+use windows_bindings_raw::*;
 
 use crate::drawing::geometry::Point;
 use crate::input::devices::{Gamepad, GamepadButtons, Key, Modifiers, MouseButton as Button, Shortcut};

@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use game_input::Runtime;
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use gui_1::Devices;
 
 use crate::device_tree::Tree;

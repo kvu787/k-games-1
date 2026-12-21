@@ -1,5 +1,5 @@
 // Writes the Windows API bindings that windows-bindgen generates from the API
-// names listed in Filters.txt. main.rs writes them to WindowsApiRaw's
+// names listed in Filters.txt. main.rs writes them to WindowsBindingsRaw's
 // src/bindings.rs, and Test/windows-api writes them somewhere else, to check
 // that the committed file is still exactly what this writes.
 

@@ -1,4 +1,4 @@
-// What KGames adds to the Windows API bindings in Library/windows-api-raw,
+// What KGames adds to the Windows API bindings in Library/windows-bindings-raw,
 // which are only what windows-bindgen generates. Bindings go there, never
 // here.
 

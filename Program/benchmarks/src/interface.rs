@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 
 use graphics::{AdapterChoice, Gpu, GpuTimer, Offscreen};
-use gui_1::game_input_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
+use gui_1::gameinput_bindings_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
 use gui_1::input::reader::{InputReader, WindowState};
 use gui_1::performance::{Frame, Performance};
 use gui_1::tokens::{BODY, CAPTION, WINDOW_HEIGHT, WINDOW_WIDTH};

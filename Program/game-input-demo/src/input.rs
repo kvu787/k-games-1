@@ -12,9 +12,9 @@
 use std::collections::VecDeque;
 
 use game_input::Runtime;
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use json::Value;
-use windows_api_raw::GetKeyNameTextW;
+use windows_bindings_raw::GetKeyNameTextW;
 
 use crate::devices::{Device, InputSource, Reading};
 use crate::scripted_source::ScriptedSource;

@@ -13,7 +13,7 @@ test = false
 # Finds the display that --display names.
 displays = { path = "../../Library/displays" }
 # The Windows API bindings that every crate in the repo uses.
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

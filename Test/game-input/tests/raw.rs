@@ -1,4 +1,4 @@
-// Library/game-input-raw holds the bindings for the part of GameInput's API
+// Library/gameinput-bindings-raw holds the bindings for the part of GameInput's API
 // that reads keyboards, mice and gamepads, in the shape of windows-bindgen's
 // output, and nothing else, and Library/game-input what KGames adds to them:
 // the committed bindings are exactly what bindings-generator writes now, what
@@ -40,20 +40,20 @@ const BINDINGS: [&str; 4] = ["extern \"", "link!", "define_interface!", "#[repr(
 #[test]
 fn the_bindings_are_what_bindings_generator_writes() {
     let generated = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("game_input{}.rs", std::process::id()));
-    game_input_bindings_generator::generate(&game_input_bindings_generator::header(), &generated);
+    generate_gameinput_bindings::generate(&generate_gameinput_bindings::header(), &generated);
     let fresh = read(&generated);
     let _ = std::fs::remove_file(&generated);
-    let committed = read(&library("game-input-raw").join("src/lib.rs"));
+    let committed = read(&library("gameinput-bindings-raw").join("src/lib.rs"));
     assert!(
         fresh == committed,
-        "Library/game-input-raw/src/lib.rs isn't what bindings-generator writes: regenerate it with \
-         `cargo run -p game-input-bindings-generator`, and don't edit it by hand"
+        "Library/gameinput-bindings-raw/src/lib.rs isn't what bindings-generator writes: regenerate it with \
+         `cargo run -p generate-gameinput-bindings`, and don't edit it by hand"
     );
 }
 
 #[test]
 fn the_raw_package_is_only_the_bindings() {
-    let raw = library("game-input-raw");
+    let raw = library("gameinput-bindings-raw");
     assert_eq!(names(&raw.join("src")), ["lib.rs"]);
     // The bindings need only windows-core. The build script links
     // GameInput.lib, and has no dependencies.
@@ -126,10 +126,10 @@ fn the_raw_package_is_only_the_bindings() {
 // IGameInput::IID, and its inline GameInputCreate calls GameInputInitialize.
 #[test]
 fn the_bindings_are_the_scope_of_the_header() {
-    use game_input_bindings_generator::{CONSTANTS, FUNCTIONS, INTERFACES, TYPES};
+    use generate_gameinput_bindings::{CONSTANTS, FUNCTIONS, INTERFACES, TYPES};
 
-    let header = read(&game_input_bindings_generator::header());
-    let bindings = read(&library("game-input-raw").join("src/lib.rs"));
+    let header = read(&generate_gameinput_bindings::header());
+    let bindings = read(&library("gameinput-bindings-raw").join("src/lib.rs"));
     let interfaces: Vec<&str> = INTERFACES.iter().map(|(name, _)| *name).collect();
     // What the header declares of the scope, to compare with the scope.
     let mut declared: BTreeSet<&str> = BTreeSet::new();
@@ -228,11 +228,11 @@ fn what_goes_beyond_the_bindings_has_no_bindings() {
     for file in rust_files(&package) {
         let text = read(&file);
         for binding in BINDINGS {
-            assert!(!text.contains(binding), "{} has {binding}: bindings go in Library/game-input-raw", file.display());
+            assert!(!text.contains(binding), "{} has {binding}: bindings go in Library/gameinput-bindings-raw", file.display());
         }
     }
     let dependencies = dependencies(&read(&package.join("Cargo.toml")));
-    assert!(!dependencies.contains(&"game-input-bindings-generator".to_string()));
+    assert!(!dependencies.contains(&"generate-gameinput-bindings".to_string()));
 }
 
 fn library(name: &str) -> PathBuf {

@@ -4,7 +4,7 @@
 // An interface name brings in all of its own methods, but not the methods it
 // inherits. Select those from the base interface, like IDXGISwapChain::Present.
 //
-// GameInput isn't in the Windows metadata, so Library/game-input-raw has a
+// GameInput isn't in the Windows metadata, so Library/gameinput-bindings-raw has a
 // generator of its own.
 
 // Window and message loop

@@ -12,7 +12,7 @@ use gui_2::clock;
 use gui_2::graphics::{AdapterChoice, Gpu, Presenter, Shown};
 use gui_2::{GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, Window, capped_rate, spin_until, takes_frames_directly};
 use present_timing::PresentMode;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
 const FREQUENCY: i64 = 10_000_000;

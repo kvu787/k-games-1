@@ -105,28 +105,28 @@ programs start it.
 
 ## Library
 
-| Library                                             | What it is                                                                                                  |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [Gui1](Library/gui-1/README.md)                     | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
-| [Gui2](Library/gui-2/README.md)                     | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
-| [Graphics](Library/graphics/README.md)              | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
-| [SimplePaint](Library/simple-paint/README.md)       | The SimplePaint shader: its specification, Rust and HLSL                                                    |
-| [Antialiasing](Library/antialiasing/README.md)      | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
-| [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.1.324's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
-| [GameInput](Library/game-input/README.md)           | Starts GameInput, once it has checked that GameInput 4.1.324's runtime is installed                         |
-| [Displays](Library/displays/README.md)              | Finds the displays, and gives each a lasting identifier                                                     |
-| [PresentTiming](Library/present-timing/README.md)   | When each of a process's presents reached the screen, by PresentMon's rules                                 |
-| [ScanLine](Library/scan-line/README.md)             | When a display's refreshes start, from where its scanout is                                                 |
-| [Math](Library/math/README.md)                      | Vectors and matrices, in DirectXMath's conventions                                                          |
-| [Meshes](Library/meshes/README.md)                  | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
-| [PolygonMesh](Library/polygon-mesh/README.md)       | Polygon meshes: their edits, selections, Catmull-Clark subdivision, and files                               |
-| [PaintSettings](Library/paint-settings/README.md)   | SimplePaint materials in JSON settings files                                                                |
-| [Gltf](Library/gltf/README.md)                      | Reads models from the .glb files that Blender exports                                                       |
-| [Aseprite](Library/aseprite/README.md)              | Reads the first frame of Aseprite's .aseprite files, with its visible layers flattened                      |
-| [Json](Library/json/README.md)                      | A JSON parser and writer                                                                                    |
-| [ShaderCompiler](Library/shader-compiler/README.md) | Compiles HLSL with the Windows SDK's `dxc.exe`, at build time                                               |
-| [WindowsApiRaw](Library/windows-api-raw/README.md)  | The generated Windows API bindings that every crate shares, and nothing else                                |
-| [WindowsApi](Library/windows-api/README.md)         | What KGames adds to the Windows API bindings, like `check_handle`                                           |
+| Library                                                          | What it is                                                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Gui1](Library/gui-1/README.md)                                  | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
+| [Gui2](Library/gui-2/README.md)                                  | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
+| [Graphics](Library/graphics/README.md)                           | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
+| [SimplePaint](Library/simple-paint/README.md)                    | The SimplePaint shader: its specification, Rust and HLSL                                                    |
+| [Antialiasing](Library/antialiasing/README.md)                   | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
+| [GameInputBindingsRaw](Library/gameinput-bindings-raw/README.md) | GameInput 4.1.324's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
+| [GameInput](Library/game-input/README.md)                        | Starts GameInput, once it has checked that GameInput 4.1.324's runtime is installed                         |
+| [Displays](Library/displays/README.md)                           | Finds the displays, and gives each a lasting identifier                                                     |
+| [PresentTiming](Library/present-timing/README.md)                | When each of a process's presents reached the screen, by PresentMon's rules                                 |
+| [ScanLine](Library/scan-line/README.md)                          | When a display's refreshes start, from where its scanout is                                                 |
+| [Math](Library/math/README.md)                                   | Vectors and matrices, in DirectXMath's conventions                                                          |
+| [Meshes](Library/meshes/README.md)                               | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
+| [PolygonMesh](Library/polygon-mesh/README.md)                    | Polygon meshes: their edits, selections, Catmull-Clark subdivision, and files                               |
+| [PaintSettings](Library/paint-settings/README.md)                | SimplePaint materials in JSON settings files                                                                |
+| [Gltf](Library/gltf/README.md)                                   | Reads models from the .glb files that Blender exports                                                       |
+| [Aseprite](Library/aseprite/README.md)                           | Reads the first frame of Aseprite's .aseprite files, with its visible layers flattened                      |
+| [Json](Library/json/README.md)                                   | A JSON parser and writer                                                                                    |
+| [ShaderCompiler](Library/shader-compiler/README.md)              | Compiles HLSL with the Windows SDK's `dxc.exe`, at build time                                               |
+| [WindowsBindingsRaw](Library/windows-bindings-raw/README.md)     | The generated Windows API bindings that every crate shares, and nothing else                                |
+| [WindowsApi](Library/windows-api/README.md)                      | What KGames adds to the Windows API bindings, like `check_handle`                                           |
 
 ## Documentation
 

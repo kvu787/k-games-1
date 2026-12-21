@@ -16,7 +16,7 @@ use simple_paint::direct3d12::{Pipeline, Target};
 use simple_paint::orthographic::{ObjectTransforms, build_object_transforms, make_projection};
 use simple_paint::{GpuMaterial, Material, Parameters, Vertex};
 use windows_api::check_handle;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Interface, PCWSTR, Result};
 
 static VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintVertex.cso"));

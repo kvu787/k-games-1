@@ -243,7 +243,7 @@ isn't, the demo writes why to standard error and exits, instead of opening on th
 
 ## How it gets GameInput
 
-The [GameInputRaw library](../../Library/game-input-raw/README.md) has the API's bindings, and the
+The [GameInputBindingsRaw library](../../Library/gameinput-bindings-raw/README.md) has the API's bindings, and the
 [GameInput library](../../Library/game-input/README.md) starts GameInput with
 `GameInputInitialize` from Microsoft's `GameInput.lib`, which loads GameInput
 4.1.324's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
@@ -474,9 +474,9 @@ GameInput.
 ## Using more APIs
 
 For Windows APIs, which `windows-bindgen` generates, see
-[Library/windows-api-raw](../../Library/windows-api-raw/README.md).
+[Library/windows-bindings-raw](../../Library/windows-bindings-raw/README.md).
 
-For GameInput's API, [Library/game-input-raw](../../Library/game-input-raw/README.md) binds what reads keyboards, mice and gamepads.
+For GameInput's API, [Library/gameinput-bindings-raw](../../Library/gameinput-bindings-raw/README.md) binds what reads keyboards, mice and gamepads.
 Its README says how to bind more.
 
 ## Layout

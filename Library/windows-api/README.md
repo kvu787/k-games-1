@@ -1,9 +1,9 @@
 # WindowsApi
 
 What KGames adds to the Windows API bindings in
-[Library/windows-api-raw](../windows-api-raw/README.md), which are only what `windows-bindgen`
+[Library/windows-bindings-raw](../windows-bindings-raw/README.md), which are only what `windows-bindgen`
 generates. Code that goes beyond the bindings, and that more than one crate uses, goes here.
-Bindings never do: add them to WindowsApiRaw.
+Bindings never do: add them to WindowsBindingsRaw.
 
 ## Layout
 

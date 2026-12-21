@@ -9,7 +9,7 @@
 
 use antialiasing::AntialiasedSprite;
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_shader_texture};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 use crate::drawing::painter::{DrawList, Quad};

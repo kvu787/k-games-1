@@ -11,9 +11,9 @@ publish = false
 
 [dependencies]
 game-input = { path = "../../Library/game-input" }
-game-input-raw = { path = "../../Library/game-input-raw" }
-game-input-bindings-generator = { path = "../../Library/game-input-raw/bindings-generator" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+gameinput-bindings-raw = { path = "../../Library/gameinput-bindings-raw" }
+generate-gameinput-bindings = { path = "../../Program/generate-gameinput-bindings" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

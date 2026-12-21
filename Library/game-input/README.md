@@ -1,8 +1,8 @@
 # Description
 
 What KGames adds to the Rust bindings for Microsoft GameInput version 4.1.324 in
-[Library/game-input-raw](../game-input-raw/README.md): `create`, which starts GameInput, and the
-check that the runtime that KGames needs is installed. Bindings go in GameInputRaw, never here.
+[Library/gameinput-bindings-raw](../gameinput-bindings-raw/README.md): `create`, which starts GameInput, and the
+check that the runtime that KGames needs is installed. Bindings go in GameInputBindingsRaw, never here.
 
 Microsoft docs: https://learn.microsoft.com/en-us/gaming/gdk/docs/features/common/input/overviews/input-overview
 
@@ -14,13 +14,13 @@ Before using this crate, you must install GameInput 4.1.324 with this:
 winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"
 ```
 
-And the .NET SDK, 10 or later, which [Library/game-input-raw](../game-input-raw/README.md) builds
+And the .NET SDK, 10 or later, which [Library/gameinput-bindings-raw](../gameinput-bindings-raw/README.md) builds
 with.
 
 # How it works
 
 GameInput comes in two parts: the `Microsoft.GameInput` NuGet package, which a game builds with,
-and a runtime DLL, which the user installs. [Library/game-input-raw](../game-input-raw/README.md)
+and a runtime DLL, which the user installs. [Library/gameinput-bindings-raw](../gameinput-bindings-raw/README.md)
 takes the package, and links its `GameInput.lib`. This crate starts the runtime.
 
 **The runtime.** There can be three: the `GameInput.dll` that comes with Windows 11, which only
@@ -40,7 +40,7 @@ what COM loads, in a 64-bit process, to carry calls to GameInput's service.
 
 **Starting it.** KGames starts GameInput the way Microsoft's v4 header does for C++ games:
 `game_input::create` calls `GameInputInitialize`, from the package's `GameInput.lib`, which
-GameInputRaw's `build.rs` links, with the IID of v4's `IGameInput`. That's Microsoft's loader, whose
+GameInputBindingsRaw's `build.rs` links, with the IID of v4's `IGameInput`. That's Microsoft's loader, whose
 source is the package's `native/src/GameInput.cpp`. It looks at Windows' `GameInput.dll`; the
 installed `GameInputRedist.dll`, from System32, or from `RedistDir` when System32 has none; and a
 `GameInputRedist.dll` beside the exe. It loads the one with the newest file version, and on a tie,
@@ -73,15 +73,15 @@ program that reads keyboards and mice.
 
 # Updating GameInput
 
-1. Set `VERSION` and `INSTALL_COMMAND` in `src/installation.rs`, the version in GameInputRaw's
+1. Set `VERSION` and `INSTALL_COMMAND` in `src/installation.rs`, the version in GameInputBindingsRaw's
    `NuGetPackages.csproj`, and the command in the root [README](../../README.md), this file and
    [GameInputDemo](../../Program/game-input-demo/README.md)'s.
    Then update the lock file with
-   `dotnet restore Library\game-input-raw\NuGetPackages.csproj --force-evaluate`. `Test/game-input`
+   `dotnet restore Library\gameinput-bindings-raw\NuGetPackages.csproj --force-evaluate`. `Test/game-input`
    checks that `src/installation.rs`, `NuGetPackages.csproj` and the lock file give the same
    version.
-2. If the package has a new API version, update GameInputRaw's bindings to its `GameInput.h`, as
-   [its README](../game-input-raw/README.md) says. `Test/game-input` checks that they bind
+2. If the package has a new API version, update GameInputBindingsRaw's bindings to its `GameInput.h`, as
+   [its README](../gameinput-bindings-raw/README.md) says. `Test/game-input` checks that they bind
    what the header declares of their scope.
 
 # Layout

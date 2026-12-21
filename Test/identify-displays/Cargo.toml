@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 displays = { path = "../../Library/displays" }
 identify-displays = { path = "../../Program/identify-displays" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [lints]
 workspace = true

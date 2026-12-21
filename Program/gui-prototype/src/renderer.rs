@@ -21,7 +21,7 @@
 
 use std::mem::ManuallyDrop;
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, Interface, Result};
 
 const BUFFER_COUNT: u32 = 2;

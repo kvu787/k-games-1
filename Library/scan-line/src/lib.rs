@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // Where the scanout is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

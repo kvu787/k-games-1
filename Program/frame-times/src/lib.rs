@@ -8,7 +8,7 @@ use std::fmt::Write;
 
 use present_timing::{Present, PresentMode};
 use scan_line::{Edge, Event, refresh_intervals};
-use windows_api_raw::{
+use windows_bindings_raw::{
     CloseHandle, CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 

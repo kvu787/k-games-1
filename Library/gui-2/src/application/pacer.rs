@@ -29,7 +29,7 @@
 // the clock alone, without handling messages, then the frame starts.
 use graphics::Shown;
 use present_timing::PresentMode;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, PCWSTR, Result};
 
 use crate::platform::clock;

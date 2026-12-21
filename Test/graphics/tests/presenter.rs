@@ -11,7 +11,7 @@
 use std::time::{Duration, Instant};
 
 use graphics::{AdapterChoice, Gpu, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
-use windows_api_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
+use windows_bindings_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
 use windows_core::{Error, HRESULT};
 
 const FAILED: HRESULT = HRESULT(0x887A0001_u32 as i32);

@@ -1,6 +1,6 @@
 // Buffers, textures, barriers and descriptor heaps.
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Interface, Result};
 
 use crate::Gpu;

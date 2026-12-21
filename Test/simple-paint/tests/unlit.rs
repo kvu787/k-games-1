@@ -11,7 +11,7 @@ use graphics::{AdapterChoice, Gpu, Image, Offscreen, Readback, TARGET_FORMAT, Up
 use math::Matrix;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, UnlitColor, unlit_colors_size};
 use simple_paint::orthographic::{build_object_transforms, make_projection};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 static VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/UnlitVertex.cso"));

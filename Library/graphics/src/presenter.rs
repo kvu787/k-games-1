@@ -16,7 +16,7 @@
 //   don't wait and don't tear either.
 
 use windows_api::check_handle;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{BOOL, Error, Interface, Result};
 
 use crate::resources::{DescriptorHeap, command_list, create_target_views, execute, transition};

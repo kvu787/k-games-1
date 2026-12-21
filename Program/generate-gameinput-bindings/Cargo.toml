@@ -1,11 +1,11 @@
 [package]
-name = "game-input-bindings-generator"
+name = "generate-gameinput-bindings"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
 publish = false
 
-# Writes Library/game-input-raw/src/lib.rs. Only Test/game-input depends on
+# Writes Library/gameinput-bindings-raw/src/lib.rs. Only Test/game-input depends on
 # it, to check that file, so building a program never compiles it.
 [lib]
 # Every test is in Test.
@@ -13,7 +13,7 @@ test = false
 doctest = false
 
 [[bin]]
-name = "game-input-bindings-generator"
+name = "generate-gameinput-bindings"
 test = false
 
 [dependencies]

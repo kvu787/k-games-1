@@ -8,8 +8,7 @@ members = [
     "Library/aseprite",
     "Library/displays",
     "Library/game-input",
-    "Library/game-input-raw",
-    "Library/game-input-raw/bindings-generator",
+    "Library/gameinput-bindings-raw",
     "Library/gltf",
     "Library/graphics",
     "Library/gui-1",
@@ -24,11 +23,12 @@ members = [
     "Library/shader-compiler",
     "Library/simple-paint",
     "Library/windows-api",
-    "Library/windows-api-raw",
-    "Library/windows-api-raw/bindings-generator",
+    "Library/windows-bindings-raw",
     "Program/benchmarks",
     "Program/frame-times",
     "Program/game-input-demo",
+    "Program/generate-gameinput-bindings",
+    "Program/generate-windows-bindings",
     "Program/gui-prototype",
     "Program/identify-displays",
     "Program/mesh-modeler",
@@ -72,11 +72,11 @@ license = "GPL-3.0-or-later"
 # Microsoft's crate under the Windows API bindings, without its proc macros
 # (for implementing COM interfaces in Rust), which nothing here needs.
 windows-core = { version = "0.100", default-features = false, features = ["std"] }
-# Writes Library/windows-api-raw/src/bindings.rs and
-# Library/game-input-raw/src/lib.rs for this version of windows-core, so
+# Writes Library/windows-bindings-raw/src/bindings.rs and
+# Library/gameinput-bindings-raw/src/lib.rs for this version of windows-core, so
 # upgrade the three together, and regenerate the bindings.
 windows-bindgen = "0.100"
-# Writes the metadata that Library/game-input-raw's bindings-generator gives
+# Writes the metadata that Program/generate-gameinput-bindings gives
 # windows-bindgen, in windows-bindgen's version of its format.
 windows-metadata = "0.100"
 

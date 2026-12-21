@@ -13,7 +13,7 @@
 // Library/gui-2 draws its pointer with it.
 
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_SRGB_FORMAT, bytecode, create_shader_texture};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SpriteVertex.cso"));

@@ -42,7 +42,7 @@
 // this sees it, or the key's release. The modifiers' presses are keys like any
 // other.
 
-use windows_api_raw::WHEEL_DELTA;
+use windows_bindings_raw::WHEEL_DELTA;
 
 use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};

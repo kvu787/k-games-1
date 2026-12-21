@@ -1,4 +1,4 @@
-// Library/game-input-raw: that its bindings are laid out as the header lays out
+// Library/gameinput-bindings-raw: that its bindings are laid out as the header lays out
 // GameInput's structs and vtables, and that they read what GameInput's devices
 // say about themselves, through the shapes that windows-bindgen's rules give
 // them, as Library/gui-1's devices read it. KGames doesn't build
@@ -8,7 +8,7 @@ use core::ffi::c_void;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 
 // Whether a type has the size and alignment that MSVC gives it.
 const fn laid_out<T>(size: usize, align: usize) -> bool {

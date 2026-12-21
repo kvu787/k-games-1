@@ -62,7 +62,7 @@
 - The NuGet package provides `GameInput.h` and `GameInput.lib`.
 - `GameInput.h` is the header file that this crate wraps in `src\lib.rs`.
   - `src\lib.rs` is generated from `GameInput.h` and committed, so `GameInput.h` isn't strictly needed to build the crate.
-  - To change `src\lib.rs`, change `bindings-generator`, and run it with `cargo run -p game-input-bindings-generator`.
+  - To change `src\lib.rs`, change `bindings-generator`, and run it with `cargo run -p generate-gameinput-bindings`.
   - To bind more of the API, add its names to the scope in `bindings-generator\src\lib.rs`, and regenerate `src\lib.rs`.
   - `Test/game-input` checks that `src\lib.rs` is what `bindings-generator` generates, and that it binds what `GameInput.h` declares of the scope, and nothing else.
 - `GameInput.lib` is a static library that provides the implementation for `GameInputInitialize`, which is also wrapped in `src\lib.rs`.

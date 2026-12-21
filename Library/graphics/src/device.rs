@@ -2,7 +2,7 @@
 // for setup work, like copying meshes into GPU memory.
 
 use windows_api::check_handle;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, Interface, Result};
 
 // Which GPU draws.

@@ -7,7 +7,7 @@
 // 3. The main loop hands the window the messages that Windows sends it,
 //    with handle_messages, before every frame.
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, PCWSTR, Result, w};
 
 // RunInBackground finds programs' windows by this class.

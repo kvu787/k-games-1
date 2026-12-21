@@ -5,7 +5,7 @@
 
 use present_timing::Decoder;
 use present_timing::events::{DXGI, Event, Kind, Runtime, decode};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::GUID;
 
 // The provider of a trace file's metadata events, and their opcode.

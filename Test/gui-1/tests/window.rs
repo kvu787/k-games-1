@@ -3,7 +3,7 @@
 // never shown, so nothing opens on a display, and nothing takes focus.
 
 use gui_1::{Cursor, CursorMode, Theme, ThemeKind, Window};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // Until its first frame is presented, a window shows what it paints with GDI.
 // One that paints nothing shows white, which flashed before the dark theme's

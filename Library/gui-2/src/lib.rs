@@ -104,6 +104,6 @@ pub use widgets::text::Text;
 
 // The crates that programs use with the interface, so that they share them.
 pub use game_input;
-pub use game_input_raw;
+pub use gameinput_bindings_raw;
 pub use graphics;
 pub use json;

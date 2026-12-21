@@ -17,7 +17,7 @@ mod window;
 use std::process::ExitCode;
 
 use renderer::Renderer;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // #ffffff, as red, green, blue and alpha.
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];

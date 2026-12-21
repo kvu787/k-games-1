@@ -1,4 +1,4 @@
-# WindowsApiRaw
+# WindowsBindingsRaw
 
 The Windows API bindings that every Rust package in KGames uses, in one crate, so that a
 type like `HWND` or `ID3D12Device` is the same type in all of them.
@@ -27,7 +27,7 @@ this package, and that no bindings are in WindowsApi.
 3. Commit `Filters.txt` and `bindings.rs` together.
 
 GameInput isn't in the Windows metadata that `windows-bindgen` reads, so
-[Library/game-input-raw](../game-input-raw/README.md) has a generator of its own, which describes
+[Library/gameinput-bindings-raw](../gameinput-bindings-raw/README.md) has a generator of its own, which describes
 GameInput's header as metadata for `windows-bindgen`, and names what to bind of it.
 
 ## Layout

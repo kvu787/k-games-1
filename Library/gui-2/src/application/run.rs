@@ -62,7 +62,7 @@ use std::time::Instant;
 
 use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
-use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
+use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
 use crate::application::pacer::{Pace, Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 use crate::application::performance::{Frame, Performance};

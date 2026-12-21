@@ -1,5 +1,5 @@
 <!--
-  The NuGet packages that Library/game-input-raw needs, declared the way a .NET project declares its own.
+  The NuGet packages that Library/gameinput-bindings-raw needs, declared the way a .NET project declares its own.
   It's a C# project only so that developers and tools know it as one: it has no C#, and nothing
   builds it. build.rs restores it with dotnet, in locked mode, into NuGet's global packages folder,
   and packages.lock.json pins each package's content by its hash, as Cargo.lock does for crates.

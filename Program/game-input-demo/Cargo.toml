@@ -18,10 +18,10 @@ test = false
 
 [dependencies]
 game-input = { path = "../../Library/game-input" }
-game-input-raw = { path = "../../Library/game-input-raw" }
+gameinput-bindings-raw = { path = "../../Library/gameinput-bindings-raw" }
 gui-1 = { path = "../../Library/gui-1" }
 json = { path = "../../Library/json" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

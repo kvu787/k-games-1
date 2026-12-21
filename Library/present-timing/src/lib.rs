@@ -11,7 +11,7 @@ pub mod tracker;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use windows_api_raw::QueryPerformanceFrequency;
+use windows_bindings_raw::QueryPerformanceFrequency;
 
 pub use crate::decoder::Decoder;
 pub use crate::session::file_clock;

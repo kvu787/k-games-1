@@ -68,7 +68,7 @@
 //   pointer where it was: so that only the cursor's own moves are motion,
 //   and not where the window put it.
 
-use windows_api_raw::{POINT, RECT};
+use windows_bindings_raw::{POINT, RECT};
 
 // Which cursor points while the window keeps Windows' cursor: the pointer
 // that the interface draws, which GameInput's mice move, with Windows'
