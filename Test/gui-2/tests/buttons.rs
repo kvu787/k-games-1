@@ -1,16 +1,9 @@
-// The window's buttons at the PerfBar's right end, for its cursor mode and
-// closing (widgets/buttons.rs): each drawn as its sprite, where gui.aseprite
-// draws it, and acting as the left mouse button goes down on it, on that
-// frame, with a press that the program doesn't get. And the interface's
-// shortcut that does what one of them does, Ctrl+Shift+Alt+F11.
-
 use aseprite::Canvas;
 use gui_2::drawing::painter::SOLID;
 use gui_2::json::Value;
 use gui_2::widgets::buttons::{BarButton, button_sprite};
 use gui_2::{Context, CursorMode, Event, Fonts, Headless, Key, MouseButton, Point, Program, Rect, Tree, Ui};
 
-// A program that records what it gets of the left mouse button and the keys.
 #[derive(Default)]
 struct Watching {
     presses: u32,
@@ -66,21 +59,17 @@ impl Program for Watching {
 
 const PRESS: Event = Event::ButtonPressed(MouseButton::Left);
 const RELEASE: Event = Event::ButtonReleased(MouseButton::Left);
-// A place in the program's part of the window.
 const AWAY: Point = Point::new(100.0, 100.0);
 
 fn new_app() -> Headless<Watching> {
     Headless::new(Watching::default())
 }
 
-// The pointer to the button's middle, and the left button down there, on one
-// frame.
 fn press(app: &mut Headless<Watching>, button: BarButton) {
     let at = app.area(button.name()).center();
     app.queue_move(at).queue(&[PRESS]).frame();
 }
 
-// The PerfBar's text as the last frame drew it: its glyphs, in their columns.
 fn drawn_bar_text(app: &Headless<Watching>) -> String {
     let advance = app.ui.fonts().advance() as i32;
     let bottom = app.ui.content_top() as i32;
@@ -97,8 +86,6 @@ fn interface_state(app: &Headless<Watching>, name: &str) -> Value {
     app.state().get("Interface").and_then(|interface| interface.get(name)).cloned().unwrap()
 }
 
-// Where gui.aseprite draws each button: 17 × 17 pixels, 2 pixels apart, from
-// the window's top edge, and the last against its right edge.
 const AREAS: [(BarButton, Rect); 2] = [(BarButton::Cursor, Rect::new(1884.0, 0.0, 17.0, 17.0)), (BarButton::Close, Rect::new(1903.0, 0.0, 17.0, 17.0))];
 
 #[test]
@@ -110,8 +97,6 @@ fn each_button_is_where_gui_aseprite_draws_it() {
     }
 }
 
-// Every pixel of a button's square shows its sprite's, or the bar's white
-// through a transparent one, and every pixel around the squares is white.
 #[test]
 fn each_button_is_drawn_as_its_sprite() {
     let app = new_app();
@@ -129,8 +114,6 @@ fn each_button_is_drawn_as_its_sprite() {
             }
         }
     }
-    // From 2 pixels left of the first button to the window's right edge, and
-    // down to the bar's line.
     for y in 0..17 {
         for x in 1882..1920 {
             let color = expected.get(&(x, y)).copied().unwrap_or([255; 3]);
@@ -139,7 +122,6 @@ fn each_button_is_drawn_as_its_sprite() {
     }
 }
 
-// A button's sprite has to be a square as tall as the bar, and pixel art.
 #[test]
 fn a_sprite_that_can_t_be_a_button_says_why() {
     let fonts = Fonts::new().unwrap();
@@ -153,11 +135,6 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
     assert_eq!(button_sprite(&Canvas::new(17, 17), &fonts).unwrap_err(), "Every pixel is transparent.");
 }
 
-// Ctrl+Shift+Alt+F10 switches Reflex's boost, on the frame of its press, as
-// the PerfBar and the interface's state say, and the main loop has Reflex
-// take it on for the next frame. The program gets the modifiers, but neither
-// F10's press nor its release. Programs have no vertical sync of their own,
-// so the interface has none to say.
 #[test]
 fn ctrl_shift_alt_f10_switches_reflex_s_boost_and_never_reaches_the_program() {
     let mut app = new_app();
@@ -179,8 +156,6 @@ fn ctrl_shift_alt_f10_switches_reflex_s_boost_and_never_reaches_the_program() {
     assert!(app.state().get("Interface").unwrap().get("VerticalSync").is_none());
 }
 
-// F10 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which switches nothing.
 #[test]
 fn f10_otherwise_is_only_a_key() {
     let mut app = new_app();
@@ -191,10 +166,6 @@ fn f10_otherwise_is_only_a_key() {
     assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
 }
 
-// Ctrl+Shift+Alt+F11 does what the cursor button does, on the frame of its
-// press, which draws the pointer, or doesn't, as the new mode has it, while
-// the window keeps Windows' cursor. The program gets the modifiers, but
-// neither F11's press nor its release.
 #[test]
 fn ctrl_shift_alt_f11_switches_the_cursor_s_mode_and_never_reaches_the_program() {
     let mut app = new_app();
@@ -215,8 +186,6 @@ fn ctrl_shift_alt_f11_switches_the_cursor_s_mode_and_never_reaches_the_program()
     assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
 }
 
-// F11 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which switches nothing.
 #[test]
 fn f11_otherwise_is_only_a_key() {
     let mut app = new_app();
@@ -227,8 +196,6 @@ fn f11_otherwise_is_only_a_key() {
     assert_eq!(app.program.keys, [Key::F11, Key::CONTROL, Key::ALT, Key::F11, Key::F11, Key::SHIFT]);
 }
 
-// Each switch of a frame switches the mode, by the shortcut or the button,
-// so two leave it as the frame found it.
 #[test]
 fn two_switches_in_a_frame_cancel_out() {
     let mut app = new_app();
@@ -242,7 +209,6 @@ fn two_switches_in_a_frame_cancel_out() {
     assert_eq!(app.program.presses, 0);
 }
 
-// A script presses Ctrl+Shift+Alt+F11 like any of the interface's shortcuts.
 #[test]
 fn a_script_can_press_ctrl_shift_alt_f11() {
     let presses = [r#"{ "Frame": 1, "Key": "Ctrl+Shift+Alt+F11" }"#, r#"{ "Frame": 1, "Hold": ["Ctrl", "Shift", "Alt"] }, { "Frame": 2, "Key": "F11" }"#];
@@ -252,8 +218,6 @@ fn a_script_can_press_ctrl_shift_alt_f11() {
     }
 }
 
-// The frame that switches the mode draws the pointer, or doesn't, as the new
-// mode has it, while the window keeps Windows' cursor.
 #[test]
 fn the_cursor_button_switches_the_cursor_s_mode_on_the_frame_of_its_press() {
     let mut app = new_app();
@@ -263,10 +227,9 @@ fn the_cursor_button_switches_the_cursor_s_mode_on_the_frame_of_its_press() {
     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
     assert!(app.ui.draw_list().pointer().is_none(), "Windows draws its own cursor");
     assert_eq!(interface_state(&app, "CursorMode"), Value::from("Windows"));
-    // It stays, through its release and the frames after it.
     app.send(&[RELEASE]).frames(2);
     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
-    // The pointer follows Windows' cursor then, which presses it again.
+    // The pointer follows Windows' cursor now.
     app.send(&[Event::PointerMoved(AWAY)]);
     let at = app.area("CursorButton").center();
     app.send(&[Event::PointerMoved(at), PRESS]);
@@ -282,8 +245,6 @@ fn the_close_button_closes_on_the_frame_of_its_press() {
     assert!(app.closed());
 }
 
-// As with Ctrl+Shift+Alt+F12, the frame's input before the press happens, and
-// nothing after it does.
 #[test]
 fn nothing_after_the_close_button_s_press_happens() {
     let mut app = new_app();
@@ -293,9 +254,6 @@ fn nothing_after_the_close_button_s_press_happens() {
     assert_eq!(app.program.keys, [Key::A]);
 }
 
-// A button is its square, counting its left and top edges and not its right
-// and bottom ones, so a press half a pixel off it, or between two, is the
-// program's. Its top is the window's, which the pointer can't go above.
 #[test]
 fn a_press_acts_on_a_button_only_inside_its_square() {
     let area = new_app().area("CursorButton");
@@ -315,9 +273,6 @@ fn a_press_acts_on_a_button_only_inside_its_square() {
     }
 }
 
-// Only the left button's going down on it: not the pointer over it, another
-// button's press, or a left press elsewhere that's dragged onto it and let go
-// of there.
 #[test]
 fn only_a_left_press_on_a_button_acts() {
     let mut app = new_app();
@@ -333,8 +288,6 @@ fn only_a_left_press_on_a_button_acts() {
     assert_eq!((app.program.presses, app.program.releases), (1, 1));
 }
 
-// The program gets neither the press of a button nor its release, and never
-// sees the mouse button held by it. A press elsewhere is the program's again.
 #[test]
 fn a_button_s_press_is_not_the_program_s() {
     let mut app = new_app();
@@ -346,12 +299,8 @@ fn a_button_s_press_is_not_the_program_s() {
     assert_eq!((app.program.presses, app.program.releases, app.program.held), (1, 1, 1));
 }
 
-// A press lands where the pointer was as the button went down, whatever the
-// frame's motion does after it, and each of a frame's presses counts.
 #[test]
 fn a_press_lands_where_the_pointer_was_as_the_button_went_down() {
-    // Whether a frame with the events that `queue` queues, with the cursor
-    // button's middle, switched the cursor's mode.
     let switched = |queue: fn(&mut Headless<Watching>, Point)| {
         let mut app = new_app();
         let at = app.area("CursorButton").center();
@@ -373,8 +322,6 @@ fn a_press_lands_where_the_pointer_was_as_the_button_went_down() {
     }));
 }
 
-// The buttons work over the error page of a setup that isn't supported, where
-// closing matters most.
 #[test]
 fn the_buttons_work_over_the_error_page() {
     let mut app = new_app();

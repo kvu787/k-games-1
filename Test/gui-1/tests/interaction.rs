@@ -1,8 +1,3 @@
-// Tests the interface's rules for input with a small program: which widget
-// the pointer is on, presses, which act as the button goes down, keyboard
-// focus, which only text fields take, popups, menus, dialogs, tooltips,
-// notices, editing, and palettes.
-
 use gui_1::json::Value;
 use gui_1::controls::{COMBO_BOX_ITEM_HEIGHT, COMBO_BOX_POPUP_MAX_ITEMS, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
 use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, TOOLTIP_DELAY};
@@ -12,7 +7,6 @@ use gui_1::{
     Slider, Startup, Text, TextBox, ThemeKind, TooltipLine, Tree, Ui, View, ViewInput, WHEEL_SCROLL,
 };
 
-// Where the program's part of the window starts, under the PerfBar.
 const PERF_BAR: f32 = gui_1::tokens::PERF_BAR_HEIGHT;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -52,7 +46,7 @@ fn menu() -> Vec<MenuItem<Msg>> {
 struct Test {
     clicks: u32,
     shortcut: u32,
-    // Steps in which the program heard that H was down.
+    // Counts the steps in which H was down.
     held: u32,
     text: String,
     choice: usize,
@@ -65,18 +59,12 @@ struct Test {
     chosen: Vec<String>,
     dialog: bool,
     answer: Option<DialogResult>,
-    // Right presses on the area.
     secondary: u32,
-    // A combo box's items, which a test can take away while its list is open.
     items: Vec<String>,
     shrink: usize,
-    // Replaces the field's text with a two-byte character, once.
     replace: bool,
-    // A list that a context menu can open over.
     beneath: Option<usize>,
-    // A combo box in the dialog.
     pick: usize,
-    // Presses of D, which the dialog gates from the frame it opens.
     late: u32,
 }
 
@@ -112,8 +100,6 @@ impl Program for Test {
             Msg::Trapped => self.clicks += 1000,
             Msg::Shortcut => self.shortcut += 1,
             Msg::Held => self.held += 1,
-            // After the dialog's message in the frame's queue, so the frame
-            // that opens the dialog gates it.
             Msg::Late => {
                 if !self.dialog {
                     self.late += 1;
@@ -148,16 +134,13 @@ impl Program for Test {
 
     fn view(&self, ui: &mut Ui) -> Tree<Msg> {
         let mut tree = Tree::new();
-        // Under the PerfBar.
         let top = ui.content_top();
         tree.add("Button", Rect::new(10.0, top + 10.0, 100.0, 32.0), Button::new("Button").on_press(Msg::Click)).set_tooltip("A tip");
         tree.add("Field", Rect::new(10.0, top + 60.0, 200.0, 32.0), TextBox::new(&self.text).on_change(Msg::Text));
         tree.add("Combo", Rect::new(10.0, top + 110.0, 200.0, 32.0), ComboBox::new(self.choice, &["Zero", "One", "Two"]).on_select(Msg::Choice));
-        // A surface over a button covers it from the pointer.
         tree.add("Under", Rect::new(300.0, top + 10.0, 100.0, 32.0), Button::new("Under").on_press(Msg::Under));
         tree.draw(Rect::new(290.0, top, 200.0, 60.0), Cover);
         tree.add("Maybe", Rect::new(10.0, top + 160.0, 100.0, 32.0), Button::new("Maybe").on_press(Msg::Maybe)).set_enabled(!self.disabled);
-        // A widget can't be enabled inside a disabled group.
         tree.push(Element::unnamed(Rect::new(120.0, top + 160.0, 100.0, 32.0), Group).enabled(false).children({
             let mut group = Tree::new();
             group.add("Trapped", Rect::new(120.0, top + 160.0, 100.0, 32.0), Button::new("Trapped").on_press(Msg::Trapped)).set_enabled(true);
@@ -212,15 +195,11 @@ fn a_press_acts_on_the_frame_that_the_button_goes_down() {
     let mut app = Headless::new(Test::default());
     app.press("Button");
     assert_eq!(app.program.clicks, 1, "the press, before its release");
-    // Sliding off and letting go elsewhere neither takes it back nor
-    // presses again.
     let away = Point::new(5.0, 900.0);
     app.move_point(away).release();
     assert_eq!(app.program.clicks, 1);
-    // Nor does letting go on the button.
     app.press("Button").release();
     assert_eq!(app.program.clicks, 2);
-    // A press and its release in one frame are one press.
     app.move_to("Button").send(&[Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)]);
     assert_eq!(app.program.clicks, 3);
 }
@@ -228,17 +207,13 @@ fn a_press_acts_on_the_frame_that_the_button_goes_down() {
 #[test]
 fn a_press_that_opens_a_popup_or_a_dialog_does_nothing_more_as_it_is_let_go_of() {
     let mut app = Headless::new(Test::default());
-    // The combo box's list opens over it, with the chosen item under the
-    // pointer, which the release doesn't choose.
     app.press("Combo");
     assert_eq!(app.ui.popup_name(), Some("Combo"));
     app.release();
     assert_eq!((app.ui.popup_name(), app.program.choice), (Some("Combo"), 0));
-    // A press on an item chooses it, and closes the list, as it goes down.
     app.press("Combo/2");
     assert_eq!((app.ui.popup_name(), app.program.choice), (None, 2));
     app.release();
-    // A menu, likewise.
     app.press("MenuButton");
     assert_eq!(app.ui.popup_name(), Some("MenuButton/Menu"));
     app.release();
@@ -246,15 +221,12 @@ fn a_press_that_opens_a_popup_or_a_dialog_does_nothing_more_as_it_is_let_go_of()
     app.press("MenuButton/Menu/Open");
     assert_eq!((app.ui.popup_name(), app.program.chosen.as_slice()), (None, ["Open".to_string()].as_slice()));
     app.release();
-    // A dialog that a press opens isn't answered by the release over it.
     app.press("Ask");
     assert_eq!(app.ui.state().get("Dialog"), Some(&Value::Bool(true)));
     app.move_to("Question/Primary").release();
     assert_eq!((app.program.dialog, app.program.answer), (true, None));
 }
 
-// A 3D view that takes every button, and what it heard in each step of the
-// last frame.
 #[derive(Default)]
 struct Viewport {
     heard: Vec<ViewInput>,
@@ -278,18 +250,12 @@ impl Program for Viewport {
     }
 }
 
-// What the view heard in the frame that the input runs, alone.
 fn heard_in(app: &mut Headless<Viewport>, input: impl FnOnce(&mut Headless<Viewport>)) -> ViewInput {
     app.program.heard.clear();
     input(app);
     *app.program.heard.last().expect("the view heard nothing")
 }
 
-// A press ends only with its own button's release. Another button that goes
-// down on the same widget meanwhile, like the middle one that orbits in the
-// middle of a drag of the left one that paints, holds it until it's let go
-// of, and then the left one holds it again, and the left press still ends
-// with the left release, on the frame of the release.
 #[test]
 fn a_press_ends_only_with_its_own_release_whatever_other_buttons_do() {
     let mut app = Headless::new(Viewport::default());
@@ -307,9 +273,6 @@ fn a_press_ends_only_with_its_own_release_whatever_other_buttons_do() {
     app.release_button(MouseButton::Middle);
     assert_eq!(app.ui.pressed_name(), None);
 
-    // Letting go of the middle one first: the left one holds the view
-    // again, from the step after the middle one's release, like the motion
-    // after it in the same frame, until its own.
     app.press_point(at).press_button(at, MouseButton::Middle);
     let dragged = heard_in(&mut app, |app| {
         app.queue(&[Event::ButtonReleased(MouseButton::Middle)]).queue_move(elsewhere).frame();
@@ -322,8 +285,6 @@ fn a_press_ends_only_with_its_own_release_whatever_other_buttons_do() {
     assert!(released.released && released.holding(MouseButton::Left), "{released:?}");
     assert_eq!(app.ui.pressed_name(), None);
 
-    // The middle one first, then the left one, which then holds it: the
-    // left release ends the left press, and the middle one holds it again.
     app.press_button(at, MouseButton::Middle).press_point(at);
     let released = heard_in(&mut app, |app| {
         app.release();
@@ -352,8 +313,6 @@ fn a_disabled_widget_takes_no_input() {
     assert!(!app.is_enabled("Maybe"));
 }
 
-// A widget that's disabled while it has a press, or while its list is open,
-// lets go of the press and closes the list on the frame that disables it.
 #[test]
 fn a_widget_lets_go_of_its_press_and_its_popup_on_the_frame_that_disables_it() {
     let mut app = Headless::new(Test {
@@ -386,30 +345,22 @@ fn a_focused_text_field_takes_the_keys_that_type() {
     let mut app = Headless::new(Test::default());
     app.key(Key::A);
     assert_eq!(app.program.shortcut, 1);
-    // A key types its character into the field, and isn't the program's.
     app.click("Field").type_text("ab cd").key(Key::A);
     assert_eq!(app.program.text, "ab cda");
     assert_eq!(app.program.shortcut, 1);
-    // Backspace deletes the character before the caret, and keys with Ctrl
-    // are the program's.
     app.key(Key::BACKSPACE);
     assert_eq!(app.program.text, "ab cd");
     app.key_with(Modifiers::CONTROL, Key::A).key_with(Modifiers::CONTROL, Key::BACKSPACE);
     assert_eq!((app.program.text.as_str(), app.program.shortcut), ("ab cd", 2));
-    // A press puts the caret where it is.
     let field = app.target("Field");
     let a = app.ui.fonts().measure("a", gui_1::tokens::BODY).width;
     app.click_point(Point::new(field.x + gui_1::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y)).type_text("x");
     assert_eq!(app.program.text, "axb cd");
-    // A press elsewhere takes focus away, and the keys are the program's
-    // again.
     app.click_point(Point::new(5.0, 900.0)).key(Key::A);
     assert_eq!(app.program.shortcut, 3);
     assert_eq!(focused(&app), Some(Value::Null));
 }
 
-// A press elsewhere takes focus from a text field only once the field has
-// taken what was typed in the press's frame.
 #[test]
 fn a_field_takes_what_was_typed_in_the_frame_of_a_press_elsewhere() {
     let mut app = Headless::new(Test::default());
@@ -421,9 +372,6 @@ fn a_field_takes_what_was_typed_in_the_frame_of_a_press_elsewhere() {
     app.release();
 }
 
-// A key that's held as a press gives a text field focus is the field's from
-// the frame of the press, and the program's again from the frame of the
-// press that takes focus away.
 #[test]
 fn a_held_key_goes_where_focus_is_on_the_frame_of_the_press_that_moves_it() {
     let mut app = Headless::new(Test::default());
@@ -444,16 +392,12 @@ fn a_held_key_goes_where_focus_is_on_the_frame_of_the_press_that_moves_it() {
 #[test]
 fn only_a_text_field_takes_focus_and_a_press_elsewhere_takes_it_away() {
     let mut app = Headless::new(Test::default());
-    // Buttons, lists and checkboxes take no focus, and Tab moves none.
     app.click("Button").click("Rows/1").click("Check").key(Key::TAB);
     assert_eq!(focused(&app), Some(Value::Null));
     app.click("Field").type_text("x");
     assert_eq!(focused(&app), Some(Value::from("Field")));
-    // A press on the field's own clear button leaves focus in the field.
     app.click("Field/Clear");
     assert_eq!((focused(&app), app.program.text.as_str()), (Some(Value::from("Field")), ""));
-    // A press on any other widget takes it away, and so does one that no
-    // widget takes, of any button.
     app.click("Button");
     assert_eq!(focused(&app), Some(Value::Null));
     app.click("Field").press_button(Point::new(5.0, 900.0), MouseButton::Right).release_button(MouseButton::Right);
@@ -465,21 +409,16 @@ fn a_popup_takes_the_pointer_from_what_is_under_it() {
     let mut app = Headless::new(Test::default());
     app.click("Combo");
     assert_eq!(app.ui.popup_name(), Some("Combo"));
-    // The chosen item is where the combo box's text is.
     let chosen = app.target("Combo/0");
     assert!((chosen.center().y - app.target("Combo").center().y).abs() < 1.0);
     app.click("Combo/2");
     assert_eq!(app.program.choice, 2);
     assert_eq!(app.ui.popup_name(), None);
     assert_eq!(app.label("Combo").as_deref(), Some("Two"));
-    // A press outside closes it without choosing.
     app.click("Combo").click_point(Point::new(5.0, 900.0));
     assert_eq!((app.program.choice, app.ui.popup_name()), (2, None));
 }
 
-// While the window doesn't keep Windows' cursor, as focus went, the pointer
-// is away: nothing is under it, no tooltip shows, and the popups that were
-// open close as it goes. Back, it's where it was.
 #[test]
 fn nothing_is_under_the_pointer_while_it_is_away() {
     let mut app = Headless::new(Test::default());
@@ -504,7 +443,6 @@ fn a_tooltip_waits_for_the_pointer_to_rest_and_sits_above_it() {
     assert_eq!(app.ui.tooltip_name(), None);
     app.wait(TOOLTIP_DELAY);
     assert_eq!(app.ui.tooltip_name(), Some("Button"));
-    // There's no room above a button at the window's top, so it's below.
     let state = app.ui.state();
     let area = state.get("Tooltip").and_then(|tooltip| tooltip.get("Area")).cloned().unwrap();
     let Value::Array(area) = area else { panic!() };
@@ -520,15 +458,13 @@ fn tooltip_area(app: &Headless<Test>) -> [f64; 4] {
     area.iter().map(|value| if let Value::Number(number) = value { *number } else { panic!() }).collect::<Vec<_>>().try_into().unwrap()
 }
 
-// A tooltip shows its delay after the pointer got on its widget, however
-// the pointer moved on it, as WinUI's ToolTipService opens it, at where the
-// pointer is on the frame it shows, and stays there while it shows.
+// As WinUI's ToolTipService does.
 #[test]
 fn a_tooltip_shows_where_the_pointer_is_as_it_shows_and_stays_there() {
     let mut app = Headless::new(Test::default());
     app.move_point(Point::new(30.0, PERF_BAR + 15.0)).wait(TOOLTIP_DELAY * 0.6);
     assert_eq!(app.ui.tooltip_name(), None);
-    // There's no room above, so it's 20 below the pointer.
+    // There's no room above.
     let at = Point::new(90.0, PERF_BAR + 38.0);
     app.move_point(at).wait(TOOLTIP_DELAY * 0.6);
     assert_eq!(app.ui.tooltip_name(), Some("Button"));
@@ -551,22 +487,20 @@ fn a_list_shows_only_the_rows_in_view() {
     assert!(app.has_target("Rows/43"));
 }
 
-// A press on a scroll bar's track pages toward the press, on its frame, and
-// the thumb stays where the page put it while the button is held there, as
-// Windows' does; a press on the thumb drags it.
+// As Windows' does.
 #[test]
 fn a_press_on_a_scroll_bar_s_track_pages_and_holding_it_does_not_drag() {
     let mut app = Headless::new(Test::default());
     let (rows, bar) = (app.target("Rows"), app.target("Rows/ScrollBar"));
     app.press_point(Point::new(bar.center().x, bar.bottom() - 10.0));
-    // A viewport down: 100 pixels, 5 rows.
+    // 100 pixels, 5 rows.
     assert_eq!(app.target("Rows/5").y, rows.y);
     app.frames(3);
     assert_eq!(app.target("Rows/5").y, rows.y, "the thumb didn't jump under the pointer");
     app.release();
     assert_eq!(app.target("Rows/5").y, rows.y);
     // The thumb, 30 pixels, travels the track's other 68 for 900 pixels of
-    // rows: from where the page put it, 34 pixels down is 450 pixels more.
+    // rows, so 34 pixels are 450.
     let thumb = bar.y + 1.0 + 68.0 * 100.0 / 900.0 + 15.0;
     app.drag(Point::new(bar.center().x, thumb), Point::new(bar.center().x, thumb + 34.0), 2);
     assert_eq!(app.target("Rows/27").y, rows.y);
@@ -580,14 +514,12 @@ fn toggles_sliders_and_number_boxes_change_their_values() {
     });
     app.click("Check");
     assert!(app.program.checked);
-    // The slider stays inside its allowed values, though its rail is wider.
     let (left, _) = gui_1::slider_rail(app.target("Level"));
     app.press_point(Point::new(left, app.target("Level").center().y)).release();
     assert!((app.program.level - 0.2).abs() < 1e-9, "{}", app.program.level);
     app.scroll("Level", 0.5).scroll("Level", 0.5);
     assert!((app.program.level - 0.3).abs() < 1e-9, "half notches add up: {}", app.program.level);
     assert_eq!(app.label("Level").as_deref(), Some("0.30"));
-    // A number box takes what's typed with Enter, inside its range.
     app.click("Number").key(Key::BACKSPACE).type_text("42").key(Key::ENTER);
     assert_eq!(app.program.number, 10);
     app.click("Number/Down");
@@ -602,14 +534,11 @@ fn menus_open_choose_and_close() {
     app.click("MenuButton/Menu/Open");
     assert_eq!(app.program.chosen, ["Open"]);
     assert_eq!(app.ui.popup_name(), None);
-    // A submenu opens when the pointer is on its item.
     app.click("MenuButton").move_to("MenuButton/Menu/Recent");
     assert!(app.has_target("MenuButton/Menu/Recent/Menu/Second"));
     app.click("MenuButton/Menu/Recent/Menu/Second");
     assert_eq!(app.program.chosen, ["Open", "Second"]);
     assert!(!app.ui.any_popup());
-    // A right press opens a context menu where it is, which stays open as
-    // the button comes up.
     let at = Point::new(850.0, 450.0);
     app.press_button(at, MouseButton::Right);
     assert_eq!(app.ui.popup_name(), Some("Area/ContextMenu"));
@@ -619,12 +548,10 @@ fn menus_open_choose_and_close() {
     assert!((menu.x - at.x).abs() < 1.0 && (menu.y - at.y).abs() < 1.0);
     app.click("Area/ContextMenu/First");
     assert_eq!(app.program.chosen, ["Open", "Second", "First"]);
-    // A press outside a menu closes it, and does nothing else.
     app.click("MenuButton").click("Button");
     assert_eq!((app.program.clicks, app.ui.any_popup()), (0, false));
 }
 
-// A drop-down button at the window's bottom.
 #[derive(Default)]
 struct Low {
     chosen: Vec<String>,
@@ -650,9 +577,6 @@ impl Program for Low {
     }
 }
 
-// A drop-down button's menu with no room under the button opens above it,
-// as WinUI's flyout falls back to the top, and doesn't cover it, so a press
-// on the button closes it, and chooses nothing.
 #[test]
 fn a_menu_with_no_room_under_its_button_opens_above_it() {
     let mut app = Headless::new(Low::default());
@@ -664,7 +588,6 @@ fn a_menu_with_no_room_under_its_button_opens_above_it() {
     assert_eq!((app.ui.popup_name(), app.program.chosen.as_slice()), (None, [].as_slice()));
 }
 
-// A menu with two submenus, the first with a submenu of its own.
 struct Nested;
 
 impl Program for Nested {
@@ -685,9 +608,6 @@ impl Program for Nested {
     }
 }
 
-// The pointer moving from one submenu's item to another's closes the first
-// submenu, and those open from it, as it opens the second, so that coming
-// back opens the first anew, on that frame, with nothing open from it.
 #[test]
 fn moving_to_another_submenu_closes_the_one_that_was_open() {
     let mut app = Headless::new(Nested);
@@ -700,8 +620,6 @@ fn moving_to_another_submenu_closes_the_one_that_was_open() {
     assert_eq!(app.ui.popup_name(), Some("Nest/Menu/X/Menu"));
     assert!(app.has_target("Nest/Menu/X/Menu/Deep") && !app.has_target("Nest/Menu/X/Menu/Deep/Menu/First"));
 }
-// A press on what a context menu belongs to, outside the menu, closes it and
-// does nothing else, as a press anywhere outside a popup does.
 #[test]
 fn a_press_on_a_context_menu_s_area_outside_it_closes_it() {
     let mut app = Headless::new(Test::default());
@@ -709,7 +627,6 @@ fn a_press_on_a_context_menu_s_area_outside_it_closes_it() {
     app.press_button(at, MouseButton::Right).release_button(MouseButton::Right);
     assert_eq!(app.ui.popup_name(), Some("Area/ContextMenu"));
     let secondary = app.program.secondary;
-    // In the area, left of the menu.
     let away = Point::new(810.0, PERF_BAR + 590.0);
     app.press_button(away, MouseButton::Right).release_button(MouseButton::Right);
     assert_eq!((app.ui.popup_name(), app.program.secondary), (None, secondary));
@@ -735,10 +652,6 @@ fn a_dialog_takes_the_input_until_it_is_answered() {
     assert_eq!(app.program.clicks, 1);
 }
 
-// A dialog that opens over the page while a popup of the page's is open, as
-// a shortcut can open one while a menu is, closes the popup on its frame, so
-// that nothing of the page is over the dialog. A popup of the dialog's own
-// widgets opens over it.
 #[test]
 fn a_dialog_closes_the_popups_of_what_is_under_it_on_the_frame_it_opens() {
     let mut app = Headless::new(Test::default());
@@ -753,7 +666,6 @@ fn a_dialog_closes_the_popups_of_what_is_under_it_on_the_frame_it_opens() {
     assert_eq!((app.program.pick, app.ui.popup_name()), (1, None));
 }
 
-// A dialog with only its close button.
 struct Alone;
 
 impl Program for Alone {
@@ -774,7 +686,6 @@ impl Program for Alone {
     }
 }
 
-// A dialog's lone button takes the right half of its command row, as
 // ContentDialog's command grid puts it in the second of two columns.
 #[test]
 fn a_dialog_s_lone_button_takes_the_right_half_of_its_row() {
@@ -784,7 +695,6 @@ fn a_dialog_s_lone_button_takes_the_right_half_of_its_row() {
     let row = dialog.width - padding * 2.0;
     assert_eq!((close.right(), close.width), (dialog.right() - padding, ((row - gap) / 2.0).floor()));
 }
-// A dialog with content of its own under its title, and no message.
 struct Bare;
 
 impl Program for Bare {
@@ -807,8 +717,6 @@ impl Program for Bare {
     }
 }
 
-// A dialog's content without a message is one gap under its title, and its
-// padding over the command row, which the dialog's height has room for.
 #[test]
 fn a_dialog_s_content_without_a_message_has_its_padding_under_it() {
     let app = Headless::new(Bare);
@@ -822,9 +730,8 @@ fn a_dialog_gates_the_keys_the_frame_it_opens() {
     let mut app = Headless::new(Test::default());
     app.key(Key::D);
     assert_eq!(app.program.late, 1, "without a dialog the key counts");
-    // The press that opens the dialog and a press of D land in one frame.
-    // The widgets' messages come before the program's own, so the dialog
-    // is open when the key's message is applied, that very frame.
+    // The widgets' messages come before the program's own, so the dialog is
+    // open when the key's message is applied.
     app.move_to("Ask").frame();
     app.send(&[
         Event::ButtonPressed(MouseButton::Left),
@@ -875,8 +782,7 @@ impl Program for Colors {
 fn a_palette_lays_its_swatches_out_in_rows_and_picks_the_one_clicked() {
     let mut app = Headless::new(Colors::default());
     app.frame();
-    // Swatches a control tall and 8 apart: two fit across 100 pixels, so
-    // five make three rows.
+    // Two swatches fit across 100 pixels, so five make three rows.
     let (first, second, third) = (app.target("Colors/0"), app.target("Colors/1"), app.target("Colors/2"));
     assert_eq!((first.width, first.height), (32.0, 32.0));
     assert_eq!((second.x - first.x, second.y), (40.0, first.y));
@@ -906,7 +812,6 @@ impl Program for Notices {
     }
 }
 
-// A menu bar in the menu row under the app bar.
 #[derive(Default)]
 struct MenuRow {
     chosen: Option<String>,
@@ -930,7 +835,6 @@ impl Program for MenuRow {
         let bar = MenuBar::new(vec![("File", vec![MenuItem::new("Open").on_choose("Open".to_string()), MenuItem::separator()])]);
         let width = bar.width(ui);
         tree.add("Menus", row.left_strip(width), bar);
-        // The page, as a card that a test can find.
         tree.add("Page", shell.page, Card::new(""));
         tree
     }
@@ -942,8 +846,7 @@ fn the_menu_row_puts_a_menu_bar_in_line_with_the_page_under_the_app_bar() {
     app.frame();
     let row_top = PERF_BAR + APP_BAR_HEIGHT;
     let file = app.target("Menus/File");
-    // The first menu's name starts on the page's left edge, and its
-    // backplate out in the padding.
+    // The name lines up with the page, and the backplate is out in the padding.
     assert_eq!((file.x + MENU_BAR_ITEM_PADDING.left, file.y), (PAGE_PADDING, row_top + MENU_BAR_ITEM_MARGIN.top));
     assert_eq!(app.target("Page").y, row_top + MENU_BAR_HEIGHT + PAGE_PADDING);
     app.click("Menus/File").click("Menus/File/Menu/Open");
@@ -964,8 +867,6 @@ fn notices_from_the_start_show_and_close() {
     assert_eq!(app.ui.notices()[0].title, "Paint.json");
 }
 
-// A program starts in the theme that its settings say, from its first frame,
-// and the settings every program has are the program's to read too.
 #[test]
 fn a_program_starts_in_the_theme_that_its_settings_say() {
     let folder = std::env::temp_dir();
@@ -978,18 +879,13 @@ fn a_program_starts_in_the_theme_that_its_settings_say() {
     assert!(dark.ui.notices().is_empty());
     let mut light = Headless::start(Startup::for_tests(r#"{ "Theme": "Light" }"#, &folder), |_| Ok(Notices));
     assert_eq!(light.ui.theme().kind, ThemeKind::Light);
-    // F9 switches whichever it started in.
     light.key(Key::F9);
     assert_eq!(light.ui.theme().kind, ThemeKind::Dark);
-    // A wrong one is light, and a notice says why.
     let wrong = Headless::start(Startup::for_tests(r#"{ "Theme": "Dim" }"#, &folder), |_| Ok(Notices));
     assert_eq!(wrong.ui.theme().kind, ThemeKind::Light);
     assert!(wrong.label("Notice/0").unwrap().contains("Theme must be \"Light\" or \"Dark\""), "{:?}", wrong.label("Notice/0"));
 }
 
-// What porting the programs found: segments, which take no focus, and of
-// icons alone, a color field left while it's typed in, a slider's steps of a
-// thousandth, one whose rail runs from its maximum, and a wide tooltip.
 #[derive(Clone, Debug, PartialEq)]
 enum PortedMsg {
     Segment(usize),
@@ -1030,7 +926,6 @@ impl Program for Ported {
 
     fn view(&self, ui: &mut Ui) -> Tree<PortedMsg> {
         let mut tree = Tree::new();
-        // Under the PerfBar.
         let top = ui.content_top();
         tree.add("Segments", Rect::new(10.0, top + 10.0, 300.0, 32.0), Segmented::new(self.segment, &["A", "B", "C"]).on_select(PortedMsg::Segment));
         let icons = [(Icon::Brush, ""), (Icon::Fill, ""), (Icon::Erase, "")];
@@ -1045,8 +940,6 @@ impl Program for Ported {
     }
 }
 
-// Segments of icons alone are each a target of their own, named by their
-// index, and a press selects the one it's on.
 #[test]
 fn segments_of_icons_alone_are_told_apart() {
     let mut app = Headless::new(Ported::default());
@@ -1073,16 +966,12 @@ fn a_color_field_takes_what_was_typed_with_enter_only() {
     app.click("Hex").click("Hex/Clear");
     app.type_text("#FF8000");
     assert_eq!(app.program.color, Color::default());
-    // Leaving it drops what was typed.
     app.click("Other");
     assert_eq!(app.program.color, Color::default());
     app.click("Hex").click("Hex/Clear").type_text("#FF8000").key(Key::ENTER);
     assert_eq!(app.program.color.to_hex(), "#FF8000");
 }
 
-// A number box takes what's typed with Enter only. However focus leaves it
-// first - a press on a button, or on a view - what's typed goes, and the
-// next edit starts from the value, not from what was left.
 #[test]
 fn a_number_box_takes_what_was_typed_with_enter_only() {
     let mut app = Headless::new(Test::default());
@@ -1090,7 +979,6 @@ fn a_number_box_takes_what_was_typed_with_enter_only() {
     app.click("Number").key(Key::BACKSPACE).type_text("7");
     app.press("Button").release();
     assert_eq!(app.program.number, 0, "leaving it dropped the 7");
-    // The caret goes after the value's 0, and the 7 doesn't come back.
     app.click("Number").type_text("5");
     app.press("Area").release();
     assert_eq!(app.program.number, 0);
@@ -1098,7 +986,6 @@ fn a_number_box_takes_what_was_typed_with_enter_only() {
     assert_eq!(app.program.number, 5, "05 is 5, without the 7 that was left");
 }
 
-// The keys that each step gave a program, as pressed and as let go of.
 #[derive(Default)]
 struct Recorder {
     pressed: Vec<Key>,
@@ -1126,9 +1013,6 @@ impl Program for Recorder {
     }
 }
 
-// There's no vertical sync to switch: F10, however it's pressed, even with
-// Ctrl, Shift and Alt held, is a key like any other, which reaches the
-// program, and the state says nothing of vertical sync.
 #[test]
 fn f10_is_only_a_key() {
     let mut app = Headless::new(Recorder::default());
@@ -1145,20 +1029,16 @@ fn f10_is_only_a_key() {
 #[test]
 fn f9_switches_the_theme_even_while_a_text_field_has_focus() {
     let mut app = Headless::new(Test::default());
-    // It starts light, as Headless::new starts a program.
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
     app.key(Key::F9);
     assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
     assert_eq!(app.ui.state().get("Theme"), Some(&Value::from("Dark")));
-    // A text field takes what's typed, but not the function keys.
     app.click("Field").key(Key::F9);
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
     assert_eq!(app.ui.state().get("Theme"), Some(&Value::from("Light")));
     assert!(app.program.text.is_empty());
 }
 
-// Notes the theme that each frame's view is in, and switches it with
-// toggle_theme when asked, as a menu item does.
 #[derive(Default)]
 struct Themes {
     frames: std::cell::RefCell<Vec<ThemeKind>>,
@@ -1184,16 +1064,12 @@ impl Program for Themes {
 #[test]
 fn a_frame_is_drawn_whole_in_the_theme_its_messages_leave() {
     let mut app = Headless::new(Themes::default());
-    // F9 switches the theme from the frame that it's pressed in.
     app.send(&[Event::KeyPressed(Key::F9)]);
     let frames = app.program.frames.borrow().clone();
     assert_eq!(frames[frames.len() - 2..], [ThemeKind::Light, ThemeKind::Dark]);
     app.send(&[Event::KeyReleased(Key::F9)]);
-    // A message's toggle_theme switches it for the frame that applies the
-    // message, which is drawn in the new theme throughout.
     app.send_message(());
     assert_eq!(app.program.frames.borrow().last(), Some(&ThemeKind::Light));
-    // Two toggles in one frame leave the theme as it was.
     app.queue_message(()).queue_message(()).frame();
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
 }
@@ -1208,9 +1084,8 @@ fn a_slider_s_steps_land_on_their_decimals() {
     assert_eq!(app.program.fine, 0.107);
 }
 
-// A slider whose minimum is more than its maximum, at its rail's left, and no
-// steps, moves a hundredth of its rail a notch, toward the end the wheel
-// turns to: up, to the maximum, at the right.
+// Without steps, a notch is a hundredth of the rail, and up goes to its right
+// end.
 #[test]
 fn the_wheel_moves_a_slider_whose_rail_runs_from_its_maximum() {
     let mut app = Headless::new(Ported {
@@ -1275,14 +1150,11 @@ fn a_list_whose_items_go_while_it_is_open_closes() {
     app.click("Shrink");
     assert!(app.ui.any_popup());
     app.program.items.clear();
-    // The frame that shows no items closes the list.
     app.frame();
     assert!(!app.ui.any_popup());
     assert_eq!(app.label("Shrink").as_deref(), Some(""));
 }
 
-// A list that's scrolled to its end as some of its items go stays full of
-// the items that are left, on the frame that they go.
 #[test]
 fn a_list_that_loses_items_while_it_is_scrolled_shows_the_ones_left() {
     let mut app = Headless::new(Test {
@@ -1299,7 +1171,6 @@ fn a_list_that_loses_items_while_it_is_scrolled_shows_the_ones_left() {
     assert_eq!(shown, expected);
 }
 
-// A combo box with more items than its list shows, low in the window.
 struct Long {
     chosen: usize,
 }
@@ -1323,9 +1194,6 @@ impl Program for Long {
     }
 }
 
-// The wheel over a combo box's list scrolls its items in it, on the frame
-// of the wheel, and the list stays where it opened, with its chosen item's
-// row over the combo box.
 #[test]
 fn the_wheel_scrolls_a_combo_box_s_items_and_not_its_list() {
     let mut app = Headless::new(Long { chosen: 20 });
@@ -1344,11 +1212,9 @@ fn the_wheel_scrolls_a_combo_box_s_items_and_not_its_list() {
 fn a_caret_in_text_the_program_replaced_lands_on_a_character() {
     let mut app = Headless::new(Test::default());
     app.click("Field").type_text("abc");
-    // The caret goes after the a.
     let field = app.target("Field");
     let a = app.ui.fonts().measure("a", gui_1::tokens::BODY).width;
     app.click_point(Point::new(field.x + gui_1::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y));
-    // The caret was inside the two-byte character's bytes.
     app.program.replace = true;
     app.frame().type_text("x");
     assert_eq!(app.program.text, "x\u{e9}");
@@ -1380,7 +1246,6 @@ fn a_number_box_takes_the_wheel_only_with_focus_and_the_pointer_on_it() {
     assert_eq!(app.program.number, 1);
 }
 
-// A number box in a scroll area, whose content a test can make short.
 #[derive(Default)]
 struct Scrolling {
     number: f64,
@@ -1410,9 +1275,6 @@ impl Program for Scrolling {
     }
 }
 
-// The wheel over a focused number box's spin buttons and clear button steps
-// it, as over the rest of it, and doesn't scroll what it's in too; without
-// focus, it scrolls what it's in.
 #[test]
 fn the_wheel_over_a_focused_number_box_s_buttons_steps_only_it() {
     let mut app = Headless::new(Scrolling::default());
@@ -1426,9 +1288,6 @@ fn the_wheel_over_a_focused_number_box_s_buttons_steps_only_it() {
     assert_eq!((app.program.number, app.target("Inner").y), (-3.0, inner.y - WHEEL_SCROLL));
 }
 
-// Content that gets too short to scroll scrolls its area to its top, on the
-// frame that it does, and the area stays there as the content gets tall
-// again.
 #[test]
 fn a_scroll_area_whose_content_gets_short_stays_at_its_top() {
     let mut app = Headless::new(Scrolling::default());
@@ -1445,11 +1304,7 @@ fn a_scroll_area_whose_content_gets_short_stays_at_its_top() {
 
 #[test]
 fn a_message_s_effects_all_show_on_its_frame() {
-    // Every widget shows what the input did, whatever order the tree lists
-    // them in: the field's text, which the view builds from the model, is
-    // the typed text on the very frame that types it. Each character is a
-    // step of its own, with its own message, which the next one's field
-    // was built from.
+    // Each character is a step, its field built from the message before.
     let mut app = Headless::new(Test::default());
     app.click("Field").type_text("abc");
     assert_eq!(app.label("Field").as_deref(), Some("abc"));
@@ -1464,8 +1319,6 @@ fn a_view_that_sends_nothing_applies_no_messages() {
     let _ = Sense::NONE;
 }
 
-// A list of the names that a program has, which may get fewer while one of
-// the later ones is still what the program has selected.
 struct Names {
     names: Vec<String>,
     selected: Option<usize>,
@@ -1496,8 +1349,7 @@ impl Program for Names {
         let mut tree = Tree::new();
         let rect = Rect::new(10.0, ui.content_top() + 10.0, 200.0, 100.0);
         let names = self.names.clone();
-        // Indexing, as a program's labels do: a row past the names stops
-        // the program.
+        // Panics on a row past the names, as a program's labels do.
         let list = ListView::new(self.names.len(), 20.0)
             .selection(self.selected)
             .on_select(NamesMsg::Select)
@@ -1513,9 +1365,6 @@ impl Program for Names {
     }
 }
 
-// A program's selection may be past its list's rows, when the list got
-// shorter and the selection wasn't moved. The list takes it as no selection,
-// and asks for no label of it.
 #[test]
 fn a_list_takes_a_selection_past_its_rows_as_none() {
     let names = |count: usize| (0..count).map(|index| format!("Name {index}")).collect::<Vec<_>>();
@@ -1523,11 +1372,9 @@ fn a_list_takes_a_selection_past_its_rows_as_none() {
     app.click("Names/2");
     assert_eq!(app.program.selected, Some(2));
     app.program.names = names(1);
-    // The frame asks the list for its label, which is its selected row's.
     app.frame();
     assert_eq!(app.program.selected, Some(2), "the program's selection is the program's to move");
     assert_eq!(app.label("Names"), None);
-    // A double-click activates the row it's on.
     app.double_click("Names/0");
     assert_eq!(app.program.activated, [0]);
 }

@@ -1,6 +1,3 @@
-// Tests scripts: what they parse to, the input their steps make, and how
-// expectations match the state.
-
 use gui_2::input::events::moved_pointer;
 use gui_2::json;
 use gui_2::testing::script::compare;
@@ -30,7 +27,6 @@ fn scripts_say_what_is_wrong_with_them() {
     assert!(Script::parse(r#"{ "Steps": [ { "Move": [1, 2] } ] }"#).unwrap_err().contains("Frame"));
     assert!(Script::parse(r#"{ "Steps": [ { "Frame": 1, "Fly": true } ] }"#).unwrap_err().contains("Fly"));
     assert!(Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": [1, 2], "Press": [1, 2] } ] }"#).is_err());
-    // A step that's wrong fails as the script is read, before the run.
     let error = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Key": "F3" }, { "Frame": 9, "Scroll": { "Notches": 1 } } ] }"#).unwrap_err();
     assert!(error.contains("frame 9") && error.contains("Scroll") && error.contains("At"), "{error}");
     let script = Script::parse(r#"{ "FrameTime": 0.01, "Steps": [ { "Frame": 7, "Key": "F3" }, { "Frame": 3, "Key": "F2" } ] }"#).unwrap();
@@ -56,7 +52,7 @@ fn steps_make_input_on_their_frames() {
     .unwrap();
     let mut runner = ScriptRunner::new(script);
     let mut frame = |number| runner.frame(number, &app.ui).unwrap().events;
-    // Frame 0 has nothing but the gamepad, which reads every frame.
+    // The gamepad reads every frame.
     assert!(matches!(frame(0)[..], [Event::Gamepad(_)]));
     let first = frame(1);
     assert_eq!(lands(&app, &first[0]), app.area("Save").center());
@@ -74,8 +70,7 @@ fn steps_make_input_on_their_frames() {
     assert_eq!((lands(&app, &ninth[0]), &ninth[1]), (Point::new(10.0, 0.0), &Event::Wheel(Point::new(0.0, -2.0))));
 }
 
-// Where the mice's motion moves the pointer from where the app has it, as a
-// step that points at a place makes the motion that takes it there.
+// Where the motion takes the pointer.
 fn lands(app: &Headless<Page>, event: &Event) -> Point {
     let Event::MouseMoved { x, y } = event else {
         panic!("{event:?} isn't the mice's motion");
@@ -106,8 +101,6 @@ fn expectations_match_what_they_name() {
     assert_eq!(check(r#"{ "List": [1] }"#).len(), 1);
 }
 
-// Moves that a script makes frame by frame each take the pointer from where
-// the frame before left it, as the motion that takes it there.
 #[test]
 fn each_frame_s_move_lands_on_its_point() {
     let mut app = Headless::new(Page);
@@ -122,9 +115,6 @@ fn each_frame_s_move_lands_on_its_point() {
     assert_eq!(pointers[1..], [Point::new(100.0, 300.0), Point::new(200.0, 400.0), Point::new(300.5, 500.25)]);
 }
 
-// A run goes on until the last frame that its steps' input reaches, as the
-// main loop ends it, so a key that's the last step lets go, and stays held no
-// longer than it says.
 #[test]
 fn a_run_ends_once_its_last_gesture_lets_go() {
     let app = Headless::new(Page);
@@ -147,9 +137,6 @@ fn a_run_ends_once_its_last_gesture_lets_go() {
     assert_eq!(run(r#"{ "Frame": 3, "Press": "Save" }"#), (3, vec![]));
 }
 
-// A script's keys are what a keyboard's readings give the interface, which
-// doesn't tell the left Shift, Ctrl and Alt from the right ones: a held
-// LeftCtrl makes S Ctrl+S, on the frame of the S, as a real one does.
 #[test]
 fn a_script_s_left_and_right_modifiers_are_the_modifiers() {
     let mut app = Headless::new(Page);
@@ -178,7 +165,6 @@ fn a_script_s_left_and_right_modifiers_are_the_modifiers() {
     assert_eq!(app.ui.modifiers(), Modifiers::new(false, true, true));
 }
 
-// A program that saves with S, and closes itself with Q.
 #[derive(Default)]
 struct Quitting {
     saved: u32,
@@ -224,8 +210,7 @@ impl Program for Quitting {
     }
 }
 
-// Runs the script's frames as the main loop does, until the run is done:
-// the frame number it ended at, and what failed.
+// The frame that the run ended at, and what failed.
 fn run_until_done(app: &mut Headless<Quitting>, script: &str) -> (u64, Vec<String>) {
     let mut runner = ScriptRunner::new(Script::parse(script).unwrap());
     for number in 0..100 {
@@ -238,9 +223,6 @@ fn run_until_done(app: &mut Headless<Quitting>, script: &str) -> (u64, Vec<Strin
     panic!("the run never ended");
 }
 
-// A program that closes itself in a scripted run ends it after the frame
-// that closes it, whose expectations are still checked, and the steps after
-// it never run, which fails the run.
 #[test]
 fn a_program_that_closes_itself_ends_the_run_once_its_frame_is_checked() {
     let mut app = Headless::new(Quitting::default());
@@ -259,8 +241,7 @@ fn a_program_that_closes_itself_ends_the_run_once_its_frame_is_checked() {
         "Frame 1: the program closed before 2 of the script's steps ran, from the Key step at frame 30",
     ]);
 
-    // A script that ends with the frame that closes passes, without the
-    // release of its key, which comes after the program closed.
+    // The key's release comes after the program closed.
     let mut app = Headless::new(Quitting::default());
     let (ended, failures) = run_until_done(&mut app, r#"{ "Steps": [ { "Frame": 1, "Key": "Q" }, { "Frame": 1, "Expect": { "Saved": 0 } } ] }"#);
     assert_eq!((ended, failures), (1, Vec::<String>::new()));

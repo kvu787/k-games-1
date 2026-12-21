@@ -1,13 +1,7 @@
-// Tests the mouse's sensitivity (input/events.rs): Ctrl+Shift+Alt with a notch
-// of the wheel doubles or halves it, and with the middle button sets it back,
-// on that frame, from its point in the frame's input, without adding up
-// rounding errors, and without the program seeing the turn or the button.
-
 use gui_2::input::events::{MOST_SENSITIVITY_DOUBLINGS, MOUSE_SENSITIVITY};
 use gui_2::json;
 use gui_2::{Context, Event, Headless, Key, MouseButton, Point, Program, Script, ScriptRunner, Tree, Ui};
 
-// What a step sees of the wheel and the middle button.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Seen {
     wheel: Point,
@@ -16,7 +10,6 @@ struct Seen {
     released: bool,
 }
 
-// A program that records each step in which it sees any of them.
 #[derive(Default)]
 struct Watching {
     seen: Vec<Seen>,
@@ -54,7 +47,7 @@ const LET_GO: [Event; 3] = [Event::KeyReleased(Key::ALT), Event::KeyReleased(Key
 const PRESS: Event = Event::ButtonPressed(MouseButton::Middle);
 const RELEASE: Event = Event::ButtonReleased(MouseButton::Middle);
 
-// A turn of the wheel, away from the user for more than 0.
+// Away from the user for more than 0.
 fn wheel(notches: f32) -> Event {
     Event::Wheel(Point::new(0.0, notches))
 }
@@ -63,7 +56,6 @@ fn moved(x: f64) -> Event {
     Event::MouseMoved { x, y: 0.0 }
 }
 
-// The program, with Ctrl, Shift and Alt held.
 fn holding() -> Headless<Watching> {
     let mut app = Headless::new(Watching::default());
     app.send(&HOLD);
@@ -74,9 +66,6 @@ fn sensitivity(app: &Headless<Watching>) -> f64 {
     app.ui.input().mouse_sensitivity()
 }
 
-// A notch away from the user doubles the sensitivity, and one toward them
-// halves it, on the frame of the turn, which the state says, and the program
-// sees no turn of the wheel.
 #[test]
 fn a_notch_of_the_wheel_doubles_or_halves_the_sensitivity() {
     let mut app = Headless::new(Watching::default());
@@ -92,17 +81,11 @@ fn a_notch_of_the_wheel_doubles_or_halves_the_sensitivity() {
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
     app.send(&[wheel(-1.0)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY / 2.0);
-    // A turn of several notches is as many doublings, and every turn in a
-    // frame counts.
     app.send(&[wheel(3.0), wheel(1.0)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 8.0);
     assert_eq!(app.program.seen, []);
 }
 
-// The sensitivity changes at the turn's or the press's point in the frame's
-// input, even with the modifiers pressed earlier in that frame: motion before
-// it moves the pointer as far as it did, and motion after it as far as it then
-// does, all on that frame.
 #[test]
 fn motion_moves_the_pointer_by_the_sensitivity_at_its_point_in_the_frame() {
     let mut app = Headless::new(Watching::default());
@@ -115,9 +98,6 @@ fn motion_moves_the_pointer_by_the_sensitivity_at_its_point_in_the_frame() {
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
 }
 
-// The middle button sets the sensitivity back, from above it and from below,
-// and the program never sees the button go down or come up, even if it's let
-// go of after the modifiers are.
 #[test]
 fn the_middle_button_sets_the_sensitivity_back() {
     for notches in [3.0, -3.0] {
@@ -134,8 +114,6 @@ fn the_middle_button_sets_the_sensitivity_back() {
     }
 }
 
-// Without all three of Ctrl, Shift and Alt, the wheel and the middle button
-// are the program's, and the sensitivity stays as it was.
 #[test]
 fn without_all_three_modifiers_the_wheel_and_the_button_are_the_program_s() {
     let held: [&[Key]; 4] = [&[], &[Key::CONTROL, Key::SHIFT], &[Key::CONTROL, Key::ALT], &[Key::SHIFT, Key::ALT]];
@@ -159,8 +137,6 @@ fn without_all_three_modifiers_the_wheel_and_the_button_are_the_program_s() {
     }
 }
 
-// Only the wheel's turn up or down changes the sensitivity: a turn to the
-// side is still the program's.
 #[test]
 fn the_wheel_s_turn_to_the_side_is_the_program_s() {
     let mut app = holding();
@@ -169,9 +145,6 @@ fn the_wheel_s_turn_to_the_side_is_the_program_s() {
     assert_eq!(app.program.seen, [Seen { wheel: Point::new(1.0, 0.0), ..Seen::default() }]);
 }
 
-// However often it's doubled and halved, the sensitivity is exactly
-// MOUSE_SENSITIVITY times a power of two, which stops at a 256th of it and at
-// 256 times it, where turning back takes one notch.
 #[test]
 fn doubling_and_halving_never_add_up_rounding_errors() {
     assert_eq!(MOST_SENSITIVITY_DOUBLINGS, 8);
@@ -188,16 +161,13 @@ fn doubling_and_halving_never_add_up_rounding_errors() {
         app.send(&[wheel(-doublings.signum() as f32)]);
     }
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
-    // A turn of any size goes no further than the ends.
     app.send(&[wheel(1000.0)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 256.0);
     app.send(&[wheel(-1000.0)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY / 256.0);
 }
 
-// A wheel that turns by parts of a notch, like by GameInput's 120ths of one,
-// doubles once they add up to a whole notch, while Ctrl, Shift and Alt stay
-// held.
+// GameInput gives the wheel in 120ths of a notch.
 #[test]
 fn parts_of_a_notch_add_up_while_the_modifiers_stay_held() {
     let mut app = holding();
@@ -208,22 +178,17 @@ fn parts_of_a_notch_add_up_while_the_modifiers_stay_held() {
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
     app.send(&[wheel(part)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 2.0);
-    // Turning back takes back what was turned.
     app.send(&[wheel(0.5), wheel(-0.5), wheel(0.5)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 2.0);
-    // Letting go of one of them forgets the part.
     app.release_key(Key::ALT).hold(Key::ALT);
     app.send(&[wheel(0.5)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 2.0);
     app.send(&[wheel(0.5)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY * 4.0);
-    // So does the middle button.
     app.send(&[wheel(0.5), PRESS, wheel(0.5)]);
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
 }
 
-// Tests' and scripts' moves still land the pointer exactly where they point,
-// even with the sensitivity changed earlier in the same frame.
 #[test]
 fn made_up_moves_land_exactly_whatever_the_sensitivity() {
     let there = Point::new(123.25, 456.75);
