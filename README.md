@@ -1,3 +1,8 @@
+# What is this branch?
+
+- This branch is a convenience archive that has the repo state right before I completely remove gui-1.
+- I'm moving to using gui-2 only, but I want an archive of gui-1 stuff that is easy to reference in the future.
+
 # Description
 
 This repo will contain some of the games I make.
