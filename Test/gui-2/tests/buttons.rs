@@ -153,21 +153,42 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
     assert_eq!(button_sprite(&Canvas::new(17, 17), &fonts).unwrap_err(), "Every pixel is transparent.");
 }
 
-// Programs have no vertical sync of their own, so there's nothing to switch:
-// F10 is a key like any other, with Ctrl, Shift and Alt held too, and the
-// program gets its press and its release. The interface has no vertical sync
-// to say.
+// Ctrl+Shift+Alt+F10 switches Reflex's boost, on the frame of its press, as
+// the PerfBar and the interface's state say, and the main loop has Reflex
+// take it on for the next frame. The program gets the modifiers, but neither
+// F10's press nor its release. Programs have no vertical sync of their own,
+// so the interface has none to say.
 #[test]
-fn f10_is_only_a_key() {
+fn ctrl_shift_alt_f10_switches_reflex_s_boost_and_never_reaches_the_program() {
     let mut app = new_app();
-    app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    assert!(app.ui.reflex_boost());
+    assert!(drawn_bar_text(&app).contains("Boost =  on"), "{}", drawn_bar_text(&app));
+    assert_eq!(interface_state(&app, "ReflexBoost"), Value::Bool(true));
     app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
-    assert!(app.ui.input().key_down(Key::F10));
+    assert!(!app.ui.reflex_boost());
+    assert!(drawn_bar_text(&app).contains("Boost = off"), "{}", drawn_bar_text(&app));
+    assert_eq!(interface_state(&app, "ReflexBoost"), Value::Bool(false));
+    assert!(!app.ui.input().key_down(Key::F10));
     app.send(&[Event::KeyReleased(Key::F10)]);
-    assert_eq!(app.ui.input().keys_released(), [Key::F10]);
-    assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::SHIFT, Key::ALT, Key::F10]);
+    assert!(app.ui.input().keys_released().is_empty());
+    assert!(!app.ui.reflex_boost());
+    app.send(&[Event::KeyPressed(Key::F10)]);
+    assert!(app.ui.reflex_boost());
+    assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
     assert!(!drawn_bar_text(&app).contains("VSync"), "{}", drawn_bar_text(&app));
     assert!(app.state().get("Interface").unwrap().get("VerticalSync").is_none());
+}
+
+// F10 alone, with fewer of the modifiers, or pressed before them, is a key
+// like any other, which switches nothing.
+#[test]
+fn f10_otherwise_is_only_a_key() {
+    let mut app = new_app();
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
+    assert!(app.ui.reflex_boost());
+    assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
 }
 
 // Ctrl+Shift+Alt+F11 does what the cursor button does, on the frame of its

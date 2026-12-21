@@ -66,10 +66,17 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).unwrap();
     // Reflex's low latency mode is on from the start, at the cap, and stays
     // at a cap: another, then this one again.
-    let mut reflex = ReflexPacer::new(gpu.reflex().unwrap(), capped_rate(240.0)).unwrap();
+    let mut reflex = ReflexPacer::new(gpu.reflex().unwrap(), capped_rate(240.0), true).unwrap();
     assert_eq!(reflex.rate(), 224.0);
     reflex.set_rate(CAP);
     assert_eq!(reflex.rate(), CAP);
+    // Boost goes off and on again, at the cap that it was set to.
+    assert!(reflex.boost());
+    reflex.set_boost(false);
+    assert!(!reflex.boost());
+    reflex.set_boost(true);
+    assert!(reflex.boost() && reflex.rate() == CAP);
+    reflex.check().unwrap();
     assert_eq!(reflex.check(), Ok(()));
     assert_ne!(reflex.ping_message(), 0);
     window.set_ping_message(reflex.ping_message());

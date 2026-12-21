@@ -12,6 +12,11 @@
 // input and what it does, its Direct3D calls, and its Present. Every frame
 // sleeps and marks, as NVIDIA asks.
 //
+// Reflex's boost keeps the GPU's clocks up while the low latency mode holds
+// frames back, at the cost of power, or doesn't. The ReflexBoost setting and
+// --reflex-boost say which a run starts with, and Ctrl+Shift+Alt+F10
+// switches it, for the next frame on (see core/interface.rs).
+//
 // Streamline's functions fail only without NVIDIA's driver or GPU, and a run
 // doesn't go on without Reflex, so `check` gives the first failure, which
 // ends the run.
@@ -32,10 +37,16 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
     (refresh_rate - refresh_rate * refresh_rate / 3600.0).floor()
 }
 
+// Whether Reflex's boost keeps the GPU's clocks up by default, as the
+// ReflexBoost setting starts a run.
+pub const REFLEX_BOOST: bool = true;
+
 pub struct ReflexPacer {
     reflex: Reflex,
     // The cap that the driver keeps the frames to, in frames a second.
     rate: f64,
+    // Whether Reflex's boost keeps the GPU's clocks up.
+    boost: bool,
     // The frame that its markers are for: the frames that it paced, counted
     // from 1, as the markers' frame indices must only go up.
     frame: u32,
@@ -49,16 +60,17 @@ pub struct ReflexPacer {
 
 impl ReflexPacer {
     // Reflex's pacer, with Reflex's low latency mode on, at `rate` frames a
-    // second, or why there's none: Streamline has Reflex on every GPU, but
-    // only NVIDIA's have its low latency mode.
-    pub fn new(reflex: &Reflex, rate: f64) -> Result<ReflexPacer, String> {
+    // second, with boost or without it, or why there's none: Streamline has
+    // Reflex on every GPU, but only NVIDIA's have its low latency mode.
+    pub fn new(reflex: &Reflex, rate: f64, boost: bool) -> Result<ReflexPacer, String> {
         if !reflex.state()?.low_latency_available {
             return Err("The GPU has no low latency mode, which only NVIDIA's have.".to_string());
         }
-        reflex.set_options(Options::capped(rate))?;
+        reflex.set_options(Options::capped(rate, boost))?;
         Ok(ReflexPacer {
             reflex: reflex.clone(),
             rate,
+            boost,
             frame: 0,
             current: None,
             ping_message: reflex.ping_message()?,
@@ -70,19 +82,36 @@ impl ReflexPacer {
     // after the display's refresh rate changed: only when it changes, as the
     // options last.
     pub fn set_rate(&mut self, rate: f64) {
-        if rate == self.rate {
-            return;
+        if rate != self.rate {
+            self.set(rate, self.boost);
         }
-        let set = self.reflex.set_options(Options::capped(rate));
-        if set.is_ok() {
-            self.rate = rate;
-        }
-        self.record(set);
     }
 
     // The cap that the driver keeps the frames to, in frames a second.
     pub fn rate(&self) -> f64 {
         self.rate
+    }
+
+    // Has Reflex's boost keep the GPU's clocks up, or not, from the next
+    // frame on: only when it changes, as the options last.
+    pub fn set_boost(&mut self, boost: bool) {
+        if boost != self.boost {
+            self.set(self.rate, boost);
+        }
+    }
+
+    // Whether Reflex's boost keeps the GPU's clocks up.
+    pub fn boost(&self) -> bool {
+        self.boost
+    }
+
+    fn set(&mut self, rate: f64, boost: bool) {
+        let set = self.reflex.set_options(Options::capped(rate, boost));
+        if set.is_ok() {
+            self.rate = rate;
+            self.boost = boost;
+        }
+        self.record(set);
     }
 
     // The window message that PC Latency Stats' ping comes as, while a tool

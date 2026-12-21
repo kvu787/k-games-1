@@ -341,8 +341,15 @@ before, but reports gamepads' whole state, their held buttons too.
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
 - Programs have no vertical sync of their own, and NVIDIA Reflex paces every frame, always (see
-  [Input latency](#input-latency)), so there's nothing to switch: `Ctrl+Shift+Alt+F9` and
-  `Ctrl+Shift+Alt+F10` are keys like any others, which reach the program.
+  [Input latency](#input-latency)), so there's no vertical sync or pacer to switch:
+  `Ctrl+Shift+Alt+F9` is a key like any other, which reaches the program.
+- `Ctrl+Shift+Alt+F10` switches Reflex's boost on or off, from whichever the `ReflexBoost` setting
+  or `--reflex-boost` started the program with, and the PerfBar's `Boost` says which. The frame
+  that it's pressed in has slept already, so Reflex takes it on from the next frame. The shortcut
+  is the interface's, as `Ctrl+Shift+Alt+F11` is: no program gets `F10`'s press or its release,
+  the modifiers' presses before it reach the program, and `F10` alone, with fewer of them, or
+  pressed before them, is a key like any other. Scripts press it like any shortcut, and the
+  interface's state has `ReflexBoost`.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
   [close button](#buttons) quits at once too. The frame's input before it happens, and nothing
@@ -362,8 +369,8 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are the library's in every program, which never
-  gets them.
+- `Ctrl+Shift+Alt+F10`, `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are the library's in every
+  program, which never gets them.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -436,17 +443,19 @@ like one that isn't UTF-8, is never written over: every setting has its default,
 says why. Every program's `Settings.json` lists every one of the settings that every program has,
 which `Test/gui-2` checks.
 
-| Setting   | Value                                                                                                                                                                                                 |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Display` | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
-| `Cursor`  | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
+| Setting       | Value                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Display`     | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
+| `Cursor`      | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
+| `ReflexBoost` | `true`, by default, or `false`: whether NVIDIA Reflex's boost keeps the GPU's clocks up as the program starts (see [Input latency](#input-latency))                                                   |
 
-| Argument          | What it does                                                              |
-| ----------------- | ------------------------------------------------------------------------- |
-| `--display <id>`  | Opens on the display, which must be connected. `Primary` for the primary  |
-| `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
-| `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
-| `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
+| Argument                     | What it does                                                              |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `--display <id>`             | Opens on the display, which must be connected. `Primary` for the primary  |
+| `--no-activate`              | Opens beneath the other windows, without taking focus, in efficiency mode |
+| `--no-input`                 | Doesn't start GameInput, so the program reads no input at all             |
+| `--reflex-boost <on or off>` | Starts with Reflex's boost on or off, instead of as `ReflexBoost` says    |
+| `--script <path>`            | Runs a script instead of the user's input, with `--output <folder>`       |
 
 Of an argument given twice, the last one says. `--vsync` and `--no-vsync` are unknown arguments, as
 programs have no vertical sync of their own, and none runs a program without NVIDIA Reflex, which
@@ -492,13 +501,14 @@ marks it too.
 Without NVIDIA's driver or GPU, Streamline, Reflex's low latency mode, or a known refresh rate for
 the display, a program doesn't start, and says why, and a run ends once Streamline fails a call.
 
-Reflex's boost is on too, which keeps the GPU's clocks up while the low latency mode holds frames
-back, for about 5.5 W more on the RTX 5090 Laptop GPU that KGames is developed on. Without it, a GPU
-with little to draw, like SpinningCarTest2's, drops to a low power state in the waits between
-frames, and every few frames one takes longer than the cap, which Reflex doesn't make up, as a queue
-of frames would. SpinningCarTest2 on 015JSG, at 240 Hz, as PresentMon 2.6.1 timed its frames and its
-PerfBar its input latency, with the mouse moving, but for Reflex without boost, whose frames were
-timed with the mouse still:
+Reflex's boost keeps the GPU's clocks up while the low latency mode holds frames back, at the cost
+of power: about 5.5 W more on the RTX 5090 Laptop GPU that KGames is developed on. It's on by
+default, and the `ReflexBoost` setting, `--reflex-boost` and `Ctrl+Shift+Alt+F10` switch it. Without
+it, a GPU with little to draw, like SpinningCarTest2's, drops to a low power state in the waits
+between frames, and every few frames one takes longer than the cap, which Reflex doesn't make up, as
+a queue of frames would. SpinningCarTest2 on 015JSG, at 240 Hz, as PresentMon 2.6.1 timed its frames
+and its PerfBar its input latency, with the mouse moving, but for Reflex without boost, whose frames
+were timed with the mouse still:
 
 | Pacing                                     | Frames a second | Frame times, 1st to 99th percentile | Input latency  |
 | ------------------------------------------ | --------------- | ----------------------------------- | -------------- |
@@ -534,19 +544,20 @@ Each `|` between sections is a divider, which the bar draws as a black line 2 pi
 of the glyph: from the window's top edge down to the line under the bar, in the middle of the `|`'s
 column. A `|` in what a section says, like why there's no input latency, is a glyph like any other.
 
-| Stat            | Its widest value      | What it is                                                                                    |
-| --------------- | --------------------- | --------------------------------------------------------------------------------------------- |
-| `FPS`           | `9999.99`             | Frames a second that the main loop draws                                                      |
-| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                                                     |
-| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                                                       |
-| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present modes                             |
-| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh |
+| Stat            | Its widest value      | What it is                                                                                             |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `FPS`           | `9999.99`             | Frames a second that the main loop draws                                                               |
+| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                                                              |
+| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                                                                |
+| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present modes                                      |
+| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh          |
+| `Boost`         | `off`                 | `on` if NVIDIA Reflex's boost keeps the GPU's clocks up, which `Ctrl+Shift+Alt+F10` switches, or `off` |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
-end, after `Flip`, as in `| Input latency = none without input`, so that the stats before it stay
-in place when it comes and goes. It changes what it says every frame.
+end, after `Boost`, as in `| Input latency = none without input`, so that the sections before it
+stay in place when it comes and goes. It changes what it says every frame.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
 the last whole character that fits, 360 of them with 6-pixel glyphs, the leading space among them:

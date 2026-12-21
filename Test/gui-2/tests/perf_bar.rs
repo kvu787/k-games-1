@@ -42,13 +42,13 @@ fn without_latency(reason: &str) -> Summary {
 
 #[test]
 fn it_says_each_stat_as_a_label_and_its_padded_value() {
-    let text = perf_bar_text(&measuring(144.0, 12.3456, PresentMode::IndependentFlip, true));
+    let text = perf_bar_text(&measuring(144.0, 12.3456, PresentMode::IndependentFlip, true), true);
     assert_eq!(
         text,
         format!(
             " FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$}",
             "Independent flip", "immediate"
-        )
+        ) + " | Boost =  on"
     );
 }
 
@@ -57,30 +57,41 @@ fn it_says_each_stat_as_a_label_and_its_padded_value() {
 #[test]
 fn the_fields_are_as_wide_as_gui_aseprite_draws_them() {
     let summary = measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false);
-    let text = perf_bar_text(&summary);
+    let text = perf_bar_text(&summary, true);
     assert!(text.starts_with(" FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
-    assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh"), "{text}");
+    assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | Boost =  on"), "{text}");
 }
 
 #[test]
 fn numbers_that_aren_t_known_are_dashes_and_why_comes_last() {
-    let text = perf_bar_text(&starting());
+    let text = perf_bar_text(&starting(), true);
     assert_eq!(
         text,
         format!(
-            " FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | Input latency = starting",
+            " FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | Boost =  on | Input latency = starting",
             "-", "-"
         )
     );
-    let text = perf_bar_text(&without_latency("none without input"));
+    let text = perf_bar_text(&without_latency("none without input"), true);
     assert!(text.starts_with(" FPS =   60.00 | Input latency =        - ms"), "{text}");
-    assert!(text.ends_with(&format!("| Flip = {:>FLIP_WIDTH$} | Input latency = none without input", "-")), "{text}");
+    assert!(text.ends_with(&format!("| Flip = {:>FLIP_WIDTH$} | Boost =  on | Input latency = none without input", "-")), "{text}");
+}
+
+// The last of the stats' sections says whether Reflex's boost keeps the GPU's
+// clocks up, which Ctrl+Shift+Alt+F10 switches, in the same columns either
+// way.
+#[test]
+fn it_says_whether_reflex_s_boost_is_on() {
+    let summary = measuring(224.0, 3.0, PresentMode::OverlayPlane, true);
+    assert!(perf_bar_text(&summary, true).ends_with("| Flip =  immediate | Boost =  on"), "{}", perf_bar_text(&summary, true));
+    assert!(perf_bar_text(&summary, false).ends_with("| Flip =  immediate | Boost = off"), "{}", perf_bar_text(&summary, false));
+    assert_eq!(columns_of(&perf_bar_text(&summary, true)), columns_of(&perf_bar_text(&summary, false)));
 }
 
 #[test]
 fn a_number_too_wide_for_its_field_fills_it_with_hashes() {
     let summary = measuring(123456.0, 12345.0, PresentMode::OverlayPlane, false);
-    let text = perf_bar_text(&summary);
+    let text = perf_bar_text(&summary, true);
     assert!(text.starts_with(" FPS = ####### | Input latency = ######## ms | "), "{text}");
 }
 
@@ -91,18 +102,20 @@ fn columns_of(text: &str) -> Vec<usize> {
 
 #[test]
 fn every_label_and_value_stays_in_the_same_columns() {
-    let reference = perf_bar_text(&starting());
+    let reference = perf_bar_text(&starting(), true);
     // The note that comes and goes at the end doesn't move what's before it.
     let stats = &reference[..reference.rfind(SEPARATOR).unwrap()];
     let mut cases = vec![
-        perf_bar_text(&starting()),
-        perf_bar_text(&without_latency("needs the Performance Log Users group")),
-        perf_bar_text(&measuring(0.5, 0.001, PresentMode::Unknown, false)),
-        perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::LegacyCopy, true)),
+        perf_bar_text(&starting(), true),
+        perf_bar_text(&without_latency("needs the Performance Log Users group"), true),
+        perf_bar_text(&measuring(0.5, 0.001, PresentMode::Unknown, false), true),
+        perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::LegacyCopy, true), true),
+        perf_bar_text(&starting(), false),
+        perf_bar_text(&measuring(224.0, 3.0, PresentMode::OverlayPlane, true), false),
     ];
     for mode in PresentMode::ALL {
         for immediate in [false, true] {
-            cases.push(perf_bar_text(&measuring(60.0, 5.0, mode, immediate)));
+            cases.push(perf_bar_text(&measuring(60.0, 5.0, mode, immediate), true));
         }
     }
     for text in cases {
@@ -235,9 +248,9 @@ fn only_the_bars_between_sections_are_dividers() {
 #[test]
 fn the_dividers_are_the_separators_bars() {
     let summary = measuring(144.0, 12.3456, PresentMode::IndependentFlip, true);
-    let sections = perf_bar_sections(&summary);
-    assert_eq!(format!("{LEAD}{}", sections.join(SEPARATOR)), perf_bar_text(&summary));
-    assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary)));
+    let sections = perf_bar_sections(&summary, true);
+    assert_eq!(format!("{LEAD}{}", sections.join(SEPARATOR)), perf_bar_text(&summary, true));
+    assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary, true)));
 }
 
 // The window's buttons go at the bar's right end: two squares as tall as the

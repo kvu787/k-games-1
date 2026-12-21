@@ -226,6 +226,11 @@ impl Shortcut {
     // F11's press while Ctrl, Shift and Alt are held. No program gets it.
     pub const TOGGLE_CURSOR: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
 
+    // The interface's, which switches Reflex's boost on or off (see
+    // application/reflex.rs): F10's press while Ctrl, Shift and Alt are held.
+    // No program gets it.
+    pub const TOGGLE_REFLEX_BOOST: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
+
     // The platform's shortcuts, with what each does, which never reach the
     // interface.
     pub const PLATFORM: [(Shortcut, &'static str); 1] = [(Shortcut::QUIT, "quits")];

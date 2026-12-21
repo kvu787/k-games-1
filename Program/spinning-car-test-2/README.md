@@ -37,7 +37,9 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
 cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle click changes the
-[mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity).
+[mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity), and `Ctrl+Shift+Alt+F10`
+switches NVIDIA Reflex's [boost](../../Library/gui-2/README.md#input-latency) on or off, which the
+PerfBar's `Boost` says.
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene
@@ -58,8 +60,8 @@ S = Stationary car
 cargo run --release
 ```
 
-Or run `HumanRun.cmd`, which opens the test on the primary display. `--display` and
-`--no-activate` work as in every program.
+Or run `HumanRun.cmd`, which opens the test on the primary display. `--display`,
+`--no-activate` and `--reflex-boost` work as in every program.
 
 It needs an NVIDIA GPU, for NVIDIA Reflex, which paces every frame, and without which it doesn't
 start, and G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says,

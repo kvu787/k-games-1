@@ -43,6 +43,11 @@
 //
 // The PerfBar's buttons do the same two things: they switch the cursor's
 // mode, and quit (see core/interface.rs).
+//
+// Ctrl+Shift+Alt+F10 switches Reflex's boost on or off, which the ReflexBoost
+// setting and --reflex-boost start a run with, from the frame after the one
+// that it's pressed in, and the PerfBar says which (see
+// application/reflex.rs).
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -162,9 +167,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let refresh_rate = display
         .refresh_rate
         .ok_or_else(|| format!("Couldn't start NVIDIA Reflex: the refresh rate of the display {}, which its cap comes from, isn't known.", display.identifier))?;
+    let boost = arguments.reflex_boost.unwrap_or(common.reflex_boost);
     let mut reflex = gpu
         .reflex()
-        .and_then(|reflex| ReflexPacer::new(reflex, capped_rate(refresh_rate)))
+        .and_then(|reflex| ReflexPacer::new(reflex, capped_rate(refresh_rate), boost))
         .map_err(|error| format!("Couldn't start NVIDIA Reflex: {error}"))?;
     window.set_ping_message(reflex.ping_message());
     ui.environment = Environment {
@@ -172,6 +178,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         display: display.identifier.clone(),
         display_name: display.name.clone(),
         cursor_mode: common.cursor,
+        reflex_boost: boost,
         scripted,
     };
     let mut title = program.title();
@@ -259,6 +266,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             window.set_pointer(at);
         }
         window.set_cursor_mode(ui.cursor_mode());
+        // The frame's Ctrl+Shift+Alt+F10 switches Reflex's boost for the
+        // frames after it: this one has slept already.
+        reflex.set_boost(ui.reflex_boost());
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {

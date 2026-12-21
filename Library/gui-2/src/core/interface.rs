@@ -28,7 +28,7 @@ use crate::widgets::buttons::{BarButton, ButtonSprites};
 use crate::widgets::pointer::{PointerSprite, cursor_path};
 
 // What the program runs on, for its bars and its title.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Environment {
     // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub gpu: String,
@@ -38,8 +38,26 @@ pub struct Environment {
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
     pub cursor_mode: CursorMode,
+    // Whether Reflex's boost keeps the GPU's clocks up, which
+    // Ctrl+Shift+Alt+F10 switches, for the frames after the one it's pressed
+    // in (see application/reflex.rs).
+    pub reflex_boost: bool,
     // Whether input comes from a script instead of the user.
     pub scripted: bool,
+}
+
+// As a run starts with the settings' defaults, as a test's interface does.
+impl Default for Environment {
+    fn default() -> Self {
+        Environment {
+            gpu: String::new(),
+            display: String::new(),
+            display_name: String::new(),
+            cursor_mode: CursorMode::default(),
+            reflex_boost: crate::application::reflex::REFLEX_BOOST,
+            scripted: false,
+        }
+    }
 }
 
 // What a program asks of its window.
@@ -143,8 +161,8 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own shortcut,
-    // Ctrl+Shift+Alt+F11, and buttons, and then what
+    // steps: each step's input, the interface's own shortcuts,
+    // Ctrl+Shift+Alt+F11 and Ctrl+Shift+Alt+F10, and buttons, and then what
     // `step` does. Once a step closes the window, with the PerfBar's button
     // or Context::close, the frame's later steps don't happen: their input
     // came after the program closed, and mustn't change what it closed with.
@@ -170,6 +188,9 @@ impl Interface {
             self.input.delta = if self.last_step { delta } else { 0.0 };
             if self.input.cursor_shortcut() {
                 self.toggle_cursor_mode();
+            }
+            if self.input.boost_shortcut() {
+                self.environment.reflex_boost = !self.environment.reflex_boost;
             }
             self.press_bar_button();
             step(self);
@@ -306,6 +327,12 @@ impl Interface {
         self.environment.cursor_mode
     }
 
+    // Whether Reflex's boost keeps the GPU's clocks up, as the frame leaves
+    // it, which the main loop has Reflex take on for the next frame.
+    pub fn reflex_boost(&self) -> bool {
+        self.environment.reflex_boost
+    }
+
     // Seconds since the program started: the frames' deltas added up, which
     // come at a fixed rate for scripts and tests.
     pub fn time(&self) -> f64 {
@@ -409,6 +436,7 @@ impl Interface {
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
+            ("ReflexBoost".to_string(), Value::Bool(self.environment.reflex_boost)),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),
             ("Widgets".to_string(), Value::Object(widgets)),

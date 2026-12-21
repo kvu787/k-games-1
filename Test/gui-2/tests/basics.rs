@@ -163,15 +163,17 @@ fn the_settings_every_program_has_start_its_display_and_cursor() {
     let expected = CommonSettings {
         display: "Primary".to_string(),
         cursor: CursorMode::GameInput,
+        reflex_boost: gui_2::REFLEX_BOOST,
     };
     assert_eq!((defaults, problems.len()), (expected, 0));
     // Words ignore case.
-    let (other, problems) = read(r#"{ "Display": "CVVNY2", "Cursor": "windows" }"#);
+    let (other, problems) = read(r#"{ "Display": "CVVNY2", "Cursor": "windows", "ReflexBoost": false }"#);
     assert_eq!(
         other,
         CommonSettings {
             display: "CVVNY2".to_string(),
             cursor: CursorMode::Windows,
+            reflex_boost: false,
         }
     );
     assert!(problems.is_empty(), "{problems:?}");
@@ -183,6 +185,11 @@ fn the_settings_every_program_has_start_its_display_and_cursor() {
     let (wrong, problems) = read(r#"{ "Cursor": true }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
     assert_eq!(problems, ["Cursor must be \"GameInput\" or \"Windows\", not true, so it's the default."]);
+    // So is a wrong boost.
+    assert!(read(r#"{ "ReflexBoost": true }"#).0.reflex_boost);
+    let (wrong, problems) = read(r#"{ "ReflexBoost": "off" }"#);
+    assert_eq!(wrong.reflex_boost, gui_2::REFLEX_BOOST);
+    assert_eq!(problems, ["ReflexBoost must be true or false, not \"off\", so it's the default."]);
 }
 
 #[test]
@@ -196,7 +203,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = format!("{{\n  \"Display\": \"Primary\",\n  \"Cursor\": \"GameInput\",\n  \"ReflexBoost\": {},\n  \"Own\": false\n}}\n", gui_2::REFLEX_BOOST);
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -225,7 +232,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "Cursor"] {
+        for name in ["Display", "Cursor", "ReflexBoost"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
@@ -233,11 +240,19 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
 }
 
 // Programs have no vertical sync of their own, so the command line has no
-// say in it: --vsync and --no-vsync are unknown arguments.
+// say in it: --vsync and --no-vsync are unknown arguments. --reflex-boost
+// starts a run with Reflex's boost on or off, instead of as the ReflexBoost
+// setting says.
 #[test]
 fn the_command_line_says_what_it_takes() {
     let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
-    let every = "Every program takes --display <identifier>, --no-activate, --no-input, and --script <path> with --output <folder>.";
+    let every = "Every program takes --display <identifier>, --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>.";
+    assert_eq!(parse(&[]).unwrap().reflex_boost, None);
+    assert_eq!(parse(&["--reflex-boost", "on"]).unwrap().reflex_boost, Some(true));
+    assert_eq!(parse(&["--reflex-boost", "OFF"]).unwrap().reflex_boost, Some(false));
+    assert_eq!(parse(&["--reflex-boost", "on", "--reflex-boost", "off"]).unwrap().reflex_boost, Some(false));
+    assert_eq!(parse(&["--reflex-boost", "maybe"]).unwrap_err(), "--reflex-boost takes on or off, not maybe.");
+    assert_eq!(parse(&["--reflex-boost"]).unwrap_err(), "--reflex-boost needs a value after it.");
     for argument in ["--nope", "--vsync", "--no-vsync"] {
         assert_eq!(parse(&[argument]).unwrap_err(), format!("Unknown argument {argument}. {every}"));
     }

@@ -29,16 +29,18 @@ fn rates_that_aren_t_above_0_have_no_limit() {
 }
 
 #[test]
-fn a_cap_keeps_the_latency_low_with_boost() {
-    assert_eq!(
-        Options::capped(115.0),
-        Options {
-            low_latency: true,
-            boost: true,
-            frame_limit_us: 8696,
-            use_markers_to_optimize: false,
-        }
-    );
+fn a_cap_keeps_the_latency_low_with_boost_or_without() {
+    for boost in [true, false] {
+        assert_eq!(
+            Options::capped(115.0, boost),
+            Options {
+                low_latency: true,
+                boost,
+                frame_limit_us: 8696,
+                use_markers_to_optimize: false,
+            }
+        );
+    }
     assert_eq!(Options::default(), Options::OFF);
 }
 
@@ -121,7 +123,7 @@ fn the_driver_takes_the_options_the_sleep_and_the_markers() {
     let mut session = Session::start().unwrap();
     session.set_d3d12_device(&gpu.device, true).unwrap();
     let reflex = session.reflex().unwrap();
-    reflex.set_options(Options::capped(115.0)).unwrap();
+    reflex.set_options(Options::capped(115.0, true)).unwrap();
     for index in 1..=3 {
         let frame = reflex.frame(index).unwrap();
         assert_eq!(frame.index, index);
@@ -157,7 +159,7 @@ fn warp_has_no_low_latency_mode() {
     session.set_d3d12_device(&gpu.device, true).unwrap();
     let reflex = session.reflex().unwrap();
     assert_eq!(reflex.state().unwrap(), State::default());
-    reflex.set_options(Options::capped(115.0)).unwrap();
+    reflex.set_options(Options::capped(115.0, true)).unwrap();
     let frame = reflex.frame(1).unwrap();
     reflex.sleep(frame).unwrap();
     reflex.mark(frame, Marker::SimulationStart).unwrap();

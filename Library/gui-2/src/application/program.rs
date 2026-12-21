@@ -197,6 +197,9 @@ pub struct Arguments {
     // Doesn't start GameInput, for test runs, which never have focus, so
     // that nothing of theirs reads the devices of someone using the computer.
     pub no_input: bool,
+    // Whether Reflex's boost keeps the GPU's clocks up as the run starts,
+    // instead of what the ReflexBoost setting says.
+    pub reflex_boost: Option<bool>,
     // A script to run instead of the user's input, and the folder for what
     // it saves.
     pub script: Option<PathBuf>,
@@ -215,12 +218,19 @@ impl Arguments {
                 "--display" => parsed.display = Some(value("--display")?),
                 "--no-activate" => parsed.no_activate = true,
                 "--no-input" => parsed.no_input = true,
+                "--reflex-boost" => {
+                    parsed.reflex_boost = Some(match value("--reflex-boost")?.to_ascii_lowercase().as_str() {
+                        "on" => true,
+                        "off" => false,
+                        other => return Err(format!("--reflex-boost takes on or off, not {other}.")),
+                    })
+                }
                 "--script" => parsed.script = Some(PathBuf::from(value("--script")?)),
                 "--output" => parsed.output = Some(PathBuf::from(value("--output")?)),
                 other if own.contains(&other) => parsed.own.push(other.to_string()),
                 other => {
                     return Err(format!(
-                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, and --script <path> with --output <folder>."
+                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>."
                     ));
                 }
             }

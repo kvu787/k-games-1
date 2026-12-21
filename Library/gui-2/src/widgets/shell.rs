@@ -12,6 +12,9 @@
 //
 //      FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = ...
 //
+// The last section says whether Reflex's boost keeps the GPU's clocks up,
+// which Ctrl+Shift+Alt+F10 switches: `Boost = on` or `Boost = off`.
+//
 // Each `|` between sections is a divider, which the bar draws as a black
 // line 2 pixels wide instead of the glyph: from the window's top edge down to
 // the line under the bar, in the middle of the `|`'s column.
@@ -21,7 +24,7 @@
 // number that isn't known yet, like the input latency's before the first
 // present, is a dash where its last digit goes, and one too wide for its
 // field fills it with #. Without input latency, the bar says why at its end,
-// after Flip, so that the stats before it stay in place when it comes and
+// after Boost, so that the sections before it stay in place when it comes and
 // goes. What it says changes every frame (application/performance.rs).
 //
 // Its right end has the window's buttons, for its cursor mode and closing
@@ -122,6 +125,8 @@ pub const MODE_WIDTH: usize = {
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
+// Whether Reflex's boost is on: "on" or "off".
+pub const BOOST_WIDTH: usize = 3;
 
 // A number with so many decimals, padded on its left to a field so many
 // characters wide, or a dash where its last digit would go if it isn't
@@ -141,8 +146,8 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// The bar's sections, for the stats.
-pub fn perf_bar_sections(summary: &Summary) -> Vec<String> {
+// The bar's sections, for the stats and whether Reflex's boost is on.
+pub fn perf_bar_sections(summary: &Summary, boost: bool) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
@@ -155,6 +160,7 @@ pub fn perf_bar_sections(summary: &Summary) -> Vec<String> {
         format!("Lookback = {lookback} s"),
         format!("Mode = {mode}"),
         format!("Flip = {flip}"),
+        format!("Boost = {}", words(Some(if boost { "on" } else { "off" }), BOOST_WIDTH)),
     ];
     let reason = match &summary.latency {
         LatencyState::Unavailable(reason) => Some(reason.as_str()),
@@ -168,15 +174,15 @@ pub fn perf_bar_sections(summary: &Summary) -> Vec<String> {
 }
 
 // What the bar says.
-pub fn perf_bar_text(summary: &Summary) -> String {
-    text_of(&perf_bar_sections(summary))
+pub fn perf_bar_text(summary: &Summary, boost: bool) -> String {
+    text_of(&perf_bar_sections(summary, boost))
 }
 
 impl Interface {
     // The PerfBar's sections this frame.
     pub fn perf_bar_sections(&self) -> Option<Vec<String>> {
         let performance = self.performance.as_ref()?;
-        Some(perf_bar_sections(performance.summary()))
+        Some(perf_bar_sections(performance.summary(), self.environment.reflex_boost))
     }
 
     // What the PerfBar says this frame.

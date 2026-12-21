@@ -79,7 +79,7 @@ pub use design::tokens;
 // frame of every run, at NVIDIA's cap for G-SYNC, the clock that input,
 // frames and the screen's flips are timed on, and the stats with the input
 // latency that every program's PerfBar shows.
-pub use application::reflex::{ReflexPacer, capped_rate};
+pub use application::reflex::{REFLEX_BOOST, ReflexPacer, capped_rate};
 pub use application::performance;
 pub use platform::clock;
 

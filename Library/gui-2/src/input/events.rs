@@ -168,6 +168,8 @@ pub struct Input {
     keys_released: Vec<Key>,
     // Whether Ctrl+Shift+Alt+F11 was pressed in this step.
     cursor_shortcut: bool,
+    // Whether Ctrl+Shift+Alt+F10 was pressed in this step.
+    boost_shortcut: bool,
     // The gamepad's buttons as the last Gamepad event that `steps` saw had
     // them, which tells a change of them, which is a step, from a reading
     // of the sticks, which isn't.
@@ -192,6 +194,7 @@ impl Default for Input {
             keys_pressed: Vec::new(),
             keys_released: Vec::new(),
             cursor_shortcut: false,
+            boost_shortcut: false,
             step_gamepad_buttons: 0,
         }
     }
@@ -252,6 +255,7 @@ impl Input {
         self.keys_pressed.clear();
         self.keys_released.clear();
         self.cursor_shortcut = false;
+        self.boost_shortcut = false;
         self.previous_gamepad = self.gamepad;
         let before = self.pointer;
         // How far the step's placements took the pointer, which isn't motion.
@@ -311,6 +315,7 @@ impl Input {
             // The press goes no further, so the key never went down, and its
             // release does nothing either.
             Event::KeyPressed(key) if Shortcut::new(self.modifiers(), *key) == Shortcut::TOGGLE_CURSOR => self.cursor_shortcut = true,
+            Event::KeyPressed(key) if Shortcut::new(self.modifiers(), *key) == Shortcut::TOGGLE_REFLEX_BOOST => self.boost_shortcut = true,
             Event::KeyPressed(key) => {
                 self.keys_down[key.0 as usize] = true;
                 self.keys_pressed.push(*key);
@@ -403,6 +408,12 @@ impl Input {
     // interface switches the cursor's mode on.
     pub(crate) fn cursor_shortcut(&self) -> bool {
         self.cursor_shortcut
+    }
+
+    // Whether Ctrl+Shift+Alt+F10 was pressed in this step, which the
+    // interface switches Reflex's boost on.
+    pub(crate) fn boost_shortcut(&self) -> bool {
+        self.boost_shortcut
     }
 
     pub fn modifiers(&self) -> Modifiers {

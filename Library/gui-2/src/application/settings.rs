@@ -22,6 +22,9 @@ pub struct CommonSettings {
     // The cursor's mode that the program starts in, which
     // Ctrl+Shift+Alt+F11 switches (see platform/cursor.rs).
     pub cursor: CursorMode,
+    // Whether Reflex's boost keeps the GPU's clocks up as the program starts,
+    // which Ctrl+Shift+Alt+F10 switches (see application/reflex.rs).
+    pub reflex_boost: bool,
 }
 
 impl CommonSettings {
@@ -29,7 +32,8 @@ impl CommonSettings {
     pub fn read(settings: &mut Settings) -> CommonSettings {
         let display = settings.string("Display", "Primary");
         let cursor = settings.choice_of("Cursor", CursorMode::GameInput, &CursorMode::ALL, CursorMode::name);
-        CommonSettings { display, cursor }
+        let reflex_boost = settings.boolean("ReflexBoost", crate::application::reflex::REFLEX_BOOST);
+        CommonSettings { display, cursor, reflex_boost }
     }
 }
 
