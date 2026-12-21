@@ -1,10 +1,4 @@
-// The showcase's page: an app bar with its icon and title, a menu row under
-// it with a menu bar in line with the icon and the cards, five columns of cards
-// that show every widget and every cursor, and a status bar. The cards at the bottom of their
-// columns take what's left of the window's height.
-//
-// `view` describes the page from the showcase's state, and changes nothing:
-// each widget carries the message that the input on it sends.
+// Lays out the showcase's cards and their widgets.
 
 use gui_1::tokens::{
     BODY, BODY_LARGE, BODY_STRONG, CAPTION, CARD_GAP, CONTROL_HEIGHT, DISPLAY, ICON,
@@ -19,7 +13,6 @@ use gui_1::{
 
 use crate::showcase::{ALIGNMENTS, BUTTONS, Message, OPTIONS, SIZES, Showcase, TABS, TOOLS};
 
-// The theme's colors that the combo box offers, and what each is for.
 pub const ROLES: [&str; 5] = ["Accent", "Success", "Caution", "Critical", "Attention"];
 const ROLE_USES: [&str; 5] = [
     "What's on, chosen, or the one command that matters most",
@@ -30,7 +23,7 @@ const ROLE_USES: [&str; 5] = [
 ];
 pub const PALETTE: [u32; 8] = [0xD13438, 0xCA5010, 0xC19C00, 0x107C10, 0x038387, 0x0078D4, 0x8764B8, 0xE3008C];
 
-// The cards' heights; the bottom card of each column takes the rest.
+// The bottom card of each column takes the rest.
 const BUTTONS_HEIGHT: f32 = 260.0;
 const TOGGLES_HEIGHT: f32 = 344.0;
 const SLIDERS_HEIGHT: f32 = 492.0;
@@ -39,7 +32,6 @@ const CURSORS_HEIGHT: f32 = 236.0;
 const INFO_HEIGHT: f32 = 324.0;
 const COLOR_HEIGHT: f32 = 492.0;
 
-// A menu item that sends its label as a command.
 fn command(label: &str) -> MenuItem<Message> {
     MenuItem::new(label).on_choose(Message::Command(label.to_string()))
 }
@@ -237,7 +229,6 @@ fn fields(showcase: &Showcase, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect
         card.draw(scale.top_strip(BODY.line_height), Text::label("Scale"));
         card.add("Scale", scale.bottom_strip(CONTROL_HEIGHT), NumberBox::new(showcase.scale).range(0.25, 4.0).step(0.25).decimals(2).on_change(Message::Scale));
         if let Some(greeting) = &showcase.greeting {
-            // As tall as its message wraps to, like for a long name.
             let bar = InfoBar::new(Severity::Success, "", greeting).on_close(Message::CloseGreeting);
             let height = bar.height(ui, area.content.width);
             card.add("Greeting", form.take(height), bar);
@@ -285,8 +276,6 @@ fn dialog(showcase: &Showcase, ui: &mut Ui, tree: &mut Tree<Message>) {
     tree.add("Question", area.rect, dialog);
 }
 
-// Every look of the pointer, in two columns, each with its name. The pointer
-// takes the look of the one that it's on.
 fn cursors(ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect) {
     tree.card(ui, None, rect, Card::new("Cursors"), |_, card, area| {
         let columns = area.content.columns::<2>(SPACE_L);
@@ -382,8 +371,6 @@ fn shapes(ui: &mut Ui, tree: &mut Tree<Message>, area: Rect) {
     tree.draw(
         area,
         Canvas::new(move |painter, area| {
-            // The surfaces that go over the page, which nothing sets apart
-            // but their fill and their stroke: no surface casts a shadow.
             let [surfaces, rest] = area.rows::<2>(SPACE_L);
             let tiles = surfaces.top_strip(120.0).inset(SPACE_L).columns::<3>(SPACE_L * 2.0);
             let looks = [
@@ -460,8 +447,6 @@ fn colors(showcase: &Showcase, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect
         let mut row = area.cut_top(CONTROL_HEIGHT, SPACE_M);
         let field = row.cut_left(160.0, SPACE_M);
         card.add("Hex", field, ColorField::new(showcase.color).on_change(Message::Color));
-        // Swatches 24 pixels square and 8 apart, in the middle of the row's
-        // height. The one picked is the one that's the color, if one is.
         let colors = PALETTE.map(Color::hex);
         let picked = colors.iter().position(|color| *color == showcase.color);
         let swatches = row.pad(Insets::new(2.0, 4.0, 0.0, 4.0));
@@ -475,8 +460,8 @@ fn list(showcase: &Showcase, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect) 
     let names: Vec<String> = matches.iter().map(|item| showcase.items[*item].clone()).collect();
     let labels = names.clone();
     let selected = showcase.selected.and_then(|item| matches.iter().position(|index| *index == item));
-    // The messages carry the item each row showed, the gesture's own fact,
-    // not a row number for apply time to re-resolve.
+    // The messages carry the item, not its row, which a search in the same
+    // frame may change.
     let picks = matches.clone();
     let opens = matches.clone();
     let list = ListView::new(matches.len(), 40.0)
@@ -497,17 +482,13 @@ fn list(showcase: &Showcase, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect) 
     });
 }
 
-// What a row of the Interface card shows: a value that `view` knows, or one
-// that's read from the interface as the frame is drawn, once its last step's
-// tree is laid out, so that it's the drawn tree's, like what the pointer is
-// on in it, whether it has a dialog, and the tooltip that shows over it.
-// `view` comes before that layout, and would read the tree before it.
+// A value that `view` knows, or one that's read as the frame is drawn, as
+// `view` runs before the tree that the frame draws is laid out.
 enum Row {
     Known(String),
     Drawn(fn(&Interface) -> String),
 }
 
-// A row whose value is read as the frame is drawn.
 struct Drawn {
     label: &'static str,
     value: fn(&Interface) -> String,

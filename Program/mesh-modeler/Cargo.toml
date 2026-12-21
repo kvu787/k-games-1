@@ -4,15 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The modeler's parts, which Test/mesh-modeler tests without a window.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "mesh-modeler"
-# Every test is in Test.
 test = false
 
 [dependencies]

@@ -1,6 +1,3 @@
-// Tests the showcase without a window: what each widget does with input, in
-// the cards' real layout, and in both themes.
-
 use gui_1::json::Value;
 use gui_1::controls::{INFO_BAR_MIN_HEIGHT, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
 use gui_1::graphics::{AdapterChoice, Gpu};
@@ -64,8 +61,6 @@ fn the_first_checkbox_disables_the_options() {
 #[test]
 fn switches_turn_tooltips_and_the_dark_theme_on_and_off() {
     let mut app = showcase();
-    // The press's own frame switches the theme, and logs it with the press,
-    // newest first.
     app.press("DarkTheme");
     assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
     let newest: Vec<&str> = app.program.log.iter().take(2).map(String::as_str).collect();
@@ -73,7 +68,6 @@ fn switches_turn_tooltips_and_the_dark_theme_on_and_off() {
     app.release();
     app.click("Tooltips");
     assert!(!app.ui.tooltips_enabled());
-    // F9 is the library's, which the theme's switch follows.
     app.key(Key::F9).key(Key::F2);
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
     assert!(app.ui.tooltips_enabled());
@@ -82,9 +76,6 @@ fn switches_turn_tooltips_and_the_dark_theme_on_and_off() {
     assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
 }
 
-// Starting in the dark theme, as "Theme": "Dark" in Settings.json makes it,
-// is no change of theme, which the log would tell of, and the switch and F9
-// still go from there.
 #[test]
 fn starting_in_the_dark_theme_logs_no_change_of_theme() {
     let folder = std::env::temp_dir();
@@ -97,34 +88,25 @@ fn starting_in_the_dark_theme_logs_no_change_of_theme() {
     app.key(Key::F9);
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
     assert_eq!(themed(&app), ["Light theme"]);
-    // And starting light is no change either.
     let mut app = Headless::start(Startup::for_tests(r#"{ "Theme": "Light" }"#, &folder), |startup| Ok(Showcase::new(startup)));
     app.frames(3);
     assert_eq!(themed(&app), Vec::<String>::new());
 }
 
-// F9 and the program's own theme command in one frame are two toggles, which
-// apply in order and cancel: F9 switches to dark, which the program sees, and
-// the button's press after it switches back, so the frame ends, and is
-// drawn, in the theme it started in.
 #[test]
 fn two_theme_toggles_in_one_frame_cancel() {
     use gui_1::Event;
     let mut app = showcase();
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
-    // The button fires on its press, so its press frame also presses F9.
     let themed = app.program.log.iter().filter(|line| line.ends_with("theme")).count();
     app.queue(&[Event::KeyPressed(Key::F9)]);
     app.press("Theme");
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
-    // The watcher logged the dark theme that F9 left, and the button's toggle
-    // the light one that it left, newest first; the watcher re-reads the
-    // theme when it applies, so it adds nothing more, this frame or the next.
+    // The dark theme is the one that F9 left, for a moment.
     app.release();
     let after: Vec<&String> = app.program.log.iter().filter(|line| line.ends_with("theme")).collect();
     assert_eq!(after.len(), themed + 2, "{after:?}");
     assert_eq!(after[..2], ["Light theme", "Dark theme"]);
-    // Either alone still switches.
     app.queue(&[Event::KeyReleased(Key::F9)]).frame();
     app.key(Key::F9);
     assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
@@ -132,10 +114,8 @@ fn two_theme_toggles_in_one_frame_cancel() {
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
 }
 
-// A frame can hold both a typed letter, which re-filters the list, and a
-// press on a row after it. The letter applies first, as it was typed first,
-// so the press lands on the row as the filtered list shows it: the first
-// row shows Basalt, the first item with a "b", where it showed Aurora.
+// The letter filters the list first, so the row that the press lands on
+// shows Basalt, the first item with a "b", and not Aurora.
 #[test]
 fn a_press_after_a_letter_in_one_frame_lands_on_the_list_the_letter_filtered() {
     use gui_1::{Event, Key};
@@ -154,7 +134,6 @@ fn radio_buttons_and_segments_pick_one() {
     let mut app = showcase();
     app.click("Size/Large").click("Alignment/Right").click("Tool/Pick");
     assert_eq!((app.program.size, app.program.alignment, app.program.tool), (2, 2, 3));
-    // They take no keyboard focus.
     app.click("Tool/Erase");
     assert_eq!((app.program.tool, interface(&app, "Focused")), (2, Some(Value::Null)));
 }
@@ -220,8 +199,6 @@ fn a_text_field_takes_typing_and_backspace() {
     assert_eq!(app.program.greeting, None);
 }
 
-// A greeting of a long name wraps, and its info bar is as tall as it wraps
-// to, on the frame of the press on Greet.
 #[test]
 fn a_greeting_of_a_long_name_is_as_tall_as_it_wraps_to() {
     let mut app = showcase();
@@ -265,9 +242,6 @@ fn the_list_selects_scrolls_and_opens() {
     assert_eq!(app.program.opened, Some(index));
 }
 
-// A search that leaves the list too few rows to scroll scrolls it to its
-// top, though the pointer was never on the list, and the list stays there as
-// the search is cleared.
 #[test]
 fn a_list_that_a_search_shortens_stays_at_its_top_as_the_search_is_cleared() {
     let mut app = showcase();
@@ -305,12 +279,9 @@ fn a_tooltip_shows_once_the_pointer_rests_and_sits_above_it() {
 #[test]
 fn the_menu_bar_lines_up_with_the_cards_under_the_title() {
     let app = showcase();
-    // The File menu's name starts on the cards' left edge.
     let file = app.target("Menu/File");
     assert_eq!(file.x + MENU_BAR_ITEM_PADDING.left, PAGE_PADDING);
     assert_eq!(file.y, PERF_BAR_HEIGHT + APP_BAR_HEIGHT + MENU_BAR_ITEM_MARGIN.top);
-    // The theme's button is at the other end of the menu bar's row, on the
-    // cards' right edge.
     let theme = app.target("Theme");
     assert_eq!(theme.center().y, file.center().y);
     assert_eq!(theme.right(), WINDOW_WIDTH - PAGE_PADDING);
@@ -325,7 +296,6 @@ fn menus_choose_commands() {
     assert_eq!(app.program.menu_choice.as_deref(), Some("Dark theme"));
     app.click("More").click("More/Menu/Pinned");
     assert!(app.program.pinned);
-    // The context menu opens at a right-click.
     let area = app.target("ContextArea").center();
     app.press_button(area, MouseButton::Right).release_button(MouseButton::Right);
     assert_eq!(app.ui.popup_name(), Some("ContextArea/ContextMenu"));
@@ -347,10 +317,8 @@ fn the_dialog_asks_and_takes_the_page_until_answered() {
     assert_eq!(app.program.dialog_result.as_deref(), Some("Cancel"));
 }
 
-// How many pixels of the Interface card's rows, from the menu row down to
-// its Details button, differ between the frame that just ran and the next,
-// which has no input: none, if the rows show the frame that they're drawn
-// in.
+// How many pixels of the Interface card's rows differ between the frame that
+// just ran and the next, which has no input: none, if they're not a frame late.
 fn interface_rows_changed_a_frame_later(app: &mut Headless<Showcase>, gpu: &mut Gpu) -> usize {
     let details = app.target("Details");
     let top = PERF_BAR_HEIGHT + APP_BAR_HEIGHT + MENU_BAR_HEIGHT;
@@ -361,10 +329,6 @@ fn interface_rows_changed_a_frame_later(app: &mut Headless<Showcase>, gpu: &mut 
     screen_pixels(rows).filter(|&(x, y)| drawn.pixel(x, y) != after.pixel(x, y)).count()
 }
 
-// The Interface card says what the frame that it's drawn in has: the frame
-// whose press opens the dialog draws it as the frame after it does, with the
-// dialog open, and nothing under the pointer, which the dialog's smoke
-// covers.
 #[test]
 fn the_interface_card_shows_the_frame_that_it_is_drawn_in() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -375,9 +339,6 @@ fn the_interface_card_shows_the_frame_that_it_is_drawn_in() {
     app.release();
 }
 
-// The Interface card's Tooltip row says the tooltip of the frame that it's
-// drawn in, as the frame after it does: the frame that shows it, and the one
-// whose press puts it away.
 #[test]
 fn the_interface_card_shows_the_tooltip_of_the_frame_that_it_is_drawn_in() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -397,9 +358,6 @@ fn the_interface_card_shows_the_tooltip_of_the_frame_that_it_is_drawn_in() {
     app.release();
 }
 
-// The Cursors card is over the tabs, in their column, with every cursor, and
-// the pointer takes the look of the one that it's on, in the frame that
-// moves it there, and is the arrow again in the frame that moves it off.
 #[test]
 fn the_cursors_card_has_every_cursor_over_the_tabs_and_the_pointer_takes_the_look_of_the_one_it_is_on() {
     let mut app = showcase();
@@ -417,8 +375,6 @@ fn the_cursors_card_has_every_cursor_over_the_tabs_and_the_pointer_takes_the_loo
     }
 }
 
-// Each cursor of the Cursors card is drawn in the accent, inside its own
-// area, in both themes, without the pointer.
 #[test]
 fn the_cursors_card_draws_every_cursor_in_its_area() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -429,13 +385,10 @@ fn the_cursors_card_draws_every_cursor_in_its_area() {
         let accent = Theme::new(kind).accent.to_bytes();
         let is_accent = |x: u32, y: u32| image.pixel(x, y).iter().zip(accent).take(3).all(|(a, b)| (*a as i32 - b as i32).abs() <= 2);
         for cursor in Cursor::ALL {
-            // In the screen's pixels.
             let rect = app.target(&format!("Cursor/{}", cursor.name())).scale(SCALE).round();
             let (left, top, right, bottom) = (rect.x as u32, rect.y as u32, rect.right() as u32, rect.bottom() as u32);
             let inside = (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y))).filter(|&(x, y)| is_accent(x, y)).count();
             assert!(inside > 0, "{} isn't drawn, in the {} theme", cursor.name(), kind.name());
-            // All of it is inside its area: none of it is on the area's
-            // border.
             let border = (left..right).flat_map(|x| [(x, top), (x, bottom - 1)]).chain((top..bottom).flat_map(|y| [(left, y), (right - 1, y)]));
             let card = image.pixel(left, top);
             assert!(border.clone().all(|(x, y)| image.pixel(x, y) == card), "{} reaches its area's border, in the {} theme", cursor.name(), kind.name());
@@ -451,7 +404,7 @@ fn the_color_picker_and_field_and_palette_agree() {
     assert_eq!(app.label("Hex").as_deref(), Some("#107C10"));
     app.click("Hex").click("Hex/Clear").type_text("#FF0000").key(Key::ENTER);
     assert_eq!(app.program.color.to_hex(), "#FF0000");
-    // The spectrum's top left is red, at full saturation.
+    // Hue goes across the spectrum, and a third of the way is green.
     let spectrum = app.target("Picker/Spectrum");
     app.click_point(Point::new(spectrum.x + spectrum.width / 3.0, spectrum.y + 1.0));
     let green = app.program.color;
@@ -476,8 +429,6 @@ fn ctrl_r_resets_every_widget() {
     assert_eq!(app.program.log.front().map(String::as_str), Some("Reset every widget"));
 }
 
-// Vertical sync is the NVIDIA Control Panel's, so the View menu has nothing
-// to switch it with, and the state says nothing of it.
 #[test]
 fn the_view_menu_has_no_vertical_sync() {
     let mut app = showcase();
@@ -503,8 +454,6 @@ fn the_interface_card_shows_held_keys_and_the_gamepad() {
     assert_eq!(app.ui.gamepad().buttons.names(), ["A"]);
 }
 
-// GameInput doesn't repeat a held key, and neither does KGames: holding
-// Backspace deletes one character.
 #[test]
 fn a_held_key_does_not_repeat() {
     let mut app = showcase();

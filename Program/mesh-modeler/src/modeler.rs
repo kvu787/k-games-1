@@ -1,8 +1,4 @@
-// The modeler, as a program that Library/gui-1 runs: the document,
-// the editor, the camera and how the view shades the mesh, and the commands
-// that the menus, the cards' buttons and the keys all go through. cards.rs
-// lays out and draws the interface; render draws the mesh into the view's
-// card before the interface draws over the rest of the frame.
+// The modeler's state and its commands.
 
 use std::path::PathBuf;
 
@@ -24,10 +20,8 @@ use crate::paint::{MAXIMUM_PAINTS, Paint, next_color};
 use crate::viewport::{Scene, Shader, Viewport};
 
 pub const TITLE: &str = "Mesh Modeler";
-// The most levels of subdivision that the view shows.
 pub const MAXIMUM_LEVELS: u32 = 4;
-// Smooth shading splits normals at edges sharper than this, as Blender's auto
-// smooth does, so that a cube stays flat and a sphere is smooth.
+// As Blender's auto smooth does.
 pub const SMOOTH_ANGLE_DEGREES: f32 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,8 +71,7 @@ pub enum Command {
     ToggleTheme,
 }
 
-// Each command's label, which menus show and return, and its shortcuts, of
-// which menus and tooltips show the first.
+// Labels, which menus return, and shortcuts, of which menus show the first.
 pub const COMMANDS: &[(Command, &str, &[&str])] = &[
     (Command::New, "New", &["Ctrl+N"]),
     (Command::Open, "Open", &["Ctrl+O"]),
@@ -144,7 +137,6 @@ impl Command {
         COMMANDS.iter().find(|(command, _, _)| *command == self).map_or("", |(_, label, _)| label)
     }
 
-    // The shortcut that menus and tooltips show, if it has one.
     pub fn shortcut(self) -> Option<&'static str> {
         COMMANDS.iter().find(|(command, _, _)| *command == self).and_then(|(_, _, keys)| keys.first().copied())
     }
@@ -154,21 +146,17 @@ impl Command {
     }
 }
 
-// What a dialog's done with, after the changes are saved or not.
+// What waits for the unsaved changes to be saved or not.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pending {
     New,
     Open,
 }
 
-// The dialog that's open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Prompt {
-    // Asks for the name to save as.
     SaveAs,
-    // Lists the saved models to open.
     Open,
-    // Asks whether to save the changes first.
     Unsaved(Pending),
 }
 
@@ -182,39 +170,29 @@ impl Prompt {
     }
 }
 
-// What the input on the modeler's interface means.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
-    // A command, from a menu, a button or a key.
     Command(Command),
-    // The crease slider, and the Add card's primitive.
     Crease(f64),
     Primitive(usize),
-    // The pointer in the view, and on the modal edit's cover.
     View(ViewInput),
     Operation(ViewInput),
-    // The modal edit's keys.
     Constrain(Axis),
     ConfirmOperation,
     CancelOperation,
-    // The paints: the one picked, and an edit to it, which Prepare commits
-    // as one step of the history once nothing holds it.
     PickPaint(usize),
     Paint(PaintEdit),
-    // The dialogs: their fields, and their buttons.
     NameDraft(String),
     OpenChoice(usize),
     OpenActivated,
     Unsaved(DialogResult),
     SaveAsResult(DialogResult),
     OpenResult(DialogResult),
-    // Once a step of a frame's input, after everything else in it: remakes
-    // what the view draws, so that the next step's input finds it as the
-    // steps before left it.
+    // Last in each step of a frame's input, so that the next step's input finds
+    // what this one left.
     Prepare,
 }
 
-// An edit to the paint that's picked, from its card.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PaintEdit {
     Color(Color),
@@ -231,43 +209,30 @@ pub struct Modeler {
     pub editor: Editor,
     pub camera: Camera,
     pub shader: Shader,
-    // Levels of Catmull-Clark subdivision, which the view shows the mesh
-    // with, around its cage.
+    // Of Catmull-Clark subdivision.
     pub levels: u32,
     pub smooth: bool,
     pub xray: bool,
     pub grid: bool,
-    // The sharpness that Crease gives edges.
     pub crease: f32,
-    // The primitive that the Add card adds.
     pub primitive: usize,
-    // Where models are saved: Models in the data folder.
     pub folder: PathBuf,
     pub prompt: Option<Prompt>,
-    // What a dialog edits: the name to save as, and the model to open.
     pub name_draft: String,
     pub open_choice: Option<usize>,
     pub saved_names: Vec<String>,
-    // What's pending until a Save as dialog saves.
     after_save: Option<Pending>,
-    // What the last command said, like where a file was saved, for the
-    // status bar.
     pub message: Option<(Severity, String)>,
-    // Where the last frame's view is in the window.
     pub view: Rect,
     pub scene: Scene,
     pub(crate) surface: Option<SubdivisionSurface>,
-    // What the scene's triangles are of: the document's version, the levels,
-    // and whether they're smooth.
+    // The document's version, levels and `smooth` of the triangles.
     built: Option<(u64, u32, bool)>,
-    // The loop cut's preview's edges, and what they're of.
     pub preview: Vec<[Vector3; 2]>,
     preview_key: Option<(u64, polygon_mesh::Edge, i32)>,
     viewport: Option<Viewport>,
-    // The paints' names and colors as their fields have them, for an edit
-    // that's one step of history while a slider is dragged.
+    // The document before the edit to a paint that's under way.
     pub paint_edit: Option<document::Snapshot>,
-    // What's wrong with the name in the Save as dialog.
     pub prompt_error: Option<String>,
 }
 
@@ -303,13 +268,10 @@ impl Modeler {
         }
     }
 
-    // The modeler, which saves models in Models in its data folder: its own
-    // folder, or a script's output folder.
     pub fn start(startup: &mut Startup) -> Self {
         Modeler::new(startup.data_folder.join("Models"))
     }
 
-    // The surface that the view shows, when the mesh is subdivided.
     pub fn surface(&self) -> Option<&SubdivisionSurface> {
         self.surface.as_ref()
     }
@@ -318,17 +280,15 @@ impl Modeler {
         self.message = Some((severity, message.into()));
     }
 
-    // Does a command, from a menu, a button or a key.
     pub fn run(&mut self, ui: &mut Context<Message>, command: Command) {
-        // A command ends a modal edit, keeping it, as a click would.
         if self.editor.operation.is_some() && !matches!(command, Command::Undo | Command::Redo) {
             self.editor.confirm(&mut self.document);
         }
         if self.editor.operation.is_some() {
             self.editor.cancel(&mut self.document);
         }
-        // A held paint stroke commits as its own step before any command,
-        // Undo and Redo included, so the history never interleaves.
+        // Any command ends a paint stroke first, so that the history's steps
+        // never interleave.
         self.editor.end_paint(&mut self.document);
         self.end_paint_edit();
         let pointer = ui.input().pointer.unwrap_or(self.view.center());
@@ -346,10 +306,8 @@ impl Modeler {
                     Some(name) => self.say(Severity::Informational, format!("Undid {name}")),
                     None => self.say(Severity::Informational, "There's nothing to undo"),
                 }
-                // The paint picked may be gone with the step, like one that
-                // was just added. Another is picked here, and not only at
-                // the frame's end, in Prepare: the next message of this
-                // frame may edit the paint picked, or paint with it.
+                // The step may have added the paint picked, and the frame's
+                // next message may use it before Prepare.
                 self.keep_paint_picked();
             }
             Command::Redo => {
@@ -357,7 +315,6 @@ impl Modeler {
                     Some(name) => self.say(Severity::Informational, format!("Redid {name}")),
                     None => self.say(Severity::Informational, "There's nothing to redo"),
                 }
-                // As after Undo: the step may be a paint's removal.
                 self.keep_paint_picked();
             }
             Command::SelectAll => {
@@ -451,7 +408,6 @@ impl Modeler {
         }
     }
 
-    // Whether a command can be done now, for its menu item and button.
     pub fn can(&self, command: Command) -> bool {
         let selection = &self.document.selection;
         match command {
@@ -471,7 +427,6 @@ impl Modeler {
         }
     }
 
-    // Whether the command's toggle is on, for its menu item's check.
     pub fn checked(&self, command: Command) -> Option<bool> {
         Some(match command {
             Command::ToggleShader => self.shader == Shader::Unlit,
@@ -489,8 +444,6 @@ impl Modeler {
         })
     }
 
-    // Asks whether to save the changes before what's pending, if there are
-    // any, or else does it.
     fn ask_first(&mut self, pending: Pending) {
         if self.document.dirty {
             self.prompt = Some(Prompt::Unsaved(pending));
@@ -499,7 +452,6 @@ impl Modeler {
         }
     }
 
-    // Does what was pending, now that the changes are saved or not.
     pub fn proceed(&mut self, pending: Pending) {
         match pending {
             Pending::New => {
@@ -523,7 +475,6 @@ impl Modeler {
         self.prompt = Some(Prompt::SaveAs);
     }
 
-    // Saves under the document's name, or asks for one if it has none yet.
     pub fn save(&mut self) -> bool {
         if self.document.name == document::UNTITLED {
             self.prompt_save_as(None);
@@ -541,15 +492,13 @@ impl Modeler {
         }
     }
 
-    // Saves under the name in the Save as dialog. Returns what was pending
-    // on the save, if it saved.
+    // Returns what was pending on the save.
     pub fn save_as(&mut self) -> std::result::Result<Option<Pending>, String> {
         let name = self.name_draft.trim().to_string();
         if !document::valid_name(&name) {
             return Err("A name can't be empty, end with a period, or have any of < > : \" / \\ | ? *.".to_string());
         }
-        // What a model that was never saved is called, which Save asks a
-        // name for: a model saved under it would be asked for one forever.
+        // Save would ask for a name forever.
         if name == document::UNTITLED {
             return Err(format!("{} is what a model without a name is called. Give this one a name of its own.", document::UNTITLED));
         }
@@ -567,7 +516,6 @@ impl Modeler {
         }
     }
 
-    // Opens the model chosen in the Open dialog.
     pub fn open_chosen(&mut self) {
         let Some(name) = self.open_choice.and_then(|index| self.saved_names.get(index)).cloned() else {
             return;
@@ -586,24 +534,19 @@ impl Modeler {
         }
     }
 
-    // Makes another document the modeler's, and forgets what the view drew
-    // of the last one. A document counts its own versions from 1, so the new
-    // one's version may be the last one's, and the triangles made for that
-    // version aren't this document's.
+    // Documents count their own versions, so the new one's may equal the
+    // last's, and what's cached must be forgotten.
     fn replace_document(&mut self, document: Document) {
         self.document = document;
         self.built = None;
         self.preview_key = None;
     }
 
-    // Picks the last paint, if the one picked isn't among the paints any
-    // more. A document always has a paint.
     fn keep_paint_picked(&mut self) {
         self.editor.active_paint = self.editor.active_paint.min(self.document.paints.len() - 1);
     }
 
-    // A change to the paints from their card, which is one step of the
-    // history until the control is let go of.
+    // The edit is one step of the history until the control is let go of.
     pub fn begin_paint_edit(&mut self) {
         if self.paint_edit.is_none() {
             self.paint_edit = Some(self.document.snapshot());
@@ -616,9 +559,6 @@ impl Modeler {
         }
     }
 
-    // Remakes what the view draws for this frame: the triangles, when the
-    // mesh or how it's shaded changed, what's under the pointer in them, the
-    // transforms, the paints, and the overlay.
     pub fn prepare_scene(&mut self, theme: &Theme) {
         let view = self.view;
         let key = (self.document.version, self.levels, self.smooth);
@@ -663,8 +603,6 @@ impl Modeler {
         self.scene.xray = through;
     }
 
-    // The loop cut's preview, remade only when the edge or where along it
-    // changes, to a hundredth.
     fn update_preview(&mut self) {
         let Some((edge, fraction)) = self.editor.loop_preview.filter(|_| self.editor.tool == Tool::LoopCut) else {
             self.preview.clear();
@@ -678,7 +616,6 @@ impl Modeler {
         }
     }
 
-    // The modeler's state, for scripts and tests.
     pub fn state(&self) -> Value {
         let document = &self.document;
         let mesh = &document.mesh;
@@ -759,12 +696,10 @@ fn object(members: Vec<(&str, Value)>) -> Value {
 }
 
 impl Modeler {
-    // Does what was pending once the changes are saved or not.
     fn finish(&mut self, _ui: &mut Context<Message>, pending: Pending) {
         self.proceed(pending);
     }
 
-    // A dialog's answer.
     fn answer(&mut self, ui: &mut Context<Message>, prompt: Prompt, result: DialogResult) {
         if self.prompt != Some(prompt) {
             return;
@@ -808,8 +743,6 @@ impl Modeler {
         }
     }
 
-    // An edit to the paint that's picked, which begins one step of the
-    // history if none is under way.
     fn edit_paint(&mut self, edit: PaintEdit) {
         self.begin_paint_edit();
         let paint = &mut self.document.paints[self.editor.active_paint];
@@ -849,8 +782,7 @@ impl Program for Modeler {
             Message::ConfirmOperation => self.editor.confirm(&mut self.document),
             Message::CancelOperation => self.editor.cancel(&mut self.document),
             Message::PickPaint(index) => {
-                // The row is of the tree that the press was on. An Undo
-                // before it in this step may have taken its paint away.
+                // An Undo earlier in this step may have taken the paint away.
                 self.editor.active_paint = index;
                 self.keep_paint_picked();
             }
@@ -866,11 +798,9 @@ impl Program for Modeler {
             Message::SaveAsResult(result) => self.answer(ui, Prompt::SaveAs, result),
             Message::OpenResult(result) => self.answer(ui, Prompt::Open, result),
             Message::Prepare => {
-                // A paint's edit ends once the pointer lets go and its name
-                // has no focus: in the step that edits it, for an edit that
-                // nothing holds, like the wheel's over a slider or a color
-                // that Enter takes, so that the step shows it as unsaved,
-                // and to undo.
+                // Ended in the step that made the edit if nothing holds it,
+                // like the wheel's over a slider, so that the frame shows it as
+                // unsaved.
                 if !ui.input().any_button_down() && !ui.is_focused("Paint/Name") {
                     self.end_paint_edit();
                 }
