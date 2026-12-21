@@ -22,7 +22,7 @@ fn close(actual: f64, expected: f64) {
 }
 
 // The cap is NVIDIA's for G-SYNC with vertical sync, floor(R - R² / 3600),
-// which NVIDIA's Max Frame Rate is set to as well: 224 on 015JSG, at 240 Hz.
+// which NVIDIA's Max Frame Rate is set to as well: 224 at 240 Hz.
 #[test]
 fn the_cap_is_nvidia_s_for_g_sync() {
     close(capped_rate(240.0), 224.0);

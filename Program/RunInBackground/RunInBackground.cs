@@ -49,7 +49,7 @@ const string Usage = """
                               of its folder in Program
 
       --display <identifier>  The display to open on, as IdentifyDisplays prints
-                              it. 015JSG by default
+                              it.
       --seconds <seconds>     How long the program runs before the screenshot. 3
                               by default
       --screenshot <path>     Where to save the screenshot of the window's

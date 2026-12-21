@@ -24,14 +24,6 @@ This decision was primarily motivated by my experience working with those depend
 - Use a minimally buffered input-to-display pipeline to minimize input latency.
 - Experiment with a primarily Rust stack.
 
-# Prerequisites
-
-Running KGames needs what [AGENTS.md's Display config](AGENTS.md#display-config) lists, and Enable
-G-SYNC on, in the NVIDIA Control Panel's Set up G-SYNC page. KGames doesn't check them. The programs
-on [Library/gui-2](Library/gui-2/README.md) don't start without an NVIDIA GPU, as NVIDIA Reflex paces
-every frame of them. In Max Frame Rate's formula, `R` is the display's refresh rate in Hz as Windows
-says it is, not rounded: 240 for the XG27UQDMS, 015JSG, that KGames is developed on.
-
 # References
 
 - SDL 3
@@ -137,8 +129,7 @@ cargo test --workspace
 Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
-The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program
-on display 015JSG unless `--display` names another.
+The GPU tests need a GPU with Shader Model 6.0, and run on WARP too.
 
 ## Editor setup
 
