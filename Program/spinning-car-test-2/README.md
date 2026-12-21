@@ -72,7 +72,8 @@ that what it said stays on screen.
 
 `Settings.json` has the settings every program has, then a SimplePaint material for each part
 of the car and for the sphere, in the format of
-[Library/paint-settings](../../Library/paint-settings/README.md), and the sphere's resolution:
+[Library/paint-settings](../../Library/paint-settings/README.md), the sphere's resolution, and the
+extra work that every frame does:
 
 | Setting                        | Value                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
@@ -83,6 +84,15 @@ of the car and for the sphere, in the format of
 | `SimplePaintShader_Wheels`     | The wheels' material                                                                                             |
 | `SimplePaintShader_Sphere`     | The sphere's material                                                                                            |
 | `Sphere`                       | `UResolution`, from 4 to 512 vertices around each ring, and `VResolution`, from 2 to 512 bands from pole to pole |
+| `ExtraWork`                    | `GpuDraws`, from 0 to 1000, and `CpuMicroseconds`, from 0 to 10000: more work for every frame, none by default   |
+
+`ExtraWork` is a load for measuring frame pacing, as
+[Library/gui-2](../../Library/gui-2/README.md#input-latency) does with and without NVIDIA Reflex's
+boost: the GPU draws the ground again `GpuDraws` times before the scene, without depth, so that
+each draw shades every pixel that it covers, which the frame's clear then covers, and each frame's
+simulation spins for `CpuMicroseconds`. On the RTX 5090 Laptop GPU, in its highest power state, a
+draw takes about 0.039 ms. With extra work, the card says how much, as in
+`Extra work = 40 GPU draws, 0 CPU microseconds a frame`, on the line after `Car`.
 
 A setting that's wrong, like a material that SimplePaint rejects, keeps its default, and the
 card says what's wrong with it. Tune a material in
@@ -97,16 +107,17 @@ Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2 --all-scripts
 ```
 
 The tests in `Test/spinning-car-test-2` check, without a window, the car's path and turn, the
-stationary car, what S, F2 and the window's focus do, that the card stays out of the car's path,
-the settings file, and frames drawn offscreen with the GPU. `Test/meshes` checks that the car
-mesh is what SimplePaint accepts. The scripts in `Test/spinning-car-test-2/Scripts` run the real
-test on a fixed clock, as [Library/gui-2](../../Library/gui-2/README.md#testing) describes, and
-check where the car is frame by frame, and what S, F2, the PerfBar's buttons, the mouse
-sensitivity's shortcuts and the window's focus do. The state that scripts save and check has
-`CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's, whose widgets have
-the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`, `InfoCard/1` and so on, with
-what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and what's wrong with
-`Settings.json` as `Notice/0`, `Notice/1` and so on.
+stationary car, what S, F2 and the window's focus do, that the card stays out of the car's path, the
+settings file, and frames drawn offscreen with the GPU, the same with extra work as without.
+`Test/meshes` checks that the car mesh is what SimplePaint accepts. The scripts in
+`Test/spinning-car-test-2/Scripts` run the real test on a fixed clock, as
+[Library/gui-2](../../Library/gui-2/README.md#testing) describes, and check where the car is frame
+by frame, and what S, F2, the PerfBar's buttons, the mouse sensitivity's shortcuts and the window's
+focus do. The state that scripts save and check has `CarPosition`, `CarTurn`, `Stationary` and
+`TextShown`, and the interface's, whose widgets have the card as `InfoCard`, of kind `Card`, its
+lines as `InfoCard/0`, `InfoCard/1` and so on, with what each says as its `Label`, like
+`InfoCard/4`'s `Car = Moving`, and what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and
+so on.
 
 ## Layout
 
@@ -116,8 +127,8 @@ what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and what's wr
 | `src/lib.rs`          | The test's parts, as a library that `Test/spinning-car-test-2` tests                                       |
 | `src/spinning_car.rs` | The test as a `Program`: where the car is, the keys, and the state                                         |
 | `src/controls.rs`     | What S does                                                                                                |
-| `src/scene.rs`        | The objects and their colors, the camera and the animation                                                 |
-| `src/settings.rs`     | The materials and the sphere's resolution, and their defaults                                              |
+| `src/scene.rs`        | The objects and their colors, the camera, the animation and the extra draws                                |
+| `src/settings.rs`     | The materials, the sphere's resolution and the extra work, and their defaults                              |
 | `build.rs`            | Compiles SimplePaint's shaders for six materials, and its unlit one for the ground's and the cube's colors |
 | `HumanRun.ps1`        | Builds the test and runs it on the primary display, for people to use                                      |
 | `HumanRun.cmd`        | Runs `HumanRun.ps1`, for double-clicking in File Explorer                                                  |
