@@ -81,6 +81,7 @@ try {
 }
 
 static void Run(string[] arguments) {
+    ProgramWindow.SeeScreenPixels();
     string? program = null;
     var display = "015JSG";
     var seconds = 3.0;
@@ -815,8 +816,13 @@ static partial class ProgramWindow {
     private static partial bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetForegroundWindow();
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetProcessDpiAwarenessContext(IntPtr context);
 
     const uint PW_CLIENTONLY = 1;
+    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
+    static readonly IntPtr PerMonitorAwareV2 = -4;
     // Asks the desktop compositor for the window's contents, so that
     // PrintWindow gets what Direct3D draws, which it doesn't without it.
     // WinUser.h defines it, but PrintWindow's documentation doesn't list it.
@@ -839,6 +845,17 @@ static partial class ProgramWindow {
             }
         }
         return IntPtr.Zero;
+    }
+
+    // Makes Windows give this process the sizes of windows in the screen's
+    // pixels, as the programs, which are per-monitor DPI aware, see them. On
+    // a display at 150%, Windows otherwise scales them down to 96 DPI, so a
+    // 3840 x 2160 window's client area is 2560 x 1440, and PrintWindow
+    // captures only that much of it.
+    public static void SeeScreenPixels() {
+        if (!SetProcessDpiAwarenessContext(PerMonitorAwareV2)) {
+            throw new Win32Exception();
+        }
     }
 
     // The window that has focus, or none.
