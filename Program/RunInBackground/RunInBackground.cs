@@ -43,13 +43,13 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 
 const string Usage = """
-    Usage: RunInBackground.ps1 <program> [options]
+    Usage: RunInBackground.ps1 <program> --display <identifier> [options]
 
       <program>               The program to run, like game-input-demo: the name
                               of its folder in Program
 
       --display <identifier>  The display to open on, as IdentifyDisplays prints
-                              it.
+                              it
       --seconds <seconds>     How long the program runs before the screenshot. 3
                               by default
       --screenshot <path>     Where to save the screenshot of the window's
@@ -79,7 +79,7 @@ try {
 static void Run(string[] arguments) {
     ProgramWindow.SeeScreenPixels();
     string? program = null;
-    var display = "015JSG";
+    string? display = null;
     var seconds = 3.0;
     string? screenshot = null;
     var keepOpen = false;
@@ -135,6 +135,9 @@ static void Run(string[] arguments) {
     }
     if (program == null) {
         throw new FailureException($"Name the program to run\n\n{Usage}");
+    }
+    if (display == null) {
+        throw new FailureException($"Name the display to open on, with --display\n\n{Usage}");
     }
 
     // This file is in Program\RunInBackground. The repository's Cargo

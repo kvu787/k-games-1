@@ -6,10 +6,9 @@ it without your mouse and keyboard. It's how coding agents run the programs whil
 other windows, or while your machine is locked, which works the same.
 
 ```powershell
-Program\RunInBackground\RunInBackground.ps1 game-input-demo
-Program\RunInBackground\RunInBackground.ps1 ui-showcase --display KXGR16 --keep-open
-Program\RunInBackground\RunInBackground.ps1 ui-showcase --script Test\ui-showcase\Scripts\Sliders.json
-Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display <id>
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display <id> --script Test\ui-showcase\Scripts\Sliders.json
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display <id> --all-scripts
 ```
 
 The program opens with `--display`, `--no-activate` and `--no-input`, which every program built on
@@ -50,7 +49,7 @@ builds it into its own cache first. It needs the .NET 10 SDK.
 | Argument              | Value                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its exe has its package's name, like `game-input-demo.exe` |
-| `--display <id>`      | The identifier of the display to open on.                                                                                       |
+| `--display <id>`      | The identifier of the display to open on. It's required                                                                         |
 | `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default                                                                   |
 | `--screenshot <path>` | Where to save the screenshot, as a PNG. `target\RunInBackground\<program>.png` by default                                       |
 | `--keep-open`         | Leaves the program running after the screenshot                                                                                 |

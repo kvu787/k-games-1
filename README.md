@@ -126,7 +126,7 @@ The Cargo workspace's `Cargo.lock` and `target` folder are at the root.
 ```powershell
 cargo build --release --workspace
 cargo test --workspace
-Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display <id> --all-scripts
 ```
 
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too.
