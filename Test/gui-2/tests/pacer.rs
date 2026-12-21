@@ -397,7 +397,7 @@ fn the_wait_timer_wakes_for_a_window_message() {
         let ten_seconds = 10 * clock::frequency();
         window.pump();
 
-        assert!(PostMessageW(Some(window.hwnd()), WM_APP as u32, WPARAM(0), LPARAM(0)).as_bool());
+        assert!(PostMessageW(window.hwnd(), WM_APP as u32, 0, 0).as_bool());
         let start = clock::now();
         timer.wait_until_or_message(start + ten_seconds);
         let elapsed = clock::milliseconds(clock::now() - start);
@@ -405,11 +405,11 @@ fn the_wait_timer_wakes_for_a_window_message() {
         window.pump();
 
         // An HWND isn't Send, so the other thread takes its value.
-        let hwnd = window.hwnd().0 as usize;
+        let hwnd = window.hwnd() as usize;
         let start = clock::now();
         let poster = std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(20));
-            PostMessageW(Some(HWND(hwnd as *mut _)), WM_APP as u32, WPARAM(0), LPARAM(0)).as_bool()
+            PostMessageW(hwnd as HWND, WM_APP as u32, 0, 0).as_bool()
         });
         timer.wait_until_or_message(start + ten_seconds);
         let elapsed = clock::milliseconds(clock::now() - start);

@@ -106,11 +106,12 @@ impl Changing {
             list.SetGraphicsRootConstantBufferView(1, colors);
             list.IASetVertexBuffers(
                 0,
-                Some(&[D3D12_VERTEX_BUFFER_VIEW {
+                1,
+                Some(&D3D12_VERTEX_BUFFER_VIEW {
                     BufferLocation: buffer.gpu_address(0),
                     SizeInBytes: self.vertex_bytes as u32,
                     StrideInBytes: size_of::<Vertex>() as u32,
-                }]),
+                }),
             );
             list.IASetIndexBuffer(Some(&D3D12_INDEX_BUFFER_VIEW {
                 BufferLocation: buffer.gpu_address(self.vertex_bytes),

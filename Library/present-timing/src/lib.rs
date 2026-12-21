@@ -234,9 +234,9 @@ impl Corrector {
 pub fn frequency() -> i64 {
     static FREQUENCY: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     *FREQUENCY.get_or_init(|| {
-        let mut value = 0;
+        let mut value = 0i64;
         unsafe {
-            let _ = QueryPerformanceFrequency(&mut value);
+            let _ = QueryPerformanceFrequency((&raw mut value).cast());
         }
         value.max(1)
     })

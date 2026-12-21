@@ -14,7 +14,7 @@ pub fn loaded() -> Vec<PathBuf> {
         let snapshot = loop {
             let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE as u32, 0);
             // INVALID_HANDLE_VALUE.
-            if snapshot.0 as isize != -1 {
+            if snapshot as isize != -1 {
                 break snapshot;
             }
             let error = std::io::Error::last_os_error();

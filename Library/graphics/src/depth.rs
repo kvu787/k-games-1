@@ -55,7 +55,7 @@ impl DepthBuffer {
     // of it.
     pub fn clear(&mut self, gpu: &Gpu, frame: &Frame) -> Result<D3D12_CPU_DESCRIPTOR_HANDLE> {
         let view = self.view(gpu, frame)?;
-        unsafe { frame.list.ClearDepthStencilView(view, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, &[]) };
+        unsafe { frame.list.ClearDepthStencilView(view, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, 0, core::ptr::null()) };
         Ok(view)
     }
 }

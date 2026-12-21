@@ -20,9 +20,11 @@
 //    memory.
 
 use std::mem::ManuallyDrop;
+use std::ptr::null_mut;
 
+use windows_api::create;
 use windows_bindings_raw::*;
-use windows_core::{Error, Interface, Result};
+use windows_core::{Error, Interface, PCWSTR, Result};
 
 const BUFFER_COUNT: u32 = 2;
 
@@ -66,15 +68,14 @@ impl Renderer {
     pub fn new(window: HWND, vsync: bool) -> Result<Renderer> {
         unsafe {
             let debug = cfg!(debug_assertions) && enable_debug_layer();
-            let factory: IDXGIFactory6 = CreateDXGIFactory2(0)?;
+            let factory: IDXGIFactory6 = create(|iid, factory| CreateDXGIFactory2(0, iid, factory))?;
             // The GPU that the window's display is plugged into, so that its
             // frames go straight to the screen. Drawn by another GPU, every
             // frame would be copied to this one first.
             let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST as u32);
             let adapter = adapter_of_monitor(&factory, monitor)?;
-            let mut device: Option<ID3D12Device> = None;
-            D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut device)?;
-            let device = device.ok_or_else(|| Error::new(E_FAIL, "There's no device."))?;
+            let device: ID3D12Device =
+                create(|iid, device| D3D12CreateDevice(adapter.as_raw(), D3D_FEATURE_LEVEL_11_0, iid, device))?;
             let queue: ID3D12CommandQueue =
                 device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
                     Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -90,7 +91,7 @@ impl Renderer {
                     Count: 1,
                     Quality: 0,
                 },
-                BufferUsage: DXGI_USAGE(DXGI_USAGE_RENDER_TARGET_OUTPUT),
+                BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
                 BufferCount: BUFFER_COUNT,
                 SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
                 Flags: SWAP_CHAIN_FLAGS,
@@ -139,8 +140,8 @@ impl Renderer {
             list.Close().ok()?;
 
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
-            let fence_event = CreateEventW(None, false, false, None);
-            if fence_event.0.is_null() {
+            let fence_event = CreateEventW(null_mut(), false.into(), false.into(), PCWSTR::null());
+            if fence_event.is_null() {
                 return Err(Error::from_thread());
             }
 
@@ -170,7 +171,7 @@ impl Renderer {
         if !self.frame_latency_signaled {
             // A wait of 0 milliseconds only checks.
             let wait = unsafe { WaitForSingleObject(self.frame_latency_waitable, 0) };
-            self.frame_latency_signaled = wait == WAIT_OBJECT_0 as u32;
+            self.frame_latency_signaled = wait == WAIT_OBJECT_0.0 as u32;
         }
         self.frame_latency_signaled && self.gpu_finished()
     }
@@ -196,11 +197,16 @@ impl Renderer {
             }
             // QS_ALLINPUT: any message that comes for the window's thread
             // ends the wait too, so the window answers while it waits.
-            let wait =
-                MsgWaitForMultipleObjects(Some(&handles), false, INFINITE, QS_ALLINPUT as u32);
+            let wait = MsgWaitForMultipleObjects(
+                handles.len() as u32,
+                handles.as_ptr(),
+                false.into(),
+                INFINITE,
+                QS_ALLINPUT as u32,
+            );
             // The wait took the waitable object's signal if that's what
             // ended it, the first handle.
-            if !self.frame_latency_signaled && wait == WAIT_OBJECT_0 as u32 {
+            if !self.frame_latency_signaled && wait == WAIT_OBJECT_0.0 as u32 {
                 self.frame_latency_signaled = true;
             }
         }
@@ -222,22 +228,22 @@ impl Renderer {
             let view = D3D12_CPU_DESCRIPTOR_HANDLE {
                 ptr: self.views.GetCPUDescriptorHandleForHeapStart().ptr + index * self.view_size,
             };
-            self.list.ResourceBarrier(&[transition(
+            self.list.ResourceBarrier(1, &transition(
                 buffer,
                 D3D12_RESOURCE_STATE_PRESENT,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
-            )]);
-            self.list.ClearRenderTargetView(view, &color, &[]);
-            self.list.ResourceBarrier(&[transition(
+            ));
+            self.list.ClearRenderTargetView(view, color.as_ptr(), 0, core::ptr::null());
+            self.list.ResourceBarrier(1, &transition(
                 buffer,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
                 D3D12_RESOURCE_STATE_PRESENT,
-            )]);
+            ));
             self.list.Close().ok()?;
 
             // 2. A sync interval of 1 waits for the next refresh, and 0
             //    doesn't.
-            self.queue.ExecuteCommandLists(&[Some(self.list.cast()?)]);
+            self.queue.ExecuteCommandLists(1, &Some(self.list.cast()?));
             let (sync_interval, flags) = if self.vsync {
                 (1, 0)
             } else {
@@ -339,10 +345,7 @@ unsafe fn adapter_of_monitor(factory: &IDXGIFactory6, monitor: HMONITOR) -> Resu
         ) {
             // Every output of the adapter, until there are no more.
             let mut output_index = 0;
-            let mut slot: Option<IDXGIOutput> = None;
-            while adapter.EnumOutputs(output_index, &mut slot).is_ok()
-                && let Some(output) = slot.take()
-            {
+            while let Ok(output) = adapter.EnumOutputs(output_index) {
                 let mut description = DXGI_OUTPUT_DESC::default();
                 output.GetDesc(&mut description).ok()?;
                 if description.Monitor == monitor {
@@ -364,10 +367,7 @@ unsafe fn adapter_of_monitor(factory: &IDXGIFactory6, monitor: HMONITOR) -> Resu
 // installed. Before the device is created.
 unsafe fn enable_debug_layer() -> bool {
     unsafe {
-        let mut debug: Option<ID3D12Debug> = None;
-        if D3D12GetDebugInterface(&mut debug).is_ok()
-            && let Some(debug) = debug
-        {
+        if let Ok(debug) = create::<ID3D12Debug>(|iid, debug| D3D12GetDebugInterface(iid, debug)) {
             debug.EnableDebugLayer();
             return true;
         }

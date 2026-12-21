@@ -30,13 +30,13 @@ impl Frame {
         unsafe {
             let view = if srgb { self.srgb_view } else { self.view };
             self.list.OMSetRenderTargets(1, Some(&view), false, depth.as_ref().map(|depth| depth as *const _));
-            self.list.RSSetViewports(&[self.viewport()]);
-            self.list.RSSetScissorRects(&[RECT {
+            self.list.RSSetViewports(1, &self.viewport());
+            self.list.RSSetScissorRects(1, &RECT {
                 left: 0,
                 top: 0,
                 right: self.width as i32,
                 bottom: self.height as i32,
-            }]);
+            });
         }
     }
 
@@ -52,7 +52,7 @@ impl Frame {
     }
 
     pub unsafe fn clear(&self, color: [f32; 4]) {
-        unsafe { self.list.ClearRenderTargetView(self.view, &color, &[]) };
+        unsafe { self.list.ClearRenderTargetView(self.view, color.as_ptr(), 0, core::ptr::null()) };
     }
 }
 
@@ -94,11 +94,11 @@ impl Readback {
             device.GetCopyableFootprints(&description, 0, 1, 0, Some(&mut footprint), None, None, Some(&mut total));
             let buffer = create_buffer(device, total, D3D12_HEAP_TYPE_READBACK, D3D12_RESOURCE_STATE_COPY_DEST)?;
             let list = &frame.list;
-            list.ResourceBarrier(&[transition(
+            list.ResourceBarrier(1, &transition(
                 &frame.target,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
                 D3D12_RESOURCE_STATE_COPY_SOURCE,
-            )]);
+            ));
             let destination = D3D12_TEXTURE_COPY_LOCATION {
                 pResource: std::mem::transmute_copy(&buffer),
                 Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
@@ -110,11 +110,11 @@ impl Readback {
                 Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
             };
             list.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
-            list.ResourceBarrier(&[transition(
+            list.ResourceBarrier(1, &transition(
                 &frame.target,
                 D3D12_RESOURCE_STATE_COPY_SOURCE,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
-            )]);
+            ));
             Ok(Self {
                 buffer,
                 footprint,
@@ -130,7 +130,7 @@ impl Readback {
         gpu.wait_for(fence)?;
         unsafe {
             let mut mapped = std::ptr::null_mut();
-            self.buffer.Map(0, None, &mut mapped).ok()?;
+            self.buffer.Map(0, None, Some(&mut mapped)).ok()?;
             let pitch = self.footprint.Footprint.RowPitch as usize;
             let row = self.width as usize * 4;
             let mut pixels = Vec::with_capacity(row * self.height as usize);

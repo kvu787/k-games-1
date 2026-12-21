@@ -31,7 +31,7 @@ impl ScanLine {
     // name, like \\.\DISPLAY1.
     pub fn open(monitor: HMONITOR) -> Result<ScanLine, String> {
         let mut info = MONITORINFOEXW::default();
-        info.Base.cbSize = size_of::<MONITORINFOEXW>() as u32;
+        info.base.cbSize = size_of::<MONITORINFOEXW>() as u32;
         if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {
             return Err(format!(
                 "Couldn't find the display's device name: {}",
@@ -70,7 +70,7 @@ impl ScanLine {
         }
         Ok(Position {
             line: scan.ScanLine,
-            vertical_blank: scan.InVerticalBlank,
+            vertical_blank: scan.InVerticalBlank != 0,
         })
     }
 }
@@ -84,15 +84,15 @@ impl Drop for ScanLine {
 
 // The performance counter's time now.
 pub fn now() -> i64 {
-    let mut time = 0;
-    let _ = unsafe { QueryPerformanceCounter(&mut time) };
+    let mut time = 0i64;
+    let _ = unsafe { QueryPerformanceCounter((&raw mut time).cast()) };
     time
 }
 
 // The performance counter's ticks a second.
 pub fn frequency() -> i64 {
-    let mut frequency = 0;
-    let _ = unsafe { QueryPerformanceFrequency(&mut frequency) };
+    let mut frequency = 0i64;
+    let _ = unsafe { QueryPerformanceFrequency((&raw mut frequency).cast()) };
     frequency
 }
 

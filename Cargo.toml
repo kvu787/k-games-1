@@ -86,3 +86,7 @@ windows-rdl = "0.102.0"
 # not for what their callers must do, and the code's comments are //
 # comments, which clippy doesn't read as docs.
 missing_safety_doc = "allow"
+# windows-bindgen gives Windows' handles, like HWND, HMONITOR and HANDLE, as
+# raw pointers, which Windows checks and never lets its callers dereference,
+# so a function that takes one and hands it to Windows needn't be unsafe.
+not_unsafe_ptr_arg_deref = "allow"

@@ -27,6 +27,8 @@
 // the wait on a Windows 11 high-resolution waitable timer, waking at once for
 // window messages, and `spin_until` spins only the last `SPIN_TAIL_MS`, on
 // the clock alone, without handling messages, then the frame starts.
+use std::ptr::null_mut;
+
 use graphics::Shown;
 use present_timing::PresentMode;
 use windows_bindings_raw::*;
@@ -285,8 +287,8 @@ pub struct WaitTimer {
 impl WaitTimer {
     pub fn new() -> Result<Self> {
         let flags = (CREATE_WAITABLE_TIMER_MANUAL_RESET | CREATE_WAITABLE_TIMER_HIGH_RESOLUTION) as u32;
-        let handle = unsafe { CreateWaitableTimerExW(None, PCWSTR::null(), flags, TIMER_ALL_ACCESS as u32) };
-        if handle.0.is_null() {
+        let handle = unsafe { CreateWaitableTimerExW(null_mut(), PCWSTR::null(), flags, TIMER_ALL_ACCESS as u32) };
+        if handle.is_null() {
             return Err(Error::from_thread());
         }
         Ok(Self { handle })
@@ -302,11 +304,11 @@ impl WaitTimer {
         // A negative due time is relative, in 100-nanosecond intervals.
         let ticks_100ns = (remaining as i128 * 10_000_000 / clock::frequency() as i128).max(1) as i64;
         let due = -ticks_100ns;
-        let armed = unsafe { SetWaitableTimerEx(self.handle, &due, 0, None, None, None, 0) }.as_bool();
+        let armed = unsafe { SetWaitableTimerEx(self.handle, (&raw const due).cast(), 0, None, null_mut(), null_mut(), 0) }.as_bool();
         if armed {
             let handles = [self.handle];
             unsafe {
-                let _ = MsgWaitForMultipleObjects(Some(&handles), false, INFINITE, QS_ALLINPUT as u32);
+                let _ = MsgWaitForMultipleObjects(handles.len() as u32, handles.as_ptr(), false.into(), INFINITE, QS_ALLINPUT as u32);
             }
         }
     }

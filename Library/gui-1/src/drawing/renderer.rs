@@ -33,7 +33,7 @@ impl Renderer {
     pub fn new(gpu: &Gpu) -> Result<Self> {
         unsafe {
             let device = &gpu.device;
-            let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER)?;
+            let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER.as_ptr().cast(), VERTEX_SHADER.len())?;
             // Premultiplied alpha.
             let blend = D3D12_RENDER_TARGET_BLEND_DESC {
                 BlendEnable: true.into(),
@@ -139,7 +139,7 @@ impl Renderer {
         unsafe {
             let commands = &frame.list;
             if !uploads.is_empty() {
-                commands.ResourceBarrier(&[transition(&self.atlas, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST)]);
+                commands.ResourceBarrier(1, &transition(&self.atlas, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST));
                 for glyph in &uploads {
                     let row_pitch = pitch(glyph.width);
                     let bytes = upload.bytes_mut();
@@ -172,7 +172,7 @@ impl Renderer {
                     commands.CopyTextureRegion(&destination, glyph.x, glyph.y, 0, &source, None);
                     offset += (row_pitch * glyph.height as usize).next_multiple_of(ALIGNMENT);
                 }
-                commands.ResourceBarrier(&[transition(&self.atlas, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)]);
+                commands.ResourceBarrier(1, &transition(&self.atlas, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE));
             }
 
             let count = list.instance_count() as u32;
@@ -182,14 +182,14 @@ impl Renderer {
             frame.bind(false, None);
             commands.SetPipelineState(&self.pipeline);
             commands.SetGraphicsRootSignature(&self.root_signature);
-            commands.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
+            commands.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
             let constants = [frame.width as f32, frame.height as f32, 0.0, 0.0];
             commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
             commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));
             commands.SetGraphicsRootShaderResourceView(2, upload.gpu_address(clips_at));
             commands.SetGraphicsRootShaderResourceView(3, upload.gpu_address(points_at));
             commands.SetGraphicsRootDescriptorTable(4, self.descriptors.gpu(0));
-            commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+            commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
             commands.DrawInstanced(4, count, 0, 0);
         }
         Ok(())

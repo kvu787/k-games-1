@@ -76,7 +76,7 @@ pub fn enumerate() -> Result<Vec<Display>> {
     let mut displays = Vec::new();
     for monitor in monitors()? {
         let mut info = MONITORINFOEXW::default();
-        info.Base.cbSize = size_of::<MONITORINFOEXW>() as u32;
+        info.base.cbSize = size_of::<MONITORINFOEXW>() as u32;
         unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.ok()?;
         let gdi_name = from_wide(&info.szDevice);
         let mut dpi = [USER_DEFAULT_SCREEN_DPI as u32; 2];
@@ -88,9 +88,9 @@ pub fn enumerate() -> Result<Vec<Display>> {
             connection,
             device_path,
             monitor,
-            area: info.Base.rcMonitor,
-            work_area: info.Base.rcWork,
-            primary: info.Base.dwFlags & MONITORINFOF_PRIMARY as u32 != 0,
+            area: info.base.rcMonitor,
+            work_area: info.base.rcWork,
+            primary: info.base.dwFlags & MONITORINFOF_PRIMARY as u32 != 0,
             dpi: dpi[0],
             refresh_rate,
         };
@@ -135,7 +135,7 @@ impl PerMonitorAware {
 impl Drop for PerMonitorAware {
     fn drop(&mut self) {
         // Null if it couldn't be changed, so there's nothing to put back.
-        if !self.0.0.is_null() {
+        if !self.0.is_null() {
             unsafe { SetThreadDpiAwarenessContext(self.0) };
         }
     }
@@ -163,11 +163,11 @@ fn monitors() -> Result<Vec<HMONITOR>> {
         _area: *mut RECT,
         monitors: LPARAM,
     ) -> BOOL {
-        unsafe { (*(monitors.0 as *mut Vec<HMONITOR>)).push(monitor) };
+        unsafe { (*(monitors as *mut Vec<HMONITOR>)).push(monitor) };
         true.into()
     }
     let mut monitors = Vec::new();
-    unsafe { EnumDisplayMonitors(None, None, Some(add), LPARAM(&raw mut monitors as isize)) }
+    unsafe { EnumDisplayMonitors(core::ptr::null_mut(), core::ptr::null(), Some(add), &raw mut monitors as LPARAM) }
         .ok()?;
     Ok(monitors)
 }

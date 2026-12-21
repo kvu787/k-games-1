@@ -74,7 +74,7 @@ pub fn processes() -> Result<Vec<Process>, String> {
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS as u32, 0);
         // INVALID_HANDLE_VALUE.
-        if snapshot.0 as isize == -1 {
+        if snapshot as isize == -1 {
             return Err(format!("Couldn't list the processes: {}", std::io::Error::last_os_error()));
         }
         let mut entry = PROCESSENTRY32W {

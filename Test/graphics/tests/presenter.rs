@@ -8,11 +8,12 @@
 // next frame can begin: only once the GPU has finished the last one. And how
 // the main loop waits for that.
 
+use std::ptr::null_mut;
 use std::time::{Duration, Instant};
 
 use graphics::{AdapterChoice, Gpu, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
 use windows_bindings_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
-use windows_core::{Error, HRESULT};
+use windows_core::{Error, HRESULT, PCWSTR};
 
 const FAILED: HRESULT = HRESULT(0x887A0001_u32 as i32);
 
@@ -140,8 +141,8 @@ fn the_wait_for_a_frame_ends_with_its_time_while_the_gpu_is_busy() {
     let hold = Hold::new(&gpu);
     let last_frame = gpu.signal().unwrap();
     Release::after(&hold, Duration::from_secs(5));
-    let event = unsafe { CreateEventW(None, false, false, None) };
-    assert!(!event.0.is_null());
+    let event = unsafe { CreateEventW(null_mut(), false.into(), false.into(), PCWSTR::null()) };
+    assert!(!event.is_null());
 
     let start = Instant::now();
     let taken = wait_for_frame(&gpu, last_frame, event, None, 50).unwrap();
@@ -152,7 +153,7 @@ fn the_wait_for_a_frame_ends_with_its_time_while_the_gpu_is_busy() {
 
     // DXGI's waitable object, signaled, ends it at once, and its signal is
     // taken.
-    let waitable = unsafe { CreateEventW(None, true, true, None) };
+    let waitable = unsafe { CreateEventW(null_mut(), true.into(), true.into(), PCWSTR::null()) };
     let start = Instant::now();
     assert!(wait_for_frame(&gpu, last_frame, event, Some(waitable), INFINITE).unwrap());
     assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());

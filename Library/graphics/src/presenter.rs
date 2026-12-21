@@ -17,7 +17,7 @@
 
 use windows_api::check_handle;
 use windows_bindings_raw::*;
-use windows_core::{BOOL, Error, Interface, Result};
+use windows_core::{BOOL, Error, Interface, PCWSTR, Result};
 
 use crate::resources::{DescriptorHeap, command_list, create_target_views, execute, transition};
 use crate::{Frame, Gpu, TARGET_FORMAT};
@@ -68,7 +68,7 @@ impl Presenter {
                 Height: height.max(1),
                 Format: TARGET_FORMAT,
                 SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-                BufferUsage: DXGI_USAGE(DXGI_USAGE_RENDER_TARGET_OUTPUT),
+                BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
                 BufferCount: BUFFER_COUNT,
                 SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
                 Flags: FLAGS,
@@ -90,8 +90,8 @@ impl Presenter {
             let waitable = swap_chain.GetFrameLatencyWaitableObject();
             let views = DescriptorHeap::new(&gpu.device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, BUFFER_COUNT * 2, false)?;
             let (allocator, list) = command_list(&gpu.device)?;
-            let fence_event = CreateEventW(None, false, false, None);
-            check_handle(fence_event.0)?;
+            let fence_event = CreateEventW(std::ptr::null_mut(), false.into(), false.into(), PCWSTR::null());
+            check_handle(fence_event)?;
             let mut presenter = Self {
                 swap_chain,
                 waitable,
@@ -163,7 +163,7 @@ impl Presenter {
     // DXGI's queue has room. Never blocks.
     pub fn poll_ready(&mut self, gpu: &Gpu) -> bool {
         if !self.waitable_signaled {
-            self.waitable_signaled = unsafe { WaitForSingleObject(self.waitable, 0) } == WAIT_OBJECT_0 as u32;
+            self.waitable_signaled = unsafe { WaitForSingleObject(self.waitable, 0) } == WAIT_OBJECT_0.0 as u32;
         }
         frame_can_begin(self.waitable_signaled, gpu, self.last_frame)
     }
@@ -195,8 +195,10 @@ impl Presenter {
             return Shown::Before;
         }
         let handles = [self.waitable];
-        let result = unsafe { MsgWaitForMultipleObjects(Some(&handles), false, milliseconds, QS_ALLINPUT as u32) };
-        self.waitable_signaled = result == WAIT_OBJECT_0 as u32;
+        let result = unsafe {
+            MsgWaitForMultipleObjects(handles.len() as u32, handles.as_ptr(), false.into(), milliseconds, QS_ALLINPUT as u32)
+        };
+        self.waitable_signaled = result == WAIT_OBJECT_0.0 as u32;
         if self.waitable_signaled { Shown::Now } else { Shown::NotYet }
     }
 
@@ -209,11 +211,11 @@ impl Presenter {
             self.list.Reset(&self.allocator, None).ok()?;
             let index = self.swap_chain.GetCurrentBackBufferIndex() as usize;
             let target = self.buffers[index].clone();
-            self.list.ResourceBarrier(&[transition(
+            self.list.ResourceBarrier(1, &transition(
                 &target,
                 D3D12_RESOURCE_STATE_PRESENT,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
-            )]);
+            ));
             Ok(Frame {
                 list: self.list.clone(),
                 target,
@@ -239,15 +241,15 @@ impl Presenter {
     // pixels, can go as the error ends the frame.
     pub fn present(&mut self, gpu: &mut Gpu, frame: Frame) -> Result<u64> {
         unsafe {
-            frame.list.ResourceBarrier(&[transition(
+            frame.list.ResourceBarrier(1, &transition(
                 &frame.target,
                 D3D12_RESOURCE_STATE_RENDER_TARGET,
                 D3D12_RESOURCE_STATE_PRESENT,
-            )]);
+            ));
             frame.list.Close().ok()?;
             execute(&gpu.queue, &frame.list)?;
             let (interval, flags) = present_arguments(self.vsync);
-            let _ = QueryPerformanceCounter(&mut self.present_time);
+            let _ = QueryPerformanceCounter((&raw mut self.present_time).cast());
             let swap_chain = &self.swap_chain;
             // Present's DXGI_STATUS codes are successes, which change nothing
             // here. A flip model swap chain never returns DXGI_STATUS_OCCLUDED.
@@ -305,8 +307,10 @@ pub fn wait_for_frame(gpu: &Gpu, last_frame: u64, event: HANDLE, waitable: Optio
     if handles.is_empty() {
         return Ok(false);
     }
-    let result = unsafe { MsgWaitForMultipleObjects(Some(&handles), false, milliseconds, QS_ALLINPUT as u32) };
-    Ok(waitable.is_some() && result == WAIT_OBJECT_0 as u32)
+    let result = unsafe {
+        MsgWaitForMultipleObjects(handles.len() as u32, handles.as_ptr(), false.into(), milliseconds, QS_ALLINPUT as u32)
+    };
+    Ok(waitable.is_some() && result == WAIT_OBJECT_0.0 as u32)
 }
 
 // Present's sync interval and flags: with vertical sync, the frame waits for

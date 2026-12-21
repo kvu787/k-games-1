@@ -16,6 +16,8 @@ gameinput-bindings-raw = { path = "../gameinput-bindings-raw" }
 graphics = { path = "../graphics" }
 json = { path = "../json" }
 present-timing = { path = "../present-timing" }
+# Creates the COM objects that DirectWrite's, DXGI's and D3D12's functions give.
+windows-api = { path = "../windows-api" }
 windows-bindings-raw = { path = "../windows-bindings-raw" }
 
 # Without its proc macros: the one COM object written here, the text

@@ -289,7 +289,7 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
         }
     };
     Some(Event {
-        time: header.TimeStamp,
+        time: unsafe { header.TimeStamp.QuadPart },
         process: header.ProcessId,
         thread: header.ThreadId,
         kind,

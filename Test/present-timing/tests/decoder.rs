@@ -101,7 +101,7 @@ fn a_trace_file_s_layout_whose_properties_go_past_its_end_is_not_taken() {
 fn a_trace_file_s_layout_with_a_struct_inside_itself_is_not_taken() {
     let words = metadata_with(1, |property| {
         property.Flags = PropertyStruct;
-        property.Anonymous.structType = EVENT_PROPERTY_INFO_0_1 {
+        property.Anonymous.structType = EVENT_PROPERTY_INFO_0__structType {
             StructStartIndex: 0,
             NumOfStructMembers: 1,
             padding: 0,

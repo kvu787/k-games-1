@@ -9,9 +9,9 @@ use windows_bindings_raw::{QueryPerformanceCounter, QueryPerformanceFrequency};
 
 // The counter now.
 pub fn now() -> i64 {
-    let mut value = 0;
+    let mut value = 0i64;
     unsafe {
-        let _ = QueryPerformanceCounter(&mut value);
+        let _ = QueryPerformanceCounter((&raw mut value).cast());
     }
     value
 }
@@ -20,9 +20,9 @@ pub fn now() -> i64 {
 pub fn frequency() -> i64 {
     static FREQUENCY: OnceLock<i64> = OnceLock::new();
     *FREQUENCY.get_or_init(|| {
-        let mut value = 0;
+        let mut value = 0i64;
         unsafe {
-            let _ = QueryPerformanceFrequency(&mut value);
+            let _ = QueryPerformanceFrequency((&raw mut value).cast());
         }
         value.max(1)
     })

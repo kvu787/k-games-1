@@ -218,10 +218,10 @@ impl Viewport {
             MaxDepth: 1.0,
         };
         unsafe {
-            commands.ClearRenderTargetView(frame.view, &scene.background, &[rect]);
-            commands.ClearDepthStencilView(depth, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, &[rect]);
-            commands.RSSetViewports(&[viewport]);
-            commands.RSSetScissorRects(&[rect]);
+            commands.ClearRenderTargetView(frame.view, scene.background.as_ptr(), 1, &rect);
+            commands.ClearDepthStencilView(depth, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, 1, &rect);
+            commands.RSSetViewports(1, &viewport);
+            commands.RSSetScissorRects(1, &rect);
 
             // The mesh.
             if self.index_count > 0
@@ -241,11 +241,12 @@ impl Viewport {
                 let start = geometry.gpu_address(0);
                 commands.IASetVertexBuffers(
                     0,
-                    Some(&[D3D12_VERTEX_BUFFER_VIEW {
+                    1,
+                    Some(&D3D12_VERTEX_BUFFER_VIEW {
                         BufferLocation: start,
                         SizeInBytes: self.vertex_bytes as u32,
                         StrideInBytes: size_of::<simple_paint::Vertex>() as u32,
-                    }]),
+                    }),
                 );
                 commands.IASetIndexBuffer(Some(&D3D12_INDEX_BUFFER_VIEW {
                     BufferLocation: geometry.gpu_address(self.vertex_bytes.next_multiple_of(ALIGNMENT)),
@@ -258,7 +259,7 @@ impl Viewport {
             // The overlay, tested against the mesh's depth, then the X-ray's.
             commands.OMSetRenderTargets(1, Some(&frame.view), false, Some(&depth));
             commands.SetGraphicsRootSignature(&self.overlay.root_signature);
-            commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+            commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
             let constants = [view.width, view.height, 0.0004, 0.0];
             for (state, items, at) in [(&self.overlay.tested, &scene.overlay, overlay_at), (&self.overlay.untested, &scene.xray, xray_at)] {
                 if items.is_empty() {
@@ -277,7 +278,7 @@ impl Viewport {
 
 unsafe fn overlay_pipeline(device: &ID3D12Device) -> Result<OverlayPipeline> {
     unsafe {
-        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, OVERLAY_VERTEX)?;
+        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, OVERLAY_VERTEX.as_ptr().cast(), OVERLAY_VERTEX.len())?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
             BlendEnable: true.into(),
             SrcBlend: D3D12_BLEND_ONE,

@@ -69,8 +69,8 @@ impl Renderer {
     // loop's pacing and Offscreen::finish make sure of.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList) -> Result<()> {
         unsafe {
-            frame.list.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
-            frame.list.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+            frame.list.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
+            frame.list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         }
         self.draw_quads(gpu, frame, list.quads())?;
         // With its top left corner, its hot spot, at the pointer.
@@ -112,7 +112,7 @@ impl Renderer {
 // with premultiplied alpha.
 unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8]) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
-        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader)?;
+        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader.as_ptr().cast(), vertex_shader.len())?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
             BlendEnable: true.into(),
             SrcBlend: D3D12_BLEND_ONE,

@@ -132,7 +132,7 @@ impl UploadBuffer {
             let mut mapped = std::ptr::null_mut();
             // The CPU never reads it.
             resource
-                .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }), &mut mapped)
+                .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }), Some(&mut mapped))
                 .ok()?;
             Ok(Self {
                 resource,
@@ -156,7 +156,7 @@ impl UploadBuffer {
     }
 
     pub fn gpu_address(&self, offset: usize) -> D3D12_GPU_VIRTUAL_ADDRESS {
-        D3D12_GPU_VIRTUAL_ADDRESS(unsafe { self.resource.GetGPUVirtualAddress().0 } + offset as u64)
+        unsafe { self.resource.GetGPUVirtualAddress() + offset as u64 }
     }
 }
 
@@ -219,11 +219,11 @@ unsafe fn upload_texture(
         bytes[index * pitch..index * pitch + source.len()].copy_from_slice(source);
     }
     gpu.run(|commands| unsafe {
-        commands.ResourceBarrier(&[transition(
+        commands.ResourceBarrier(1, &transition(
             texture,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
             D3D12_RESOURCE_STATE_COPY_DEST,
-        )]);
+        ));
         let source = D3D12_TEXTURE_COPY_LOCATION {
             pResource: std::mem::transmute_copy(&upload.resource),
             Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
@@ -246,11 +246,11 @@ unsafe fn upload_texture(
             Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
         };
         commands.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
-        commands.ResourceBarrier(&[transition(
+        commands.ResourceBarrier(1, &transition(
             texture,
             D3D12_RESOURCE_STATE_COPY_DEST,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-        )]);
+        ));
     })
 }
 
@@ -344,7 +344,7 @@ pub(crate) unsafe fn command_list(
 
 pub(crate) unsafe fn execute(queue: &ID3D12CommandQueue, list: &ID3D12GraphicsCommandList) -> Result<()> {
     unsafe {
-        queue.ExecuteCommandLists(&[Some(list.cast::<ID3D12CommandList>()?)]);
+        queue.ExecuteCommandLists(1, &Some(list.cast::<ID3D12CommandList>()?));
     }
     Ok(())
 }

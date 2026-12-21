@@ -14,19 +14,19 @@ fn a_window_shows_white_before_its_first_frame() {
         let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
         let window = Window::create("Background", monitor, true).unwrap();
         let (width, height) = window.client_size();
-        let screen = GetDC(None);
-        let memory = CreateCompatibleDC(Some(screen));
+        let screen = GetDC(std::ptr::null_mut());
+        let memory = CreateCompatibleDC(screen);
         // A new bitmap is black, so only what the window paints is white.
         let bitmap = CreateCompatibleBitmap(screen, width as i32, height as i32);
-        let previous = SelectObject(memory, HGDIOBJ(bitmap.0));
+        let previous = SelectObject(memory, bitmap as HGDIOBJ);
         let flags = (PRF_CLIENT | PRF_ERASEBKGND) as isize;
-        SendMessageW(window.hwnd(), WM_PRINT as u32, WPARAM(memory.0 as usize), LPARAM(flags));
+        SendMessageW(window.hwnd(), WM_PRINT as u32, memory as WPARAM, flags);
         let points = [(0, 0), (width / 2, height / 2), (width - 1, height - 1)];
-        let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32).0).collect();
+        let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32)).collect();
         SelectObject(memory, previous);
-        let _ = DeleteObject(HGDIOBJ(bitmap.0));
+        let _ = DeleteObject(bitmap as HGDIOBJ);
         let _ = DeleteDC(memory);
-        ReleaseDC(None, screen);
+        ReleaseDC(std::ptr::null_mut(), screen);
         assert_eq!(pixels, vec![0x00FF_FFFF; points.len()], "the client area at {points:?}, as 0x00BBGGRR");
     }
 }
@@ -64,7 +64,7 @@ fn a_window_moved_off_its_display_says_so() {
         assert!(!about_the_client_area(&window.setup_problems()), "{:?}", window.setup_problems());
         let area = window.cursor_area().unwrap();
         let flags = (SWP_NOSIZE | SWP_NOACTIVATE) as u32;
-        assert!(SetWindowPos(window.hwnd(), None, area.left + 10, area.top, 0, 0, flags).as_bool());
+        assert!(SetWindowPos(window.hwnd(), std::ptr::null_mut(), area.left + 10, area.top, 0, 0, flags).as_bool());
         assert!(about_the_client_area(&window.setup_problems()), "{:?}", window.setup_problems());
     }
 }

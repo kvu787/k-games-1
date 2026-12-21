@@ -8,6 +8,7 @@
 // which, like arrays, are as long as an earlier field says.
 
 use std::collections::HashMap;
+use std::ptr::null_mut;
 
 use windows_bindings_raw::*;
 use windows_core::GUID;
@@ -181,14 +182,14 @@ fn element_size(layout: &Layout, property: &Property, pointer: usize, data: &[u8
 unsafe fn layout(record: &EVENT_RECORD) -> Option<Layout> {
     unsafe {
         let mut size = 0u32;
-        let _ = TdhGetEventInformation(record, None, None, &mut size);
+        let _ = TdhGetEventInformation(record as *const _ as *mut _, 0, null_mut(), null_mut(), &mut size);
         if size == 0 {
             return None;
         }
         // In u64s, for TRACE_EVENT_INFO's alignment.
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
         let info = buffer.as_mut_ptr() as *mut TRACE_EVENT_INFO;
-        if TdhGetEventInformation(record, None, Some(info), &mut size).0 != 0 {
+        if TdhGetEventInformation(record as *const _ as *mut _, 0, null_mut(), info, &mut size) != 0 {
             return None;
         }
         parse(std::slice::from_raw_parts(buffer.as_ptr() as *const u8, size as usize))
