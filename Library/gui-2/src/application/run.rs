@@ -13,13 +13,13 @@
 // Programs start with the cursor's mode that their Settings.json says, in
 // borderless fullscreen, the one supported setup.
 //
-// Frames always present with vertical sync: at the screen's refreshes, or
-// with G-SYNC, as soon as the display is ready for them, and never tearing.
-// DXGI's queue has room again only once the last frame has gone to the
-// screen, so the loop waits for DXGI and messages, without spinning, at most
-// a frame a refresh, and with G-SYNC, NVIDIA's Max Frame Rate holds each
-// frame in Present until its cap lets it go: 224 frames a second on 015JSG,
-// at 240 Hz. Nothing else times the frames.
+// Frames present at once, allowed to tear, without vertical sync of their
+// own: the NVIDIA Control Panel's syncs every flip, with G-SYNC, and
+// NVIDIA's Max Frame Rate holds each frame in Present until its cap lets it
+// go: 224 frames a second on 015JSG, at 240 Hz (see the README's
+// prerequisites). DXGI's queue has room again only once it has let the last
+// frame go, so the loop waits for DXGI and messages, without spinning.
+// Nothing else times the frames.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -141,8 +141,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let (width, height) = window.client_size();
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
-    // before the renderer's buffers and the program's resources go. The
-    // presenter's frames wait for vertical sync, as it starts.
+    // before the renderer's buffers and the program's resources go.
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;

@@ -14,10 +14,13 @@
 // command line says otherwise, and the cursor's mode that it says, in
 // borderless fullscreen, the one supported setup.
 //
-// Frames present with vertical sync, as the presenter starts, and DXGI's
-// queue has room again only once the last frame has gone to the screen, so
-// the loop waits for that, and for messages, instead of spinning: a frame
-// couldn't begin any sooner, and the input is still read as soon as one can.
+// Frames present as soon as they're drawn, without vertical sync of their
+// own: the NVIDIA Control Panel's syncs them, with G-SYNC, and NVIDIA's Max
+// Frame Rate holds each in Present until its cap lets it go (see the
+// README's prerequisites). DXGI's queue has room again only once it has let
+// the last frame go, so the loop waits for that, and for messages, instead
+// of spinning: a frame couldn't begin any sooner, and the input is still
+// read as soon as one can.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is

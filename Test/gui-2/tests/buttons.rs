@@ -153,9 +153,10 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
     assert_eq!(button_sprite(&Canvas::new(17, 17), &fonts).unwrap_err(), "Every pixel is transparent.");
 }
 
-// Every frame waits for vertical sync, so there's nothing to switch: F10 is a
-// key like any other, with Ctrl, Shift and Alt held too, and the program gets
-// its press and its release. The interface has no vertical sync to say.
+// Programs have no vertical sync of their own, so there's nothing to switch:
+// F10 is a key like any other, with Ctrl, Shift and Alt held too, and the
+// program gets its press and its release. The interface has no vertical sync
+// to say.
 #[test]
 fn f10_is_only_a_key() {
     let mut app = new_app();

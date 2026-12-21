@@ -117,7 +117,8 @@ pub const MODE_WIDTH: usize = {
 // How the display took the newest frame: at once, when Windows' events say
 // that its flip was immediate, or at its next refresh. An immediate flip
 // tears without a variable refresh rate, but not with G-SYNC, which starts a
-// new refresh for the frame, so it's immediate with vertical sync on too.
+// new refresh for the frame, so it's immediate with the NVIDIA Control
+// Panel's vertical sync on too.
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();

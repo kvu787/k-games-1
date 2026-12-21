@@ -149,7 +149,7 @@ const SCAN_LINE: &[&str] = &[
 /// program that can't start says why in.
 const CONSOLE: &[&str] = &["AttachConsole", "ATTACH_PARENT_PROCESS"];
 
-/// Waiting for messages and the swap chain together, like with vertical sync.
+/// Waiting for messages and the swap chain together, as the main loops do.
 const WAITING_FOR_MESSAGES: &[&str] = &["MsgWaitForMultipleObjects", "QS_ALLINPUT"];
 
 /// Key names for the keyboard panel, and scan codes for scripted keys.
