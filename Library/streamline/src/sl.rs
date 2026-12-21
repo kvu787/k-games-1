@@ -1,23 +1,17 @@
 // Streamline's C ABI, from the headers of NVIDIA's Streamline SDK 2.14.16
-// (include/sl*.h, MIT): its structures, as repr(C) lays them out on x64, as
-// MSVC does, and the functions that sl.interposer.dll exports, and that
-// slGetFeatureFunction gives for Reflex and PCL. Its C++ references are
-// pointers, and on x64 every function has the one calling convention.
-//
-// Every structure starts with sl::BaseStructure: a pointer to the next in a
-// chain, the structure's type, a GUID, and its version, which Streamline
-// checks, as each structure's constructor sets them in C++.
+// (include/sl*.h, MIT). C++ references are pointers. Every structure starts
+// with sl::BaseStructure, whose type and version Streamline checks.
 
 use core::ffi::{c_char, c_void};
 use std::mem::offset_of;
 
 use windows_core::{GUID, PCSTR, PCWSTR};
 
-// sl::kSDKVersion: 2.14.16, with sl::kSDKVersionMagic below it, which slInit
-// checks against the version of sl.interposer.dll.
+// sl::kSDKVersion, with sl::kSDKVersionMagic in its low bits. slInit checks it
+// against sl.interposer.dll's version.
 pub const SDK_VERSION: u64 = (2 << 48) | (14 << 32) | (16 << 16) | 0xfedc;
 
-// sl::Result, an int, eOk or an error. Streamline's names, for errors.
+// sl::Result.
 pub type Status = i32;
 pub const OK: Status = 0;
 const STATUS_NAMES: [&str; 40] = [
@@ -63,7 +57,6 @@ const STATUS_NAMES: [&str; 40] = [
     "eWarnOutOfVRAM",
 ];
 
-// A status's name, like eErrorNoPlugins, with its number.
 pub fn status_name(status: Status) -> String {
     match usize::try_from(status).ok().and_then(|index| STATUS_NAMES.get(index)) {
         Some(name) => format!("{name} ({status})"),
@@ -109,7 +102,6 @@ impl Base {
 // sl::PFun_LogMessageCallback.
 pub type LogCallback = unsafe extern "C" fn(u32, *const c_char);
 
-// sl::Preferences, version 1.
 #[repr(C)]
 pub struct Preferences {
     pub base: Base,
@@ -133,7 +125,6 @@ pub struct Preferences {
 
 pub const PREFERENCES: GUID = GUID::from_values(0x1ca1_0965, 0xbf8e, 0x432b, [0x8d, 0xa1, 0x67, 0x16, 0xd8, 0x79, 0xfb, 0x14]);
 
-// sl::AdapterInfo, version 1, which names an adapter by its LUID.
 #[repr(C)]
 pub struct AdapterInfo {
     pub base: Base,
@@ -144,7 +135,6 @@ pub struct AdapterInfo {
 
 pub const ADAPTER_INFO: GUID = GUID::from_values(0x0677_315f, 0xa746, 0x4492, [0x9f, 0x42, 0xcb, 0x61, 0x42, 0xc9, 0xc3, 0xd4]);
 
-// sl::Version.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Version {
@@ -153,7 +143,6 @@ pub struct Version {
     pub build: u32,
 }
 
-// sl::FeatureVersion, version 1.
 #[repr(C)]
 pub struct FeatureVersion {
     pub base: Base,
@@ -163,12 +152,11 @@ pub struct FeatureVersion {
 
 pub const FEATURE_VERSION: GUID = GUID::from_values(0x6d5b_51f0, 0x076b, 0x486d, [0x99, 0x95, 0x5a, 0x56, 0x10, 0x43, 0xf5, 0xc1]);
 
-// sl::ReflexMode, a C enum.
+// sl::ReflexMode.
 pub const REFLEX_MODE_OFF: i32 = 0;
 pub const REFLEX_MODE_LOW_LATENCY: i32 = 1;
 pub const REFLEX_MODE_LOW_LATENCY_WITH_BOOST: i32 = 2;
 
-// sl::ReflexOptions, version 1.
 #[repr(C)]
 pub struct ReflexOptions {
     pub base: Base,
@@ -181,8 +169,7 @@ pub struct ReflexOptions {
 
 pub const REFLEX_OPTIONS: GUID = GUID::from_values(0xf03a_f81a, 0x6d0b, 0x4902, [0xa6, 0x51, 0xc4, 0x96, 0x5e, 0x21, 0x54, 0x34]);
 
-// sl::ReflexReport, version 1: the driver's times for one frame, from its
-// markers, in performance counter ticks, and the GPU's in microseconds.
+// Times are in performance counter ticks, except the GPU's, in microseconds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReflexReport {
@@ -209,7 +196,6 @@ pub struct ReflexReport {
 
 pub const REFLEX_REPORT: GUID = GUID::from_values(0x0d56_9b37, 0xa1c8, 0x4453, [0xbe, 0x4d, 0x40, 0xf4, 0xde, 0x57, 0x95, 0x2b]);
 
-// sl::ReflexReport2, version 1.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReflexReport2 {
@@ -224,7 +210,6 @@ pub const REFLEX_REPORT_2: GUID = GUID::from_values(0x68bb_0632, 0x5e1c, 0x402b,
 
 pub const REFLEX_FRAME_REPORT_COUNT: usize = 64;
 
-// sl::ReflexState, version 2.
 #[repr(C)]
 pub struct ReflexState {
     pub base: Base,
@@ -239,7 +224,6 @@ pub struct ReflexState {
 pub const REFLEX_STATE: GUID = GUID::from_values(0xf0bb_5985, 0xdaf9, 0x4728, [0xb2, 0xfd, 0xae, 0x80, 0xa2, 0xbd, 0x79, 0x89]);
 
 impl ReflexState {
-    // As C++'s constructors make it, each report too.
     pub fn new() -> Box<ReflexState> {
         let report = ReflexReport {
             base_next: core::ptr::null_mut(),
@@ -281,7 +265,6 @@ impl ReflexState {
     }
 }
 
-// sl::PCLState, version 1.
 #[repr(C)]
 pub struct PclState {
     pub base: Base,
@@ -290,7 +273,7 @@ pub struct PclState {
 
 pub const PCL_STATE: GUID = GUID::from_values(0xcfa3_2f9b, 0x023c, 0x420e, [0x90, 0x56, 0x68, 0x32, 0xb7, 0x4f, 0x89, 0xb5]);
 
-// The layouts that the headers' static_asserts and MSVC give on x64.
+// The layouts that the headers' static_asserts and MSVC give.
 const _: () = assert!(size_of::<Base>() == 32);
 const _: () = assert!(offset_of!(Preferences, render_api) == 136);
 const _: () = assert!(size_of::<Preferences>() == 144);
@@ -309,7 +292,7 @@ const _: () = assert!(offset_of!(ReflexState, frame_report_2) == 9776);
 const _: () = assert!(size_of::<ReflexState>() == 12848);
 const _: () = assert!(size_of::<PclState>() == 40);
 
-// sl.interposer.dll's exports, from sl_core_api.h.
+// From sl_core_api.h.
 pub type Init = unsafe extern "C" fn(*const Preferences, u64) -> Status;
 pub type Shutdown = unsafe extern "C" fn() -> Status;
 pub type IsFeatureSupported = unsafe extern "C" fn(u32, *const AdapterInfo) -> Status;
@@ -318,11 +301,10 @@ pub type SetD3dDevice = unsafe extern "C" fn(*mut c_void) -> Status;
 pub type UpgradeInterface = unsafe extern "C" fn(*mut *mut c_void) -> Status;
 pub type GetNativeInterface = unsafe extern "C" fn(*mut c_void, *mut *mut c_void) -> Status;
 pub type GetFeatureFunction = unsafe extern "C" fn(u32, PCSTR, *mut *mut c_void) -> Status;
-// sl::FrameToken is a C++ object that Streamline keeps, which the functions
-// that take one take by reference.
+// Streamline keeps the sl::FrameToken, which other functions take by reference.
 pub type GetNewFrameToken = unsafe extern "C" fn(*mut *const c_void, *const u32) -> Status;
 
-// Reflex's functions, from sl_reflex.h, and PCL's, from sl_pcl.h.
+// From sl_reflex.h and sl_pcl.h.
 pub type ReflexGetState = unsafe extern "C" fn(*mut ReflexState) -> Status;
 pub type ReflexSleep = unsafe extern "C" fn(*const c_void) -> Status;
 pub type ReflexSetOptions = unsafe extern "C" fn(*const ReflexOptions) -> Status;

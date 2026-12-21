@@ -1,8 +1,5 @@
-// The ETW events that tell when presents reach the screen, from DXGI and
-// Direct3D 9, the graphics kernel (DxgKrnl), Win32k and the desktop window
-// manager (DWM), and NVIDIA's display driver, as plain data. The session
-// enables these providers with these events, the levels and the keywords
-// that PresentMon uses, so that the times are the same as PresentMon's.
+// The ETW events that tell when presents reach the screen, as plain data. The
+// events, levels and keywords are PresentMon's, so that the times are too.
 
 use windows_bindings_raw::EVENT_RECORD;
 use windows_core::GUID;
@@ -16,7 +13,6 @@ pub const DXGI: GUID = GUID::from_u128(0xca11c036_0102_4a2d_a6ad_f03cfed5d3c9);
 pub const D3D9: GUID = GUID::from_u128(0x783aca0a_790e_4d7f_8451_aa850511c6b9);
 pub const NVIDIA: GUID = GUID::from_u128(0xae4f8626_8265_40d1_a70b_11b64240e8e9);
 
-// A provider to enable: its level, keywords, and the events to let through.
 pub struct Provider {
     pub guid: GUID,
     pub level: u8,
@@ -25,10 +21,7 @@ pub struct Provider {
     pub events: &'static [u16],
 }
 
-// In the order that PresentMon enables them: the kernel's first. EnableTraceEx2
-// with no timeout configures each provider without waiting for it, so the
-// order isn't a promise that the kernel's events come first: the tracker
-// drops the presents that were under way when it started.
+// In PresentMon's order.
 pub const PROVIDERS: [Provider; 6] = [
     Provider {
         guid: DXGKRNL,
@@ -76,17 +69,15 @@ pub const PROVIDERS: [Provider; 6] = [
     },
 ];
 
-// An event, with what's in its header.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {
-    // As the performance counter's ticks.
+    // In the performance counter's ticks.
     pub time: i64,
     pub process: u32,
     pub thread: u32,
     pub kind: Kind,
 }
 
-// The API whose Present call a present came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Runtime {
     Dxgi,
@@ -95,11 +86,10 @@ pub enum Runtime {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
-    // DXGI's and Direct3D 9's Present calls. Direct3D 9's flags are DXGI's
-    // that mean the same.
+    // Direct3D 9's flags are converted to DXGI's.
     PresentStart { runtime: Runtime, swap_chain: u64, flags: u32, sync_interval: i32 },
     PresentStop { runtime: Runtime, result: u32 },
-    // Win32k: a present's token for composition, and its state changes.
+    // Win32k. The key is the present's token for composition.
     TokenCompositionSurfaceObject { key: (u64, u64, u64) },
     TokenStateChanged { key: (u64, u64, u64), state: u32, independent_flip: bool },
     // DxgKrnl.
@@ -108,15 +98,15 @@ pub enum Kind {
     QueuePacketStart { packet_type: u32, submit_sequence: u32, context: u64, present: bool },
     QueuePacketStop { context: u64, submit_sequence: u32 },
     PresentInfo { window: u64 },
-    // A bitblt model present's copy, to the screen or else to the window's
-    // surface for DWM, and the kernel finding the copy unneeded.
+    // A bitblt model present's copy, to the screen or to the window's surface
+    // for DWM, and the kernel finding it unneeded.
     Blit { window: u64, redirected: bool },
     BlitCancel,
     Flip { interval: u32, mmio: bool },
     FlipMultiPlaneOverlay { source: u32, layer: u32 },
     IndependentFlip { submit_sequence: u32, interval: u32 },
     MmioFlip { submit_sequence: u32, flags: u32 },
-    // The status after the flip is None before the event's version 2.
+    // None before the event's version 2.
     MmioFlipMultiPlaneOverlay { submit_sequence: u32, status: Option<u32> },
     VSyncDpc { fence: u64 },
     SyncDpcMultiPlane { planes: Vec<u64>, flip_sequences: Vec<u64> },
@@ -124,14 +114,12 @@ pub enum Kind {
     DwmSchedulePresent,
     DwmGetPresentHistory,
     DwmScheduleSurfaceUpdate { key: (u64, u64, u64) },
-    // DWM taking a present that was copied on the CPU, by its present
-    // history token's data.
+    // DWM took a present that was copied on the CPU.
     DwmFlipChain { token_data: u64, window: u64 },
-    // NVIDIA's display driver: when it means to flip.
+    // When NVIDIA's driver means to flip.
     NvidiaFlipRequest { alloc: u64, source: u32, time: u64, token: u32 },
 }
 
-// Direct3D 9's Present flags, and the DXGI flags that mean the same.
 const D3DPRESENT_DONOTWAIT: u32 = 0x1;
 const D3DPRESENT_DONOTFLIP: u32 = 0x4;
 const D3DPRESENT_FLIPRESTART: u32 = 0x8;
@@ -156,8 +144,6 @@ pub const IN_FRAME: u32 = 3;
 pub const CONFIRMED: u32 = 4;
 pub const DISCARDED: u32 = 6;
 
-// The event as plain data, or None if it's not one of these, or its fields
-// aren't there.
 pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
     let header = &record.EventHeader;
     let id = header.EventDescriptor.Id;
@@ -168,8 +154,7 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
         return None;
     }
     let kind = if provider == NVIDIA {
-        // NVIDIA's provider registers no manifest, so its one event is read
-        // by its fixed layout.
+        // NVIDIA's provider registers no manifest, so this is its layout.
         let data = payload(record);
         if id != 1 || data.len() < 44 {
             return None;
@@ -181,8 +166,8 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
             alloc: read(data, 36, 8)?,
         }
     } else {
-        // Finding an event's fields is most of the cost of decoding, and
-        // the providers send events that aren't read, so those go first.
+        // Finding an event's fields is most of the cost of decoding, so events
+        // that aren't read go first.
         let read = matches!(
             (provider, id),
             (DXGI, 0x2A | 0x37 | 0x2B | 0x38)
@@ -279,8 +264,7 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
             (DWM, 0xC4) => Kind::DwmScheduleSurfaceUpdate {
                 key: (fields.u64("luidSurface")?, fields.u64("PresentCount")?, fields.u64("bindId")?),
             },
-            // The flip chain and the serial number are 4 bytes each, or 8 on
-            // Windows 8.1, and make the token data's high and low halves.
+            // The two make the token data's high and low halves.
             (DWM, 0x45 | 0x46 | 0x65) => Kind::DwmFlipChain {
                 token_data: (fields.u64("ulFlipChain")? << 32) | (fields.u64("ulSerialNumber")? & 0xFFFF_FFFF),
                 window: fields.u64("hwnd")?,

@@ -1,18 +1,7 @@
-// NVIDIA Streamline 2.14.16, with its Reflex and PC Latency (PCL) plugins,
-// hooked by hand: NVIDIA's own way into Reflex for a Direct3D 12 program.
-//
-// A program loads Streamline's sl.interposer.dll, once it has checked that
-// NVIDIA signed it, and starts a session with slInit before it makes a swap
-// chain. Streamline then sits between the program and DXGI and Direct3D 12
-// only where the program asks it to: it upgrades the DXGI factory and the
-// device that the program made to proxies of its own, and the swap chain and
-// command queue that those proxies make are proxies too. Streamline hooks
-// their calls, like Present, for its plugins, while every other call goes to
-// the native objects. Its plugins, sl.common.dll, sl.reflex.dll and
-// sl.pcl.dll, load from this crate's bin folder, and call NVAPI in the
-// driver for Reflex: the sleep mode, the sleep, and the latency markers,
-// which sl.pcl also sends to PC Latency Stats' ETW provider, for tools like
-// PresentMon. See README.md.
+// NVIDIA Streamline, hooked by hand, for NVIDIA Reflex: a program upgrades its
+// own DXGI factory and device to Streamline's proxies, and makes its swap chain
+// and that chain's command queue with those. Every other call goes to the
+// native objects.
 
 mod signature;
 pub mod sl;
@@ -26,14 +15,13 @@ use std::sync::{Condvar, Mutex, OnceLock};
 use windows_bindings_raw::*;
 use windows_core::{Interface, PCSTR, PCWSTR};
 
-// The folder that has Streamline's DLLs and their licenses, which this crate
-// keeps in Git: absolute, as Streamline wants its plugins' folder.
+// Absolute, as Streamline wants its plugins' folder.
 pub fn bin_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("bin")
 }
 
-// sl.interposer.dll's functions. Once loaded, it stays loaded: Streamline's
-// proxies, which can outlive a session, run its code, and so do frame tokens.
+// sl.interposer.dll stays loaded: Streamline's proxies and frame tokens, which
+// can outlive a session, need it.
 struct Interposer {
     init: sl::Init,
     shutdown: sl::Shutdown,
@@ -48,16 +36,13 @@ struct Interposer {
 
 static INTERPOSER: OnceLock<Result<Interposer, String>> = OnceLock::new();
 
-// A function's address, as GetProcAddress and slGetFeatureFunction give it.
 type Farproc = unsafe extern "system" fn() -> isize;
 
-// Checks sl.interposer.dll's signatures, loads it, and finds its functions.
 fn load_interposer() -> Result<Interposer, String> {
     let path = bin_folder().join("sl.interposer.dll");
     signature::verify(&path)?;
     let wide = signature::wide_path(&path);
-    // Its folder, and System32 for what it imports, like the Visual C++
-    // runtime: never the program's folder or the current one.
+    // Only its own folder and System32, never the program's or the current one.
     let module = unsafe { LoadLibraryExW(PCWSTR(wide.as_ptr()), core::ptr::null_mut(), (LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) as u32) };
     if module.is_null() {
         return Err(format!("Couldn't load {}: {}", path.display(), windows_core::Error::from_thread()));
@@ -88,9 +73,8 @@ fn interposer() -> Result<&'static Interposer, String> {
     INTERPOSER.get_or_init(load_interposer).as_ref().map_err(Clone::clone)
 }
 
-// Streamline keeps one session for the whole process, with one device, so a
-// process has one session at a time: one starts once the last has shut down,
-// as tests, which each run on their own thread, need.
+// Streamline has one session, with one device, for the whole process, so
+// sessions take turns.
 static IN_SESSION: Mutex<bool> = Mutex::new(false);
 static SESSION_ENDED: Condvar = Condvar::new();
 
@@ -114,16 +98,13 @@ impl Drop for Turn {
     }
 }
 
-// The session that's on, counted from 1, or 0 between sessions: a Reflex
-// works only in its own session, as its functions are in plugins that the
-// session's end unloads.
+// The session that's on, from 1, or 0 between sessions. A session's end unloads
+// the plugins that a Reflex's functions are in, so a Reflex checks this first.
 static SESSION: AtomicU64 = AtomicU64::new(0);
 static SESSIONS: AtomicU64 = AtomicU64::new(0);
 
-// What Streamline last logged as an error, which the errors here add.
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
 
-// Streamline's log: its warnings and errors go to standard error.
 unsafe extern "C" fn log(kind: u32, message: *const c_char) {
     if message.is_null() || (kind != sl::LOG_TYPE_WARN && kind != sl::LOG_TYPE_ERROR) {
         return;
@@ -148,17 +129,13 @@ fn check(function: &str, status: sl::Status) -> Result<(), String> {
     if status == sl::OK { Ok(()) } else { Err(failure(function, status)) }
 }
 
-// The features that a session loads.
 const FEATURES: [u32; 2] = [sl::FEATURE_REFLEX, sl::FEATURE_PCL];
 
-// KGames' project ID for Streamline, a GUID of its own, which NVIDIA asks
-// programs whose engine isn't a known one to give.
+// A GUID of KGames' own, which NVIDIA asks for from custom engines.
 const PROJECT_ID: &[u8] = b"01a27f80-3e12-756b-90da-ae46cdb4235e\0";
 const ENGINE_VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 
-// A Streamline session, from slInit to slShutdown, which must come before
-// the device, the swap chains and the DXGI factory are destroyed: whatever
-// holds a session drops it first.
+// It must be dropped before the device, the swap chains and the DXGI factory.
 pub struct Session {
     interposer: &'static Interposer,
     reflex: Option<Reflex>,
@@ -166,12 +143,10 @@ pub struct Session {
 }
 
 impl Session {
-    // Starts a session, once this process's last one has shut down, with
-    // hooking by hand, before the program makes a swap chain. Streamline
-    // loads its plugins from bin_folder() only: neither the plugins that it
-    // downloads itself nor any update from NVIDIA's servers, so every run
-    // has the same code. It doesn't track command lists' states, which only
-    // features that read resources, like DLSS, need.
+    // Must come before the program makes a swap chain. Waits for the process's
+    // last session to end. Without eAllowOTA and eLoadDownloadedPlugins,
+    // Streamline loads its plugins from bin_folder() only, so every run has the
+    // same code.
     pub fn start() -> Result<Session, String> {
         let interposer = interposer()?;
         let turn = Turn::take();
@@ -206,9 +181,7 @@ impl Session {
         })
     }
 
-    // Whether the adapter, by its LUID, has the feature, like
-    // sl::FEATURE_REFLEX, or why it hasn't: a GPU that isn't NVIDIA's, or a
-    // driver that's too old.
+    // The error says why the adapter doesn't have the feature.
     pub fn supports(&self, feature: u32, adapter: LUID) -> Result<(), String> {
         let mut luid = adapter;
         let info = sl::AdapterInfo {
@@ -220,7 +193,6 @@ impl Session {
         check("slIsFeatureSupported", unsafe { (self.interposer.is_feature_supported)(feature, &info) })
     }
 
-    // The version of the feature's plugin.
     pub fn feature_version(&self, feature: u32) -> Result<sl::Version, String> {
         let mut version = sl::FeatureVersion {
             base: sl::Base::new(sl::FEATURE_VERSION, 1),
@@ -231,9 +203,7 @@ impl Session {
         Ok(version.version_sl)
     }
 
-    // Gives Streamline the program's own Direct3D 12 device, not a proxy,
-    // which starts its plugins. After this, reflex() has Reflex, if the
-    // device's adapter has it and with_reflex is true.
+    // `device` is the program's own, not a proxy.
     pub fn set_d3d12_device(&mut self, device: &impl Interface, with_reflex: bool) -> Result<(), String> {
         check("slSetD3DDevice", unsafe { (self.interposer.set_d3d_device)(device.as_raw()) })?;
         if with_reflex {
@@ -267,31 +237,24 @@ impl Session {
         }
     }
 
-    // Reflex, once set_d3d12_device found it.
     pub fn reflex(&self) -> Option<&Reflex> {
         self.reflex.as_ref()
     }
 
-    // Streamline's proxy for the program's own DXGI factory or Direct3D 12
-    // device, for the calls that it hooks: a factory's swap chains and a
-    // device's command queues are proxies too. The native object stays as it
-    // was, and the proxy holds it.
+    // Streamline's proxy for the program's own DXGI factory or device. What a
+    // proxy makes, a swap chain or a command queue, is a proxy too.
     pub fn upgrade<T: Interface>(&self, native: &T) -> Result<T, String> {
         let mut raw = native.as_raw();
         check("slUpgradeInterface", unsafe { (self.interposer.upgrade_interface)(&mut raw) })?;
         if raw == native.as_raw() {
-            // Streamline left it as it was.
             return Ok(native.clone());
         }
-        // The proxy starts with one reference, the program's, as the newest
-        // version of its interface that the native object has, like
-        // IDXGIFactory7, which gives itself for each older one.
+        // The proxy starts with one reference, the caller's.
         let proxy = unsafe { windows_core::IUnknown::from_raw(raw) };
         proxy.cast::<T>().map_err(|error| format!("Streamline's proxy isn't a {}: {error}", core::any::type_name::<T>()))
     }
 
-    // The native object behind one of Streamline's proxies, for the calls
-    // that it doesn't hook.
+    // The object behind a proxy, for the calls that Streamline doesn't hook.
     pub fn native<T: Interface>(&self, proxy: &T) -> Result<T, String> {
         let mut base: *mut c_void = core::ptr::null_mut();
         check("slGetNativeInterface", unsafe { (self.interposer.get_native_interface)(proxy.as_raw(), &mut base) })?;
@@ -314,12 +277,11 @@ impl Drop for Session {
     }
 }
 
-// How Reflex keeps latency low: off, or a sleep before each frame that keeps
-// the CPU only just ahead of the GPU, up to a frame rate limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Options {
     pub low_latency: bool,
-    // The GPU's clocks stay up while it waits for the CPU.
+    // Keeps the GPU's clocks up while it waits for the CPU, at the cost of
+    // power.
     pub boost: bool,
     // The shortest time between frames, or 0 for no limit.
     pub frame_limit_us: u32,
@@ -334,11 +296,8 @@ impl Options {
         use_markers_to_optimize: false,
     };
 
-    // Low latency at no more than the rate, in frames per second, like
-    // NVIDIA's cap for G-SYNC, with boost or without it, and without the
-    // markers' optimization, which is for programs whose frames' CPU work
-    // swings a lot. Boost keeps the GPU in its highest power state while low
-    // latency holds frames back, at the cost of power.
+    // `rate` is in frames a second. The markers' optimization is for programs
+    // whose frames' CPU work swings a lot.
     pub fn capped(rate: f64, boost: bool) -> Options {
         Options {
             low_latency: true,
@@ -349,13 +308,12 @@ impl Options {
     }
 }
 
-// The shortest time between frames, in whole microseconds, for frames that
-// are never faster than the rate, or 0 for no limit if the rate isn't above 0.
+// Rounded up, so that frames are never faster than the rate.
 pub fn frame_limit_us(rate: f64) -> u32 {
     if rate.is_finite() && rate > 0.0 { (1_000_000.0 / rate).ceil().min(u32::MAX as f64) as u32 } else { 0 }
 }
 
-// sl::PCLMarker: the points in a frame that Reflex and PC Latency Stats time.
+// sl::PCLMarker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Marker {
@@ -369,25 +327,20 @@ pub enum Marker {
     PcLatencyPing = 8,
 }
 
-// A frame, by its index, which Streamline keeps a token for, as each of its
-// calls about the frame takes. The token is in sl.interposer.dll, which
-// stays loaded.
+// The token is in sl.interposer.dll, which stays loaded.
 #[derive(Clone, Copy, Debug)]
 pub struct Frame {
     pub index: u32,
     token: *const c_void,
 }
 
-// What Reflex says of itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
-    // Whether the driver has Reflex's low latency mode for the device.
     pub low_latency_available: bool,
     pub latency_report_available: bool,
 }
 
-// One of the driver's latency reports: when each of a frame's markers came,
-// in performance counter ticks, and how long the GPU took over it.
+// The driver's times for a frame, in performance counter ticks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Report {
     pub frame: u64,
@@ -407,9 +360,7 @@ pub struct Report {
     pub gpu_frame_us: u32,
 }
 
-// Reflex's and PCL's functions, from their plugins, which work while the
-// session that found them is on, and fail once it's shut down, as the
-// plugins are gone. A program can keep a clone, for its frames.
+// Every call fails once the session has shut down.
 #[derive(Clone)]
 pub struct Reflex {
     get_state: sl::ReflexGetState,
@@ -422,7 +373,6 @@ pub struct Reflex {
 }
 
 impl Reflex {
-    // Fails once its session has shut down.
     fn on(&self, function: &str) -> Result<(), String> {
         if SESSION.load(Ordering::Acquire) == self.session {
             Ok(())
@@ -430,7 +380,6 @@ impl Reflex {
             Err(format!("{function} wasn't called: its Streamline session has shut down."))
         }
     }
-
 
     pub fn set_options(&self, options: Options) -> Result<(), String> {
         let options = sl::ReflexOptions {
@@ -449,8 +398,7 @@ impl Reflex {
         check("slReflexSetOptions", unsafe { (self.set_options)(&options) })
     }
 
-    // Reflex's state, and the driver's latency reports for the last 64
-    // frames, oldest first, if it has them.
+    // The reports are of the last frames, oldest first.
     pub fn state_and_reports(&self) -> Result<(State, Vec<Report>), String> {
         self.on("slReflexGetState")?;
         let mut state = sl::ReflexState::new();
@@ -494,9 +442,9 @@ impl Reflex {
         self.state_and_reports().map(|(state, _)| state)
     }
 
-    // The window message that PC Latency Stats' ping thread posts to the
-    // foreground window while a tool like PresentMon measures latency: the
-    // frame that starts after it arrives sends Marker::PcLatencyPing.
+    // The window message that PC Latency Stats posts to the foreground window
+    // while a tool like PresentMon measures latency. The frame that starts
+    // after it arrives sends Marker::PcLatencyPing.
     pub fn ping_message(&self) -> Result<u32, String> {
         let mut state = sl::PclState {
             base: sl::Base::new(sl::PCL_STATE, 1),
@@ -507,7 +455,6 @@ impl Reflex {
         Ok(state.stats_window_message)
     }
 
-    // The frame with the index, whose token Streamline keeps.
     pub fn frame(&self, index: u32) -> Result<Frame, String> {
         self.on("slGetNewFrameToken")?;
         let mut token: *const c_void = core::ptr::null();
@@ -515,7 +462,7 @@ impl Reflex {
         Ok(Frame { index, token })
     }
 
-    // Sleeps for as long as Reflex's mode asks, before the frame reads input.
+    // Call it before the frame reads input.
     pub fn sleep(&self, frame: Frame) -> Result<(), String> {
         self.on("slReflexSleep")?;
         check("slReflexSleep", unsafe { (self.sleep)(frame.token) })

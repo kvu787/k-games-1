@@ -1,11 +1,5 @@
-// Times spans of a frame's GPU work, with timestamp queries: how long the
-// GPU took from one point in the frame's commands to another, like from
-// before the interface's draw to after it, apart from what the CPU took to
-// record and submit them. For benchmarks and tests, not for frames that the
-// user sees.
+// Times spans of a frame's GPU work, with timestamp queries:
 //
-//     let mut timer = GpuTimer::new(&gpu, 1)?;
-//     let frame = offscreen.begin()?;
 //     let span = timer.begin(&frame);
 //     ... record the work ...
 //     timer.end(&frame, span);
@@ -19,26 +13,22 @@ use windows_core::Result;
 use crate::resources::create_buffer;
 use crate::{Frame, Gpu};
 
-// A span that `begin` started, to pass to `end`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Span(u32);
 
 pub struct GpuTimer {
     heap: ID3D12QueryHeap,
-    // Where the timestamps are resolved to, which the CPU reads.
     readback: ID3D12Resource,
-    // The queue's timestamp ticks a second.
+    // Ticks a second.
     frequency: u64,
     spans: u32,
-    // How many spans this frame has begun.
     begun: u32,
-    // Which of them it has ended. Resolving a query that was never ended is
-    // undefined, and can hang the GPU or remove the device.
+    // Resolving a query that was never ended is undefined, and can hang the GPU
+    // or remove the device.
     ended: Vec<bool>,
 }
 
 impl GpuTimer {
-    // A timer for up to `spans` spans a frame.
     pub fn new(gpu: &Gpu, spans: u32) -> Result<Self> {
         let spans = spans.max(1);
         unsafe {
@@ -69,9 +59,8 @@ impl GpuTimer {
         }
     }
 
-    // Starts a span. A timestamp is the time when the GPU has finished all of
-    // the frame's work before it, so a span is the GPU's time for the work
-    // between its begin and its end.
+    // A timestamp is when the GPU has finished all of the frame's work before
+    // it.
     pub fn begin(&mut self, frame: &Frame) -> Span {
         assert!(self.begun < self.spans, "more spans than the timer was made for");
         let span = Span(self.begun);
@@ -87,8 +76,7 @@ impl GpuTimer {
         unsafe { frame.list.EndQuery(&self.heap, D3D12_QUERY_TYPE_TIMESTAMP, span.0 * 2 + 1) };
     }
 
-    // Records the copy of the frame's timestamps to where the CPU reads
-    // them, after every span's end.
+    // Call it after every span's end.
     pub fn resolve(&self, frame: &Frame) {
         if self.begun == 0 {
             return;
@@ -102,9 +90,8 @@ impl GpuTimer {
         }
     }
 
-    // Each span's length in milliseconds, in the order they began, once the
-    // GPU has signaled `fence`, which it does after the frame's commands.
-    // Ready for the next frame's spans.
+    // Milliseconds, in the order the spans began. `fence` is what the GPU
+    // signals after the frame's commands.
     pub fn read(&mut self, gpu: &Gpu, fence: u64) -> Result<Vec<f64>> {
         gpu.wait_for(fence)?;
         let count = self.begun as usize;

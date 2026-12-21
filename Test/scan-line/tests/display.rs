@@ -1,6 +1,3 @@
-// Reads a display's real scan line for a quarter of a second, which keeps a
-// core busy that long.
-
 use scan_line::{Edge, Sampler, ScanLine, frequency, refresh_intervals};
 
 #[test]
@@ -17,19 +14,15 @@ fn a_display_refreshes_and_its_edges_are_sharp() {
 
     let frequency = frequency();
     assert_eq!(recording.errors, 0);
-    // A read, and the wait before it, take about 30 microseconds: one every
-    // 50 at most.
     assert!(recording.readings > 5_000, "{} readings", recording.readings);
     assert!(recording.end - recording.start >= frequency / 4);
     let first_lines = recording.events.iter().filter(|event| event.edge == Edge::FirstLine).count();
     let blank_starts = recording.events.iter().filter(|event| event.edge == Edge::BlankStart).count();
-    // At 24 Hz or faster, without the refresh rate of a display that's
-    // asleep, and at 500 Hz or slower.
+    // Between 24 Hz and 500 Hz, for a quarter of a second.
     assert!((6..=126).contains(&first_lines), "{first_lines} first lines");
     assert!(first_lines.abs_diff(blank_starts) <= 1);
-    // Nearly all first lines to within 50 microseconds. The display's
-    // interrupt at a blank's start often holds up the reading that would see
-    // it by 0.1 ms.
+    // The display's interrupt at a blank's start often holds up the reading
+    // that would see it, so only first lines are this sharp.
     let sharp = recording
         .events
         .iter()
@@ -44,7 +37,6 @@ fn a_display_refreshes_and_its_edges_are_sharp() {
     }
 }
 
-// A sampler that's dropped stops its thread, and waits for it, at once.
 #[test]
 fn a_dropped_sampler_stops() {
     let displays = displays::enumerate().unwrap();

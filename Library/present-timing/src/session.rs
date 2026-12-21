@@ -1,17 +1,13 @@
-// A real-time ETW session with the providers that events.rs lists, whose
-// events a thread of its own reads as they come, and hands to a callback.
-// The session is the system's: it outlives the process if the process ends
-// without stopping it, like when the process is killed. So a session's name
-// has its process's ID, and a session whose process is gone is stopped
-// before a new one starts, while another process's live session is left
-// alone.
+// A real-time ETW session, whose events a thread of its own reads and hands to
+// a callback.
 //
-// ETW hands a real-time session's events to its reader when a buffer fills,
-// or when the session's flush timer goes off, at most once a second. So a
-// thread of its own flushes the session's buffers every FLUSH_PERIOD, as
-// Intel's PresentMon service does for its overlay, so that the events come
-// 7 to 52 ms after they happen, 13 in the median, as measured, instead of 1
-// to 2 seconds later.
+// A session is the system's, and outlives a process that ends without stopping
+// it. So its name has its process's ID, and starting one stops the sessions
+// whose processes are gone.
+//
+// ETW hands events over when a buffer fills, or when the flush timer goes off,
+// at most once a second. So another thread flushes the buffers, as Intel's
+// PresentMon service does.
 
 use std::ffi::c_void;
 use std::ptr::null_mut;
@@ -26,12 +22,11 @@ use windows_core::{GUID, PCWSTR, PWSTR};
 use crate::StartError;
 use crate::events::PROVIDERS;
 
-// How often the session's buffers are flushed to the reader: 8 ms, the
-// shortest period that Intel's PresentMon service allows, and its overlay's.
+// The shortest period that Intel's PresentMon service allows.
 const FLUSH_PERIOD: Duration = Duration::from_millis(8);
 
 // EVENT_TRACE_PROPERTIES, with room after it for the session's name and its
-// log file's, as long as the ones that QueryAllTraces's sample makes room for.
+// log file's.
 #[repr(C)]
 struct Properties {
     properties: EVENT_TRACE_PROPERTIES,
@@ -40,7 +35,6 @@ struct Properties {
 }
 
 impl Properties {
-    // For a session without a log file, as a real-time one is.
     fn new() -> Box<Properties> {
         let mut properties: Box<Properties> = Box::new(unsafe { std::mem::zeroed() });
         properties.properties.Wnode.BufferSize = size_of::<Properties>() as u32;
@@ -48,8 +42,7 @@ impl Properties {
         properties
     }
 
-    // For QueryAllTraces, which needs room for each session's log file's name
-    // too.
+    // QueryAllTraces needs room for each session's log file's name.
     fn for_query() -> Box<Properties> {
         let mut properties = Properties::new();
         properties.properties.LogFileNameOffset = std::mem::offset_of!(Properties, log_file) as u32;
@@ -65,16 +58,13 @@ pub struct Session {
     flusher: Option<Flusher>,
 }
 
-// The thread that flushes the session's buffers, and what tells it to stop.
 struct Flusher {
     stop: Arc<AtomicBool>,
     thread: JoinHandle<()>,
 }
 
 impl Flusher {
-    // Flushes the session every FLUSH_PERIOD, on a fixed cadence, until it's
-    // stopped. Without the thread, if it can't start, the events still come,
-    // with the flush timer.
+    // If the thread can't start, the events still come, with the flush timer.
     fn start(control: CONTROLTRACE_ID) -> Option<Flusher> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
@@ -87,9 +77,8 @@ impl Flusher {
                     next += FLUSH_PERIOD;
                     let now = Instant::now();
                     if next > now {
-                        // A high-resolution waitable timer, in Rust's
-                        // standard library, which Windows' 15.6 ms timer
-                        // tick doesn't round up.
+                        // Rust's sleep uses a high-resolution timer, which
+                        // Windows' 15.6 ms tick doesn't round up.
                         std::thread::sleep(next - now);
                     } else {
                         next = now;
@@ -113,23 +102,18 @@ impl Flusher {
     }
 }
 
-// What the reading thread hands each event to.
 pub type Callback = Box<dyn FnMut(&EVENT_RECORD) + Send>;
 
-// The callback, and whether it panicked, after which no event goes to it: an
-// unwinding out of ETW's callback would abort the process, and a tracker's
-// mistake should lose the stats, not the program.
+// An unwinding out of ETW's callback would abort the process, so a panic is
+// caught, and the callback gets no more events.
 struct Context {
     callback: Callback,
     failed: bool,
 }
 
-// What every session here is named: this, the program, and the process ID.
 const PREFIX: &str = "KGames ";
 
 impl Session {
-    // Starts the session, named after the program and this process, enables
-    // the providers, and starts reading.
     pub fn start(program: &str, callback: Callback) -> Result<Session, StartError> {
         let name: Vec<u16> = format!("{PREFIX}{program} {}", unsafe { GetCurrentProcessId() }).encode_utf16().chain([0]).collect();
         unsafe {
@@ -138,7 +122,7 @@ impl Session {
             let mut properties = session_properties();
             let mut status = StartTraceW(&mut control, PCWSTR(name.as_ptr()), &mut properties.properties);
             if status == ERROR_ALREADY_EXISTS as u32 {
-                // Left over by a run that didn't stop it.
+                // Left over from a process with the same ID.
                 stop(0, &name);
                 properties = session_properties();
                 status = StartTraceW(&mut control, PCWSTR(name.as_ptr()), &mut properties.properties);
@@ -200,9 +184,8 @@ impl Session {
     }
 }
 
-// Reads the events in a trace file, like one that xperf or WPR saved, in
-// order, and gives the performance counter's frequency on the computer that
-// saved it.
+// Returns the performance counter's frequency on the computer that saved the
+// trace file.
 pub fn read_file(path: &std::path::Path, callback: Callback) -> Result<i64, String> {
     use std::os::windows::ffi::OsStrExt;
     let mut path: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
@@ -236,11 +219,8 @@ pub fn read_file(path: &std::path::Path, callback: Callback) -> Result<i64, Stri
     }
 }
 
-// The performance counter's frequency on the computer that saved a trace
-// file, from its header, if its events are timed on the performance counter.
-// The header's ReservedFlags is the session's ClientContext, which says the
-// clock: 1 for the performance counter, 2 for the system time, and 3 for the
-// CPU's cycles, which would give wrong times here.
+// `reserved_flags` is the session's ClientContext, which says what clock times
+// its events. The tracker needs the performance counter's.
 pub fn file_clock(reserved_flags: u32, performance_frequency: i64) -> Result<i64, String> {
     match reserved_flags {
         1 if performance_frequency > 0 => Ok(performance_frequency),
@@ -292,12 +272,8 @@ unsafe extern "system" fn on_event(record: *mut EVENT_RECORD) {
     }
 }
 
-// Stops the sessions named here whose processes are gone, which they
-// outlived: a process that's killed doesn't stop its own. A session's
-// process is the number at the end of its name.
 unsafe fn stop_leftovers() {
-    // QueryAllTracesW fills what fits, and says how many sessions there are,
-    // which can be more than 64, so it's asked again with room for them all.
+    // QueryAllTracesW fills what fits, and says how many sessions there are.
     let mut room = 64;
     let (sessions, count) = loop {
         let mut sessions: Vec<Box<Properties>> = (0..room).map(|_| Properties::for_query()).collect();
@@ -331,15 +307,12 @@ unsafe fn stop_leftovers() {
     }
 }
 
-// Whether no process has the ID any more, or the one that has it has
-// exited. One that can't be opened at all, like a protected process, is
-// taken as alive.
+// A process that can't be opened at all, like a protected one, counts as alive.
 unsafe fn process_is_gone(process: u32) -> bool {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION as u32, false.into(), process);
         if handle.is_null() {
-            // ERROR_INVALID_PARAMETER, which E_INVALIDARG is as an HRESULT:
-            // no process has the ID.
+            // From ERROR_INVALID_PARAMETER: no process has the ID.
             return windows_core::Error::from_thread().code() == E_INVALIDARG;
         }
         let mut code = 0u32;
@@ -349,13 +322,9 @@ unsafe fn process_is_gone(process: u32) -> bool {
     }
 }
 
-// The session's properties, as PresentMon's: real-time, with times on the
-// performance counter, and buffers that a busy system doesn't fill up. The
-// flush timer hands the buffers to the reader once a second, if the flusher
-// hasn't. The session is independent: a session that a killed process left,
-// whose buffers no one reads, fills up, and without this, an event that
-// can't be written to one of the sessions that its provider is enabled for
-// isn't written to any, like PresentMon's.
+// As PresentMon's. The session is independent, as without that, when a session
+// that a killed process left fills up, no session of the same providers gets
+// their events.
 fn session_properties() -> Box<Properties> {
     let mut properties = Properties::new();
     let session = &mut properties.properties;
@@ -376,10 +345,8 @@ unsafe fn stop(control: CONTROLTRACE_ID, name: &[u16]) {
     }
 }
 
-// Enables a provider for the session, with only the events listed.
 unsafe fn enable(control: CONTROLTRACE_ID, source: GUID, provider: GUID, level: u8, any: u64, all: u64, events: &[u16]) -> u32 {
-    // EVENT_FILTER_EVENT_ID: FilterIn, a reserved byte, the count, and the
-    // event IDs, as 16-bit words.
+    // EVENT_FILTER_EVENT_ID: FilterIn, a reserved byte, the count, and the IDs.
     let mut filter: Vec<u16> = vec![1, events.len() as u16];
     filter.extend_from_slice(events);
     let descriptor = EVENT_FILTER_DESCRIPTOR {

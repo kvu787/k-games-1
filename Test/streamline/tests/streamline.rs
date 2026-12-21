@@ -1,11 +1,3 @@
-// NVIDIA Streamline, hooked by hand: the frame limit that a cap gives, the
-// layouts of Streamline's structures, and, on the NVIDIA GPU that KGames
-// needs, that sl.interposer.dll has NVIDIA's signature, that a session
-// starts, finds Reflex and PCL, and upgrades a factory and a device to
-// proxies, and that the driver takes Reflex's options, sleep and markers,
-// for a device without a window. Test/graphics has a swap chain present
-// through the proxies, and Test/gui-2's reflex.rs has Reflex hold its frames.
-
 use graphics::{AdapterChoice, Gpu};
 use streamline::{Marker, Options, Session, State, frame_limit_us, sl};
 use windows_bindings_raw::*;
@@ -59,7 +51,6 @@ fn the_sdk_version_is_2_14_16() {
     assert_eq!(sl::SDK_VERSION & 0xffff, 0xfedc);
 }
 
-// The fastest GPU, which on the computers that KGames supports is NVIDIA's.
 fn nvidia() -> Gpu {
     let gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
     assert!(gpu.name.contains("NVIDIA"), "KGames needs an NVIDIA GPU, and the fastest here is {}", gpu.name);
@@ -74,8 +65,7 @@ fn luid(gpu: &Gpu) -> LUID {
 
 #[test]
 fn every_dll_has_nvidia_s_signature() {
-    // The session checks sl.interposer.dll's, and sl.interposer.dll checks
-    // its plugins' as it loads them.
+    // Checks sl.interposer.dll's signature, which checks its plugins'.
     let session = Session::start().unwrap();
     for feature in [sl::FEATURE_REFLEX, sl::FEATURE_PCL] {
         let version = session.feature_version(feature).unwrap();
@@ -85,8 +75,6 @@ fn every_dll_has_nvidia_s_signature() {
 
 #[test]
 fn a_session_finds_reflex_and_upgrades_the_factory_and_the_device() {
-    // Before the session, as Gpu::with_streamline makes them, the factory
-    // and the device are the program's own.
     let gpu = nvidia();
     let mut session = Session::start().unwrap();
     session.supports(sl::FEATURE_REFLEX, luid(&gpu)).unwrap();
@@ -103,7 +91,6 @@ fn a_session_finds_reflex_and_upgrades_the_factory_and_the_device() {
     assert_ne!(device.as_raw(), gpu.device.as_raw());
     assert_eq!(session.native(&device).unwrap().as_raw(), gpu.device.as_raw());
 
-    // A proxy device's command queues are proxies too.
     let queue: ID3D12CommandQueue = unsafe {
         device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
             Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -115,8 +102,7 @@ fn a_session_finds_reflex_and_upgrades_the_factory_and_the_device() {
     assert_ne!(queue.as_raw(), native_queue.as_raw());
 }
 
-// A device that presents no frames has none to hold, so its sleeps return at
-// once.
+// A device that presents no frames has none to hold.
 #[test]
 fn the_driver_takes_the_options_the_sleep_and_the_markers() {
     let gpu = nvidia();
@@ -136,7 +122,6 @@ fn the_driver_takes_the_options_the_sleep_and_the_markers() {
     assert_ne!(reflex.ping_message().unwrap(), 0);
 }
 
-// Sessions come one at a time, and one starts again after another shuts down.
 #[test]
 fn sessions_follow_one_another() {
     for _ in 0..3 {
@@ -147,10 +132,7 @@ fn sessions_follow_one_another() {
     }
 }
 
-// WARP isn't NVIDIA's: Streamline has Reflex for it, to collect latency
-// stats, but no low latency mode, and the sleep, which then has nothing to
-// do, and the markers still work, as NVIDIA asks programs to call them on
-// every GPU.
+// NVIDIA asks programs to call the sleep and the markers on every GPU.
 #[test]
 fn warp_has_no_low_latency_mode() {
     let gpu = Gpu::new(AdapterChoice::Warp).unwrap();

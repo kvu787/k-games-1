@@ -1,16 +1,8 @@
-// NVIDIA's check of a Streamline DLL's signatures, which NVIDIA asks
-// programs to make before they load sl.interposer.dll, as
-// sl::security::verifyEmbeddedSignature in the SDK's include/sl_security.h
-// does (MIT):
-//
-// 1. Windows' WinVerifyTrust checks the DLL's signature, without revocation
-//    checks, as its index 0, under the operating system's current strong
-//    signature policy, and counts its secondary signatures.
-// 2. There must be one, NVIDIA's own, which is nested in the first
-//    signature's unauthenticated attributes, and its signer's certificate
-//    must have the RSA public key that NVIDIA signs Streamline with.
-//
-// sl.interposer.dll then checks each plugin's the same way as it loads them.
+// The check that NVIDIA asks programs to make before they load
+// sl.interposer.dll, as sl::security::verifyEmbeddedSignature in the SDK's
+// include/sl_security.h does (MIT): Windows must trust the DLL's signature, and
+// the one signature nested in it must have NVIDIA's public key for Streamline.
+// sl.interposer.dll checks the plugins the same way as it loads them.
 
 use core::ffi::c_void;
 use std::path::Path;
@@ -18,19 +10,17 @@ use std::path::Path;
 use windows_bindings_raw::*;
 use windows_core::{GUID, PCSTR, PCWSTR, PSTR};
 
-// WINTRUST_ACTION_GENERIC_VERIFY_V2, from SoftPub.h, which isn't in the
-// metadata that the bindings come from.
+// WINTRUST_ACTION_GENERIC_VERIFY_V2, from SoftPub.h, which the bindings'
+// metadata doesn't have.
 const GENERIC_VERIFY_V2: GUID = GUID::from_values(0x00aa_c56b, 0xcd44, 0x11d0, [0x8c, 0xc2, 0x00, 0xc0, 0x4f, 0xc2, 0x95, 0xee]);
 
 // szOID_CERT_STRONG_SIGN_OS_CURRENT, from wincrypt.h.
 const STRONG_SIGN_OS_CURRENT: &[u8] = b"1.3.6.1.4.1.311.72.1.1\0";
 
-// szOID_NESTED_SIGNATURE: an Authenticode signature nested in another.
+// szOID_NESTED_SIGNATURE.
 const NESTED_SIGNATURE: &[u8] = b"1.3.6.1.4.1.311.2.4.1";
 
-// The RSA public key, as a CNG BCRYPT_RSAKEY_BLOB, of the certificate that
-// NVIDIA's nested signature on Streamline's DLLs is made with, from
-// isSignedByNVIDIA in sl_security.h.
+// A CNG BCRYPT_RSAKEY_BLOB, from isSignedByNVIDIA in sl_security.h.
 const STREAMLINE_PUBLIC_KEY: [u8; 411] = [
     0x52, 0x53, 0x41, 0x31, 0x00, 0x0c, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0xc1,
     0x8e, 0x40, 0xc3, 0xf5, 0xa7, 0x01, 0x9a, 0x37, 0x6b, 0x47, 0xa8, 0x58, 0xe8, 0xbe, 0xe3, 0x55, 0x0a, 0xee, 0x0f, 0x0d, 0x32, 0xaa, 0x12, 0xf9, 0x56, 0x7f, 0x5d, 0xfd,
@@ -51,13 +41,11 @@ const STREAMLINE_PUBLIC_KEY: [u8; 411] = [
 
 const ENCODING: u32 = (X509_ASN_ENCODING | PKCS_7_ASN_ENCODING) as u32;
 
-// The file's path as a null-terminated wide string, which must be absolute:
-// WinVerifyTrust takes no relative paths.
+// The path must be absolute, for WinVerifyTrust.
 pub fn wide_path(path: &Path) -> Vec<u16> {
     path.as_os_str().to_string_lossy().encode_utf16().chain(Some(0)).collect()
 }
 
-// Checks the DLL's signatures as NVIDIA asks, or says what's wrong.
 pub fn verify(path: &Path) -> Result<(), String> {
     let wide = wide_path(path);
     let shown = path.display();
@@ -71,8 +59,7 @@ pub fn verify(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-// WinVerifyTrust's check of the first signature: Ok with the number of
-// secondary signatures, or WinVerifyTrust's status.
+// Ok with the number of secondary signatures, or WinVerifyTrust's status.
 fn windows_check(wide: &[u16]) -> Result<u32, i32> {
     unsafe {
         let mut file = WINTRUST_FILE_INFO {
@@ -106,22 +93,20 @@ fn windows_check(wide: &[u16]) -> Result<u32, i32> {
         let mut action = GENERIC_VERIFY_V2;
         let status = WinVerifyTrust(core::ptr::null_mut(), &mut action, (&raw mut data).cast());
         let secondary = settings.cSecondarySigs;
-        // What the check kept, which a call to close lets go of.
+        // Frees what the check kept.
         data.dwStateAction = WTD_STATEACTION_CLOSE as u32;
         WinVerifyTrust(core::ptr::null_mut(), &mut action, (&raw mut data).cast());
         if status == 0 { Ok(secondary) } else { Err(status) }
     }
 }
 
-// A signed message's first signer, which CryptMsgGetParam copies into a
-// buffer whose size it says first.
 fn signer_info(message: HCRYPTMSG) -> Option<Vec<u64>> {
     unsafe {
         let mut size = 0u32;
         if !CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, core::ptr::null_mut(), &mut size).as_bool() || size == 0 {
             return None;
         }
-        // u64s, so that the CMSG_SIGNER_INFO at its start is aligned.
+        // u64s, for CMSG_SIGNER_INFO's alignment.
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
         CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, buffer.as_mut_ptr().cast(), &mut size)
             .as_bool()
@@ -129,9 +114,7 @@ fn signer_info(message: HCRYPTMSG) -> Option<Vec<u64>> {
     }
 }
 
-// Whether the file's nested signature is NVIDIA's: its signer's certificate
-// has Streamline's public key. As isSignedByNVIDIA in sl_security.h, it
-// checks the first nested signature only.
+// As isSignedByNVIDIA in sl_security.h, checks the first nested signature only.
 fn signed_by_nvidia(wide: &[u16]) -> bool {
     unsafe {
         let mut store: HCERTSTORE = core::ptr::null_mut();
@@ -166,8 +149,6 @@ fn signed_by_nvidia(wide: &[u16]) -> bool {
     }
 }
 
-// Whether the nested signature, a PKCS #7 message, was signed with a
-// certificate in it whose public key is Streamline's.
 unsafe fn nested_signer_has_streamline_key(nested: &CRYPT_INTEGER_BLOB) -> bool {
     unsafe {
         let message = CryptMsgOpenToDecode(ENCODING, 0, 0, 0, core::ptr::null_mut(), core::ptr::null_mut());

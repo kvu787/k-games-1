@@ -1,39 +1,24 @@
-// Finds the displays that show part of the desktop, and gives each one an
-// identifier that stays the same from one run to the next, so a setting can
-// name the display to open on. IdentifyDisplays prints each display's
-// identifier.
-//
-// The identifier is a hash of the monitor's device path, like
-// \\?\DISPLAY#DEL40F2#5&2d3b6e3c&0&UID4352#{e6f07b5f-...}. Windows makes the
-// path from the monitor's model, from its EDID, and from the GPU output it's
-// plugged into. So two monitors of the same model get different identifiers,
-// and a monitor keeps its identifier across restarts, but gets a new one if
-// it's plugged into another output.
+// Finds the displays, and gives each one an identifier: a hash of the
+// monitor's device path, which Windows makes from the monitor's model and the
+// GPU output it's plugged into. So a monitor keeps its identifier across
+// restarts, but gets a new one on another output.
 
 use windows_bindings_raw::*;
 use windows_core::{BOOL, Result};
 
-// Crockford's Base32 alphabet. It leaves out I, L, O and U, so an identifier
-// read off the screen has no characters that look alike.
+// Crockford's Base32, which has no letters that look like others.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-// 30 bits: the chance that two of five displays share an identifier is about
-// one in a hundred million.
 const IDENTIFIER_LENGTH: usize = 6;
 
 pub struct Display {
     pub identifier: String,
-    // The monitor's friendly name, which Windows usually makes from its
-    // EDID, like "DELL U2720Q".
     pub name: String,
-    // What the monitor is plugged into, like "HDMI" or "Built in".
     pub connection: &'static str,
-    // What the identifier is a hash of: the monitor's device path, or the
-    // GDI device name, like \\.\DISPLAY1, if Windows doesn't report a monitor,
-    // like over Remote Desktop. GDI device names can change between runs.
+    // The GDI device name, like \\.\DISPLAY1, if Windows doesn't report a
+    // monitor, like over Remote Desktop. It can change between runs.
     pub device_path: String,
     pub monitor: HMONITOR,
-    // The display's part of the desktop, and that part without the taskbar,
-    // in physical pixels.
+    // In physical pixels, with and without the taskbar.
     pub area: RECT,
     pub work_area: RECT,
     pub primary: bool,
@@ -51,7 +36,6 @@ impl Display {
         self.area.bottom - self.area.top
     }
 
-    // Like "3840 x 2160, 144 Hz, 150% scale, DisplayPort".
     pub fn details(&self) -> String {
         let mut details = format!("{} x {}", self.width(), self.height());
         if let Some(rate) = self.refresh_rate {
@@ -64,14 +48,11 @@ impl Display {
     }
 }
 
-// The displays that show part of the desktop, from left to right, in
-// physical pixels and with their own DPI, whatever DPI awareness the calling
-// thread has. Windows tells a thread that isn't per-monitor aware that every
-// display is at 96 DPI, and scales its areas to match, so this asks as a
-// per-monitor aware thread, and then puts the thread's awareness back.
+// From left to right. Windows tells a thread that isn't per-monitor DPI aware
+// that every display is at 96 DPI, and scales its areas to match, so this
+// makes the thread aware while it asks.
 pub fn enumerate() -> Result<Vec<Display>> {
     let _aware = PerMonitorAware::new();
-    // Without QueryDisplayConfig's monitors, identifiers come from GDI device names.
     let targets = unsafe { targets() }.unwrap_or_default();
     let mut displays = Vec::new();
     for monitor in monitors()? {
@@ -94,8 +75,7 @@ pub fn enumerate() -> Result<Vec<Display>> {
             dpi: dpi[0],
             refresh_rate,
         };
-        // A monitor that clones another shows the same part of the desktop,
-        // so both are on one HMONITOR.
+        // Monitors that clone each other share an HMONITOR.
         let count = displays.len();
         for target in targets.iter().filter(|target| target.gdi_name == gdi_name) {
             let connection = connection(target.output_technology);
@@ -123,7 +103,6 @@ pub fn enumerate() -> Result<Vec<Display>> {
     Ok(displays)
 }
 
-// Makes the thread per-monitor DPI aware while it lives.
 struct PerMonitorAware(DPI_AWARENESS_CONTEXT);
 
 impl PerMonitorAware {
@@ -134,14 +113,12 @@ impl PerMonitorAware {
 
 impl Drop for PerMonitorAware {
     fn drop(&mut self) {
-        // Null if it couldn't be changed, so there's nothing to put back.
         if !self.0.is_null() {
             unsafe { SetThreadDpiAwarenessContext(self.0) };
         }
     }
 }
 
-// The display with this identifier, ignoring case.
 pub fn find<'a>(displays: &'a [Display], identifier: &str) -> std::result::Result<&'a Display, String> {
     displays
         .iter()
@@ -168,10 +145,7 @@ fn monitors() -> Result<Vec<HMONITOR>> {
     Ok(monitors)
 }
 
-// A monitor showing part of the desktop, as QueryDisplayConfig reports it.
 struct Target {
-    // The GDI device name of the part of the desktop it shows, which
-    // GetMonitorInfoW also reports, like \\.\DISPLAY1.
     gdi_name: String,
     name: String,
     device_path: String,
@@ -196,7 +170,7 @@ unsafe fn targets() -> Result<Vec<Target>> {
                 std::ptr::null_mut(),
             )
         };
-        // A display came on between the two calls, so ask again.
+        // A display came on between the two calls.
         if error == ERROR_INSUFFICIENT_BUFFER {
             continue;
         }
@@ -216,7 +190,6 @@ unsafe fn targets() -> Result<Vec<Target>> {
             },
             ..Default::default()
         };
-        // A monitor without its names gets an identifier from its GDI device name.
         if unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } != ERROR_SUCCESS {
             continue;
         }
@@ -264,9 +237,8 @@ fn connection(technology: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> &'static str
     }
 }
 
-// FNV-1a, whose output never changes, unlike std's hasher, which may change
-// between Rust versions. Its top bits depend on every bit of the input, so
-// the identifier is taken from those. Device paths are case-insensitive.
+// FNV-1a, as std's hasher may change between Rust versions. Its top bits
+// depend on every bit of the input. Device paths are case-insensitive.
 fn identifier(device_path: &str) -> String {
     let mut hash: u64 = 0xCBF2_9CE4_8422_2325;
     for byte in device_path.to_ascii_lowercase().bytes() {
@@ -286,7 +258,6 @@ fn from_wide(text: &[u16]) -> String {
     String::from_utf16_lossy(&text[..length])
 }
 
-// DisplayConfig functions return Win32 error codes.
 fn check(error: i32) -> Result<()> {
     if error == ERROR_SUCCESS {
         Ok(())

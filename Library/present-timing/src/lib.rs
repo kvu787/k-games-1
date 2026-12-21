@@ -1,7 +1,4 @@
-// When each of a process's presents reached the screen, from Windows' own
-// events about them, which a real-time ETW session reads as they happen, by
-// the rules that PresentMon follows, so that the times are the same as its.
-// See README.md.
+// When each of a process's presents reached the screen, by PresentMon's rules.
 
 mod decoder;
 pub mod events;
@@ -19,36 +16,29 @@ pub use crate::session::file_clock;
 use crate::session::Session;
 use crate::tracker::Tracker;
 
-// How a present got to the screen: each of the ways that PresentMon tells
-// apart, which are every way that Windows' events tell apart.
+// How a present got to the screen, with PresentMon's name for it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PresentMode {
-    // Its events didn't say.
+    // "Other": its events didn't say.
     #[default]
     Unknown,
-    // A fullscreen exclusive flip: the process owns the display, which
-    // shows its buffer. PresentMon's "Hardware: Legacy Flip". DWM's own
-    // frames go to the screen this way too.
+    // "Hardware: Legacy Flip": the display showed the buffer of a process in
+    // fullscreen exclusive mode. DWM's own frames go this way too.
     LegacyFlip,
-    // A fullscreen exclusive bitblt: the process copies its buffer into the
-    // one that the display shows. PresentMon's "Hardware: Legacy Copy to
-    // front buffer".
+    // "Hardware: Legacy Copy to front buffer": the same, but the process copied
+    // its buffer into the one that the display showed.
     LegacyCopy,
-    // The display took the swap chain's buffer itself, without DWM, like in
-    // borderless fullscreen. PresentMon's "Hardware: Independent Flip".
+    // "Hardware: Independent Flip": the display took a flip model swap chain's
+    // buffer, without DWM.
     IndependentFlip,
-    // The same, on one of the display's overlay planes, over the desktop's.
-    // PresentMon's "Hardware Composed: Independent Flip".
+    // "Hardware Composed: Independent Flip": the same, on an overlay plane.
     OverlayPlane,
-    // DWM drew the swap chain's buffer into its own frame. PresentMon's
-    // "Composed: Flip".
+    // "Composed: Flip": DWM drew the buffer into its own frame.
     ComposedFlip,
-    // A bitblt model swap chain's buffer was copied into the window's
-    // surface on the GPU, which DWM drew into its own frame. PresentMon's
-    // "Composed: Copy with GPU GDI".
+    // "Composed: Copy with GPU GDI": DWM drew a bitblt model swap chain's
+    // buffer, copied on the GPU, into its own frame.
     ComposedGpuCopy,
-    // The same, copied on the CPU. PresentMon's "Composed: Copy with CPU
-    // GDI".
+    // "Composed: Copy with CPU GDI": the same, copied on the CPU.
     ComposedCpuCopy,
 }
 
@@ -78,33 +68,27 @@ impl PresentMode {
     }
 }
 
-// A present, once it's known whether it reached the screen, and when.
+// Times are in the performance counter's ticks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Present {
-    // When the Present call started, as the performance counter's ticks.
+    // When the Present call started.
     pub start: i64,
-    // The thread that called Present.
     pub thread: u32,
-    // The swap chain it presented, as PresentMon tells them apart: DXGI's or
-    // Direct3D 9's, by its address, or for other APIs, the overlay plane it
-    // flipped on, as its source and layer, or 0 if its events didn't say.
+    // The swap chain's address for DXGI and Direct3D 9, or for other APIs, the
+    // overlay plane's source and layer, or 0 if the events didn't say.
     pub swap_chain: u64,
     pub mode: PresentMode,
-    // Whether its flip could tear, reaching the screen mid-refresh.
     pub tearing: bool,
-    // When the display took it, as the performance counter's ticks, or None
-    // if it never reached the screen, like when a newer one replaced it.
+    // When the display took it. None if it never did, like when a newer one
+    // replaced it.
     pub screen: Option<i64>,
-    // How much later than the kernel's flip NVIDIA's driver said it would
-    // flip, which the screen time has in it, in ticks.
+    // How much later than the kernel's flip NVIDIA's driver said it would flip.
+    // `screen` includes it.
     pub flip_delay: i64,
 }
 
-// Why presents' times aren't known.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StartError {
-    // Reading ETW's events needs the Performance Log Users group, or an
-    // elevated administrator.
     AccessDenied,
     Failed(String),
 }
@@ -118,7 +102,6 @@ impl std::fmt::Display for StartError {
     }
 }
 
-// Reads the presents of one process, until it's dropped.
 pub struct PresentTiming {
     _session: Session,
     presents: Arc<Mutex<Vec<Present>>>,
@@ -126,9 +109,7 @@ pub struct PresentTiming {
 }
 
 impl PresentTiming {
-    // Starts reading the process's presents, in an ETW session named after
-    // the program and this process, after stopping sessions of programs
-    // whose processes are gone.
+    // `name` is the program's, for the ETW session's name.
     pub fn start(name: &str, process: u32) -> Result<PresentTiming, StartError> {
         let presents = Arc::new(Mutex::new(Vec::new()));
         let output = presents.clone();
@@ -161,10 +142,8 @@ impl PresentTiming {
     }
 }
 
-// The process's presents in a trace file that has these providers' events,
-// like one that xperf or WPR saved, with the performance counter's
-// frequency on the computer that saved it, to compare with what PresentMon
-// says of the same file.
+// The process's presents in a trace file, and the performance counter's
+// frequency on the computer that saved it.
 pub fn read_file(path: &std::path::Path, process: u32) -> Result<(Vec<Present>, i64), String> {
     let presents = Arc::new(Mutex::new(Vec::new()));
     let output = presents.clone();
@@ -183,19 +162,14 @@ pub fn read_file(path: &std::path::Path, process: u32) -> Result<(Vec<Present>, 
     Ok((Corrector::default().correct(presents), frequency))
 }
 
-// What PresentMon's console does to the presents that it reads, before it
-// times them: in the order they started, a present that NVIDIA's flip delay
-// would put on the screen before the one before it of the same swap chain
-// goes on the screen with that one. PresentMon keeps the last present on the
-// screen of each swap chain (SwapChainCoreState's lastDisplayedScreenTime and
-// lastDisplayedFlipDelay), so one swap chain's presents never move
-// another's.
+// As PresentMon's console does (SwapChainCoreState), puts a present that
+// NVIDIA's flip delay would put on the screen before the last one of the same
+// swap chain on the screen with that one.
 #[derive(Default)]
 pub struct Corrector {
     last: HashMap<u64, Last>,
 }
 
-// A swap chain's last present on the screen.
 #[derive(Clone, Copy, Default)]
 struct Last {
     screen: i64,
@@ -230,7 +204,7 @@ impl Corrector {
     }
 }
 
-// The performance counter's ticks a second.
+// Ticks a second.
 pub fn frequency() -> i64 {
     static FREQUENCY: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     *FREQUENCY.get_or_init(|| {
