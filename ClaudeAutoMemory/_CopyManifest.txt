@@ -5,9 +5,10 @@ Git does not keep modification times, so they are recorded here.
 On 2026-11-18, the files that aren't listed here were removed, and MEMORY.md's index was trimmed to the files that are left; its row is from after the trim. Git's history has the removed files.
 agent-sandbox-measuring.md was edited on 2026-11-18, after the copy, when frame_times.exe became frame-times.exe.
 Later on 2026-11-18, agent-sandbox-measuring.md, benchmark-methodology.md, clipcursor-release-behavior.md and light-load-while-gaming.md were edited to drop their links to the removed memory files, to the removed Documentation files, and to Program/BareSceneTest/Measure.ps1, which was never in this repository. Their rows are from after that edit.
+On 2026-12-21, MEMORY.md's row for light-load-while-gaming.md was dropped, as agents/workflow_rules.md says what it said. Its row is from after that edit.
 
 sha256	bytes	modified	file
-f5dfc9d8afb1718899f040117611bf4bd83b96b928b8db2b0ce2da95fdf1332c	917	2026-11-18 18:02:36 -0800	MEMORY.md
+ec90cc8d3296371c851f8a5d4a4652492d022081f41f62a7cc3aa4f2bc8e380b	729	2026-12-21 11:35:17 -0800	MEMORY.md
 d5c7dc5ac3980a78d22a5a94094508262cdbd30e265bc8e5722af4edf53aebb4	2408	2026-11-18 18:29:11 -0800	agent-sandbox-measuring.md
 bd8fea946993e132fb362cf8e716e4df3bc14456c632c34aabd763bf24dd01aa	1739	2026-11-18 18:29:11 -0800	benchmark-methodology.md
 e2116655e483def7e0243228803a3c1b13d87807df8dce43c5a559a7f79658e9	2187	2026-11-18 18:29:11 -0800	clipcursor-release-behavior.md
