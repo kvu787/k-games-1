@@ -17,10 +17,8 @@ You must ignore `human_notes.md`.
 
 # Where to find certain things on this machine
 
-- Blender: C:\Users\K\Program\blender-5.2.3-windows-x64
-- PresentMon: C:\Users\K\Program\PresentMon-2.6.0-x64.exe
-- Aseprite: C:\Program Files\Aseprite
-- Local copies of some external repositories: C:\Users\K\RepositoryExternal
+- Various programs: `%UserProfile%\Program\`
+- Various external repositories: `%UserProfile%\RepositoryExternal\`
 
 # Application compatibility
 
@@ -44,15 +42,22 @@ All PowerShell scripts must:
 
 # Git
 
-- Never change stuff on GitHub.
-- When implementing stuff, avoid difficult-to-review "mega-commits".
-- When it makes sense, split work into multiple commits to make it easier to review.
-- After you make changes, commit them. There's no need to ask the user for permission to commit.
-- Follow these rules for branches and worktrees:
+- Never modify any Git remotes.
+- When merging into main, always use `--no-ff`.
+- Commits:
+  - Avoid difficult-to-review "mega-commits".
+  - When it makes sense, split work into multiple commits to make it easier to review.
+  - Optimize commits for human review and understanding.
+  - After you make changes, commit them. There's no need to ask the user for permission to commit.
+- Branches and worktrees:
   - Run `git lfs checkout` after creating a new worktree.
   - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
-  - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
-  - So, you must follow this rule: When creating a new branch+worktree for a new session, you must never reuse an old branch+worktree.
+    - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
+    - Another problem is that sometimes agents create a worktree but not a new branch and instead use Git's weird "detached" thing.
+    - So, when creating a new worktree for a new session, you must:
+      - Never reuse an old branch+worktree.
+      - Always create a proper branch.
+      - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
 
 # Style
 
