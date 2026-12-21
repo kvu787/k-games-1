@@ -1,20 +1,48 @@
-// NVIDIA Reflex's frame pacer, ReflexPacer, through NVIDIA Streamline, on a
-// real D3D12 swap chain with vertical sync, which is Streamline's proxy, in a
-// window that's never shown, so never takes focus, on the NVIDIA GPU that
-// KGames needs, the main loop's way: each frame waits for the GPU and DXGI,
-// then starts with Reflex's sleep, marks the end of its simulation, and marks
-// its present's steps as it presents. And PC Latency Stats' ping, which
-// comes after the window's messages, and which the window hands on to the
-// frame after its sleep, as it reads its input. A hidden window's
-// frames are composed at the display's fixed rate, without G-SYNC, so the cap
-// here is 60, which is below any display's rate, and the driver holds each
-// frame in its sleep, at the cap, instead of in Present.
+// NVIDIA Reflex's frame pacer, ReflexPacer, through NVIDIA Streamline, which
+// paces every frame of every run, and its cap, NVIDIA's for G-SYNC. And
+// Reflex on a real D3D12 swap chain, which is Streamline's proxy, in a window
+// that's never shown, so never takes focus, on the NVIDIA GPU that KGames
+// needs, the main loop's way: each frame waits for the GPU and DXGI, then
+// starts with Reflex's sleep, marks the end of its simulation, and marks its
+// present's steps as it presents. And PC Latency Stats' ping, which comes
+// after the window's messages, and which the window hands on to the frame
+// after its sleep, as it reads its input. A hidden window's frames are
+// composed at the display's fixed rate, without G-SYNC, so the cap here is
+// 60, which is below any display's rate, and the driver holds each frame in
+// its sleep, at the cap, instead of in Present.
 
 use gui_2::graphics::{AdapterChoice, Gpu, PresentStep, Presenter};
-use gui_2::{ReflexPacer, Window, clock};
+use gui_2::{ReflexPacer, Window, capped_rate, clock};
 use windows_bindings_raw::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint, POINT, PostMessageW};
 
 const CAP: f64 = 60.0;
+
+fn close(actual: f64, expected: f64) {
+    assert!((actual - expected).abs() < 1e-9, "{actual} isn't {expected}");
+}
+
+// The cap is NVIDIA's for G-SYNC with vertical sync, floor(R - R² / 3600),
+// which NVIDIA's Max Frame Rate is set to as well: 224 on 015JSG, at 240 Hz.
+#[test]
+fn the_cap_is_nvidia_s_for_g_sync() {
+    close(capped_rate(240.0), 224.0);
+    close(capped_rate(60.0), 59.0);
+    close(capped_rate(120.0), 116.0);
+    close(capped_rate(144.0), 138.0);
+    // Rounded down, as NVIDIA's Max Frame Rate takes whole numbers: 157.44
+    // at 165 Hz, and 188.89 at 200 Hz, which rounding to the nearest would
+    // make 189.
+    close(capped_rate(165.0), 157.0);
+    close(capped_rate(200.0), 188.0);
+    // From the refresh rate as Windows says it is, not rounded, like the
+    // 119.998 Hz of a 120 Hz mode, for which the formula gives 115.998.
+    close(capped_rate(119.998), 115.0);
+    close(capped_rate(59.94), 58.0);
+    // A frame's interval is always longer than the display's refresh.
+    for refresh in [60.0, 120.0, 144.0, 165.0, 240.0, 360.0] {
+        assert!(1.0 / capped_rate(refresh) > 1.0 / refresh, "{refresh} Hz");
+    }
+}
 
 // A frame's times: when it started, after Reflex's sleep, how long the sleep
 // held it, how long its Present took, and how long the loop waited for the
@@ -36,12 +64,15 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
     assert!(gpu.name.contains("NVIDIA"), "KGames needs an NVIDIA GPU, and the fastest here is {}", gpu.name);
     let (width, height) = window.client_size();
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).unwrap();
-    let mut reflex = ReflexPacer::new(gpu.reflex().unwrap()).unwrap();
+    // Reflex's low latency mode is on from the start, at the cap, and stays
+    // at a cap: another, then this one again.
+    let mut reflex = ReflexPacer::new(gpu.reflex().unwrap(), capped_rate(240.0)).unwrap();
+    assert_eq!(reflex.rate(), 224.0);
+    reflex.set_rate(CAP);
+    assert_eq!(reflex.rate(), CAP);
+    assert_eq!(reflex.check(), Ok(()));
     assert_ne!(reflex.ping_message(), 0);
     window.set_ping_message(reflex.ping_message());
-    assert!(!reflex.paces());
-    reflex.set_rate(Some(CAP));
-    assert!(reflex.paces());
 
     let mut times = Vec::new();
     let mut steps = Vec::new();
@@ -86,19 +117,16 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
             present: presented,
             waited,
         });
-        assert_eq!(reflex.take_failure(), None);
+        assert_eq!(reflex.check(), Ok(()));
     }
     assert_eq!(reflex.frames(), count as u32);
     assert!(!window.take_ping());
-    reflex.set_rate(None);
-    assert!(!reflex.paces());
-    assert_eq!(reflex.take_failure(), None);
     (times, steps)
 }
 
 // The driver takes the sleep and every marker, frame after frame, the ping's
-// too, and the low latency mode on and off again, and each frame marks its
-// present's steps in order.
+// too, and a change of the cap, and each frame marks its present's steps in
+// order.
 #[test]
 fn reflex_s_pacer_paces_a_swap_chain_s_frames_and_marks_them() {
     let (times, steps) = run_frames(10, &[3, 7]);
@@ -106,8 +134,8 @@ fn reflex_s_pacer_paces_a_swap_chain_s_frames_and_marks_them() {
     assert_eq!(steps, [PresentStep::Submitted, PresentStep::Presenting, PresentStep::Presented]);
 }
 
-// This times real presents to within a millisecond, so like the pacer's
-// tests that do, it runs only when asked, on an otherwise idle machine, with
+// This times real presents to within a millisecond, so it runs only when
+// asked, on an otherwise idle machine, with
 // `cargo test -p gui-2-tests --test reflex -- --ignored`. A frame waits for
 // its turn before it reads its input: in the driver's sleep, and in the
 // loop's wait for DXGI, which takes the frame as the display's next refresh

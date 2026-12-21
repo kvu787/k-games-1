@@ -1,27 +1,41 @@
 // NVIDIA Reflex's frame pacer, through NVIDIA Streamline (see
-// Library/streamline), which the main loop doesn't run yet. `set_rate` has
-// Reflex's options be low latency, at a cap, like NVIDIA's for G-SYNC, or
-// off. While it's on, each frame starts once the GPU and DXGI are ready, and
-// then the driver holds the thread in slReflexSleep until the frame can start
-// late enough that it doesn't wait for NVIDIA's limiter after it reads its
-// input: the limiter's wait moves from Present to before the input. Then the
-// frame says where it is with PC Latency's markers, which go to the driver
-// and to PC Latency Stats' ETW events: its simulation, the input and what it
-// does, its Direct3D calls, and its Present.
+// Library/streamline), which paces every frame of every run: there's no
+// other pacer, and no running without it. Reflex's low latency mode is on, at
+// NVIDIA's cap for G-SYNC with vertical sync, `capped_rate`, which NVIDIA's
+// Max Frame Rate is set to as well: 224 frames a second on 015JSG, at 240 Hz
+// (see the README's prerequisites). Each frame starts once the GPU and DXGI
+// are ready, and then the driver holds the thread in slReflexSleep until the
+// frame can start late enough that it doesn't wait for NVIDIA's limiter after
+// it reads its input: the limiter's wait moves from Present to before the
+// input. Then the frame says where it is with PC Latency's markers, which go
+// to the driver and to PC Latency Stats' ETW events: its simulation, the
+// input and what it does, its Direct3D calls, and its Present. Every frame
+// sleeps and marks, as NVIDIA asks.
 //
-// NVIDIA asks programs to sleep and mark every frame, whether Reflex's low
-// latency mode is on or not, for the latency stats.
-//
-// Streamline's functions fail only without NVIDIA's driver or GPU, so the
-// first failure is kept, for the caller to stop Reflex on.
+// Streamline's functions fail only without NVIDIA's driver or GPU, and a run
+// doesn't go on without Reflex, so `check` gives the first failure, which
+// ends the run.
 
 use graphics::PresentStep;
 use streamline::{Frame, Marker, Options, Reflex};
 
+// NVIDIA's cap for G-SYNC with vertical sync, in frames a second, for a
+// display that Windows says runs at `refresh_rate` Hz, not rounded:
+// floor(refresh - refresh² / 3600), 224 at 240 Hz, which the README's
+// prerequisites set NVIDIA's Max Frame Rate to as well. The formula is one
+// that NVIDIA's Reflex and Ultra Low Latency modes are said to use, which
+// NVIDIA doesn't publish, and the cap is rounded down because Max Frame Rate
+// takes whole numbers, and down keeps at least the margin below the display's
+// rate that the formula leaves, so that frames come more than the display's
+// refresh interval apart.
+pub fn capped_rate(refresh_rate: f64) -> f64 {
+    (refresh_rate - refresh_rate * refresh_rate / 3600.0).floor()
+}
+
 pub struct ReflexPacer {
     reflex: Reflex,
-    // The options that Streamline has from it.
-    options: Options,
+    // The cap that the driver keeps the frames to, in frames a second.
+    rate: f64,
     // The frame that its markers are for: the frames that it paced, counted
     // from 1, as the markers' frame indices must only go up.
     frame: u32,
@@ -29,22 +43,22 @@ pub struct ReflexPacer {
     current: Option<Frame>,
     // The window message of PC Latency Stats' ping.
     ping_message: u32,
-    // The first failure, which stops it.
+    // The first failure since the last `check`.
     failure: Option<String>,
 }
 
 impl ReflexPacer {
-    // Reflex's pacer, with Reflex off, as NVIDIA asks programs to set its
-    // options once at least, or why there's no Reflex's pacer: Streamline
-    // has Reflex on every GPU, but only NVIDIA's have its low latency mode.
-    pub fn new(reflex: &Reflex) -> Result<ReflexPacer, String> {
+    // Reflex's pacer, with Reflex's low latency mode on, at `rate` frames a
+    // second, or why there's none: Streamline has Reflex on every GPU, but
+    // only NVIDIA's have its low latency mode.
+    pub fn new(reflex: &Reflex, rate: f64) -> Result<ReflexPacer, String> {
         if !reflex.state()?.low_latency_available {
             return Err("The GPU has no low latency mode, which only NVIDIA's have.".to_string());
         }
-        reflex.set_options(Options::OFF)?;
+        reflex.set_options(Options::capped(rate))?;
         Ok(ReflexPacer {
             reflex: reflex.clone(),
-            options: Options::OFF,
+            rate,
             frame: 0,
             current: None,
             ping_message: reflex.ping_message()?,
@@ -52,25 +66,23 @@ impl ReflexPacer {
         })
     }
 
-    // Has the driver keep the frames' latency low, at most `rate` frames a
-    // second, or switches Reflex off with None: only when that changes, as
-    // the options last.
-    pub fn set_rate(&mut self, rate: Option<f64>) {
-        let options = rate.map_or(Options::OFF, Options::capped);
-        if options == self.options {
+    // Has the driver keep the frames to `rate` frames a second instead, like
+    // after the display's refresh rate changed: only when it changes, as the
+    // options last.
+    pub fn set_rate(&mut self, rate: f64) {
+        if rate == self.rate {
             return;
         }
-        let set = self.reflex.set_options(options);
+        let set = self.reflex.set_options(Options::capped(rate));
         if set.is_ok() {
-            self.options = options;
+            self.rate = rate;
         }
         self.record(set);
     }
 
-    // Whether it paces the frames: the driver keeps their latency low, as
-    // `set_rate` had it.
-    pub fn paces(&self) -> bool {
-        self.options.low_latency
+    // The cap that the driver keeps the frames to, in frames a second.
+    pub fn rate(&self) -> f64 {
+        self.rate
     }
 
     // The window message that PC Latency Stats' ping comes as, while a tool
@@ -123,9 +135,10 @@ impl ReflexPacer {
         self.frame
     }
 
-    // The first failure, once, on which the main loop stops Reflex.
-    pub fn take_failure(&mut self) -> Option<String> {
-        self.failure.take()
+    // Ok, or the first of its calls to Streamline that failed since the last
+    // check, which ends the run.
+    pub fn check(&mut self) -> Result<(), String> {
+        self.failure.take().map_or(Ok(()), Err)
     }
 
     fn mark(&mut self, marker: Marker) {

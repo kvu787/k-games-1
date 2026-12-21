@@ -334,9 +334,9 @@ impl Options {
         use_markers_to_optimize: false,
     };
 
-    // Low latency at no more than the rate, in frames per second, as KGames'
-    // own pacer caps it, without boost, which only keeps a GPU that the CPU
-    // holds back from slowing down, at the cost of power, and without the
+    // Low latency at no more than the rate, in frames per second, like
+    // NVIDIA's cap for G-SYNC, without boost, which only keeps a GPU that the
+    // CPU holds back from slowing down, at the cost of power, and without the
     // markers' optimization, which is for programs whose frames' CPU work
     // swings a lot.
     pub fn capped(rate: f64) -> Options {
