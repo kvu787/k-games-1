@@ -43,7 +43,7 @@ use crate::input::events::{Event, FrameInput, Input};
 pub struct Environment {
     // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub gpu: String,
-    // The display's identifier, like "CVVNY2", and its model.
+    // The display's identifier, like "015JSG", and its model.
     pub display: String,
     pub display_name: String,
     // Whether frames wait for the screen, and never tear, or present at

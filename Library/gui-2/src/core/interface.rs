@@ -32,7 +32,7 @@ use crate::widgets::pointer::{PointerSprite, cursor_path};
 pub struct Environment {
     // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub gpu: String,
-    // The display's identifier, like "CVVNY2", and its model.
+    // The display's identifier, like "015JSG", and its model.
     pub display: String,
     pub display_name: String,
     // The rate that the pacer keeps frames to, in frames a second, in a run

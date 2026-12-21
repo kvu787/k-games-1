@@ -56,7 +56,7 @@ builds it into its own cache first. It needs the .NET 10 SDK.
 | Argument              | Value                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its exe has its package's name, like `game-input-demo.exe`  |
-| `--display <id>`      | The identifier of the display to open on. `CVVNY2` by default                                                                    |
+| `--display <id>`      | The identifier of the display to open on. `015JSG` by default                                                                    |
 | `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default                                                                    |
 | `--screenshot <path>` | Where to save the screenshot, as a PNG. `target\RunInBackground\<program>.png` by default                                        |
 | `--keep-open`         | Leaves the program running after the screenshot                                                                                  |

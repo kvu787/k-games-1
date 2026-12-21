@@ -51,7 +51,7 @@ shows, the GPU, the display, whether the car moves, the keys, and what's wrong w
 Spinning Car Test 2
 A car moving at 8 units and turning at 90 degrees per second
 GPU = NVIDIA GeForce RTX 5090 Laptop GPU
-Display = CVVNY2 PA278QV
+Display = 015JSG XG27UQDMS
 Car = Moving
 F2 = Hide this
 S = Stationary car

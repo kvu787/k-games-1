@@ -27,15 +27,15 @@ This decision was primarily motivated by my experience working with those depend
 # Prerequisites
 
 Running KGames needs these settings in the NVIDIA Control Panel, for every program, where `R` is the
-display's refresh rate in Hz as Windows says it is, not rounded: 119.998 for the PA278QGVs that
-KGames is developed on, at 120 Hz. KGames doesn't check them.
+display's refresh rate in Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG,
+that KGames is developed on. KGames doesn't check them.
 
-| Page               | Setting          | Value                                         |
-| ------------------ | ---------------- | --------------------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC    | On                                            |
-| Manage 3D settings | Vertical sync    | On                                            |
-| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 115 FPS at 119.998 Hz |
-| Manage 3D settings | Low Latency Mode | On                                            |
+| Page               | Setting          | Value                                     |
+| ------------------ | ---------------- | ----------------------------------------- |
+| Set up G-SYNC      | Enable G-SYNC    | On                                        |
+| Manage 3D settings | Vertical sync    | On                                        |
+| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 224 FPS at 240 Hz |
+| Manage 3D settings | Low Latency Mode | On                                        |
 
 # References
 
@@ -58,7 +58,7 @@ KGames is developed on, at 120 Hz. KGames doesn't check them.
 - GUI apps
   - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
-  - Borderless fullscreen on a 2560 x 1440 display, the one window setup
+  - Borderless fullscreen on a 3840 x 2160 display at 150% scale, the one window setup
   - Each `Library/gui-1` program's Settings.json says whether it starts with VSync
   - `Library/gui-2` programs always wait for VSync
   - Optimize for minimal input latency
@@ -148,7 +148,7 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program
-on display CVVNY2 unless `--display` names another.
+on display 015JSG unless `--display` names another.
 
 ## Editor setup
 

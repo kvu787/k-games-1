@@ -50,7 +50,7 @@ const string Usage = """
                               of its folder in Program
 
       --display <identifier>  The display to open on, as IdentifyDisplays prints
-                              it. CVVNY2 by default
+                              it. 015JSG by default
       --seconds <seconds>     How long the program runs before the screenshot. 3
                               by default
       --screenshot <path>     Where to save the screenshot of the window's
@@ -82,7 +82,7 @@ try {
 
 static void Run(string[] arguments) {
     string? program = null;
-    var display = "CVVNY2";
+    var display = "015JSG";
     var seconds = 3.0;
     string? screenshot = null;
     var keepOpen = false;
