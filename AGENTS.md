@@ -7,8 +7,7 @@
   - https://github.com/Microsoft/DirectX-Specs
   - https://github.com/microsoft/DirectX-Graphics-Samples
   - https://github.com/microsoft/DirectXMath
-- If you use rtings.com, then ensure that it is a logged-in session because I have an rtings
-  rtings membership and you need to be logged in to fully access the site.
+- If you use rtings.com, then ensure that it is a logged-in session because I have an rtings membership and you need to be logged in to fully access the site.
   - If it's not logged in, pause and ask the user to login.
 
 # Markdown
