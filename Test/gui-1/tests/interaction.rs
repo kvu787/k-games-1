@@ -3,7 +3,7 @@ use gui_1::controls::{COMBO_BOX_ITEM_HEIGHT, COMBO_BOX_POPUP_MAX_ITEMS, MENU_BAR
 use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, TOOLTIP_DELAY};
 use gui_1::{
     AppBar, Button, Card, CheckBox, Color, ColorField, ComboBox, Context, Cover, Dialog, DialogResult, Element, Event, Form, Group, Headless, Icon,
-    Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, NumberBox, Palette, Point, Program, Rect, ScrollArea, Segmented, Sense, Severity,
+    Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, NumberBox, Palette, Point, Program, Rect, ScrollArea, Segmented, Severity,
     Slider, Startup, Text, TextBox, ThemeKind, TooltipLine, Tree, Ui, View, ViewInput, WHEEL_SCROLL,
 };
 
@@ -1315,7 +1315,6 @@ fn a_view_that_sends_nothing_applies_no_messages() {
     let mut app = Headless::new(Test::default());
     app.frame();
     assert_eq!(app.messages_applied(), 0);
-    let _ = Sense::NONE;
 }
 
 struct Names {

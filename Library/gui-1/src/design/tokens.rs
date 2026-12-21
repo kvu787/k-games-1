@@ -3,47 +3,31 @@
 
 use crate::drawing::text::{Font, TextStyle, Weight};
 
-pub const SPACE_NONE: f32 = 0.0;
-pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
-pub const SPACE_S_NUDGE: f32 = 6.0;
 pub const SPACE_S: f32 = 8.0;
-pub const SPACE_M_NUDGE: f32 = 10.0;
 pub const SPACE_M: f32 = 12.0;
 pub const SPACE_L: f32 = 16.0;
 pub const SPACE_XL: f32 = 20.0;
 pub const SPACE_XXL: f32 = 24.0;
-pub const SPACE_XXXL: f32 = 32.0;
-pub const SPACE_HUGE: f32 = 40.0;
 
-pub const RADIUS_NONE: f32 = 0.0;
 pub const RADIUS_SMALL: f32 = 2.0;
 pub const RADIUS_CONTROL: f32 = 4.0;
 pub const RADIUS_OVERLAY: f32 = 8.0;
 
-pub const STROKE_THIN: f32 = 1.0;
-pub const STROKE_THICK: f32 = 2.0;
-
 pub const CONTROL_HEIGHT: f32 = 32.0;
-pub const CONTROL_HEIGHT_COMPACT: f32 = 24.0;
-pub const CONTROL_HEIGHT_LARGE: f32 = 40.0;
-pub const ICON_SMALL: f32 = 12.0;
 pub const ICON: f32 = 16.0;
 pub const ICON_LARGE: f32 = 20.0;
-pub const ICON_EXTRA_LARGE: f32 = 24.0;
 
 pub const CAPTION: TextStyle = TextStyle::new(Font::Small, Weight::Regular, 12.0, 16.0);
 pub const CAPTION_STRONG: TextStyle = TextStyle::new(Font::Small, Weight::Semibold, 12.0, 16.0);
 pub const BODY: TextStyle = TextStyle::new(Font::Text, Weight::Regular, 14.0, 20.0);
 pub const BODY_STRONG: TextStyle = TextStyle::new(Font::Text, Weight::Semibold, 14.0, 20.0);
 pub const BODY_LARGE: TextStyle = TextStyle::new(Font::Text, Weight::Regular, 18.0, 24.0);
-pub const BODY_LARGE_STRONG: TextStyle = TextStyle::new(Font::Text, Weight::Semibold, 18.0, 24.0);
 pub const SUBTITLE: TextStyle = TextStyle::new(Font::Display, Weight::Semibold, 20.0, 28.0);
 pub const TITLE: TextStyle = TextStyle::new(Font::Display, Weight::Semibold, 28.0, 36.0);
 pub const TITLE_LARGE: TextStyle = TextStyle::new(Font::Display, Weight::Semibold, 40.0, 52.0);
 pub const DISPLAY: TextStyle = TextStyle::new(Font::Display, Weight::Semibold, 68.0, 92.0);
 pub const MONO: TextStyle = TextStyle::new(Font::Mono, Weight::Regular, 13.0, 20.0);
-pub const MONO_STRONG: TextStyle = TextStyle::new(Font::Mono, Weight::Semibold, 13.0, 20.0);
 pub const MONO_CAPTION: TextStyle = TextStyle::new(Font::Mono, Weight::Regular, 12.0, 16.0);
 pub const PERF_BAR_TEXT: TextStyle = TextStyle::new(Font::Mono, Weight::Regular, 14.0, 17.0);
 // How far Cascadia Mono's ink is below the middle of its ascent and descent,

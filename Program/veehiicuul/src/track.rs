@@ -53,7 +53,7 @@ pub const START_LINE_DEPTH: f64 = 1.5;
 // For where it can't find the road's edges.
 const START_LINE_WIDTH: f64 = 10.0;
 
-const MEMBERS: [&str; 7] = ["Start", "Colors", "BarrierWidth", "BarrierLength", "Road", "Islands", ""];
+const MEMBERS: [&str; 6] = ["Start", "Colors", "BarrierWidth", "BarrierLength", "Road", "Islands"];
 
 impl Track {
     pub fn round() -> Track {
@@ -72,7 +72,7 @@ impl Track {
     }
 
     pub fn parse(value: &Value) -> Result<Track, String> {
-        files::only(value, &MEMBERS[..6], "the track")?;
+        files::only(value, &MEMBERS, "the track")?;
         let member = |name: &str| files::member(value, name, "Track.");
         let colors = member("Colors")?;
         files::only(colors, &["Road", "Barriers"], "Track.Colors")?;
@@ -138,7 +138,7 @@ impl Track {
         outlines.extend(islands.iter().map(Vec::as_slice));
         let edges = Edges::new(&outlines);
         let start_line = start_line(&outlines, &self.start);
-        let problems = problems(&road, &islands, &self.start, &edges);
+        let problems = problems(&road, &islands, &self.start);
         Shape {
             road,
             islands,
@@ -226,7 +226,7 @@ pub fn inside(outline: &[[f64; 2]], [x, z]: [f64; 2]) -> bool {
     inside
 }
 
-fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose, edges: &Edges) -> Vec<String> {
+fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose) -> Vec<String> {
     let mut problems = Vec::new();
     let mut outlines: Vec<(&str, usize, &[[f64; 2]])> = vec![("The road", 0, road)];
     outlines.extend(islands.iter().enumerate().map(|(index, island)| ("Island", index + 1, island.as_slice())));
@@ -262,7 +262,6 @@ fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose, edges: &
     if !on_road {
         problems.push("The start isn't on the road".to_string());
     }
-    let _ = edges;
     problems
 }
 

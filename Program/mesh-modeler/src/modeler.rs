@@ -696,10 +696,6 @@ fn object(members: Vec<(&str, Value)>) -> Value {
 }
 
 impl Modeler {
-    fn finish(&mut self, _ui: &mut Context<Message>, pending: Pending) {
-        self.proceed(pending);
-    }
-
     fn answer(&mut self, ui: &mut Context<Message>, prompt: Prompt, result: DialogResult) {
         if self.prompt != Some(prompt) {
             return;
@@ -710,12 +706,12 @@ impl Modeler {
                     if self.document.name == document::UNTITLED {
                         self.prompt_save_as(Some(pending));
                     } else if self.save() {
-                        self.finish(ui, pending);
+                        self.proceed(pending);
                     } else {
                         self.prompt = None;
                     }
                 }
-                DialogResult::Secondary => self.finish(ui, pending),
+                DialogResult::Secondary => self.proceed(pending),
                 DialogResult::Close => self.prompt = None,
             },
             Prompt::SaveAs => match result {
@@ -723,7 +719,7 @@ impl Modeler {
                     Ok(pending) => {
                         self.prompt_error = None;
                         if let Some(pending) = pending {
-                            self.finish(ui, pending);
+                            self.proceed(pending);
                         }
                     }
                     Err(error) => {
