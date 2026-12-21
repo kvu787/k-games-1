@@ -16,29 +16,10 @@
 // Frames always present with vertical sync: at the screen's refreshes, or
 // with G-SYNC, as soon as the display is ready for them, and never tearing.
 // DXGI's queue has room again only once the last frame has gone to the
-// screen. In a run in the foreground, the frame pacer starts each frame a
-// fixed time after DXGI said that the last got to the screen: NVIDIA's cap's
-// interval, 8.70 ms at the 119.998 Hz that Windows says the 120 Hz displays
-// here run at, less 0.9 ms, the longest that a frame takes to get there, and
-// 0.1 ms more, 7.70 ms (see application/pacer.rs and
-// Documentation/FramePacer.md). The loop waits for DXGI's frame latency
-// waitable object, waking for messages, then sleeps until the frame's time
-// on a high-resolution waitable timer, and spins its last 1.5 ms, without
-// handling messages, then waits for DXGI and the GPU too, which are ready by
-// then unless a frame is late.
-// Each frame gets to NVIDIA's limiter at the cap a little before it can let
-// it go, and the limiter lets it go at its interval, so frames come at the
-// cap.
-//
-// The pacer starts switched on, and Ctrl+Shift+Alt+F9 switches it off and
-// on. The frame that it's pressed in has started already, so the PerfBar
-// says the new state from that frame, and the pacer starts the next one, or
-// doesn't. Switched on again, the pacer starts again, with the next frame at
-// once, as after the window was minimized. Switched off, or in a scripted
-// or --no-activate run, or on a display whose refresh rate isn't known, the
-// loop waits for DXGI and messages instead, without spinning, at most a
-// frame a refresh, and with G-SYNC, NVIDIA's limiter holds each frame until
-// its cap lets it go.
+// screen, so the loop waits for DXGI and messages, without spinning, at most
+// a frame a refresh, and with G-SYNC, NVIDIA's Max Frame Rate holds each
+// frame in Present until its cap lets it go: 224 frames a second on 015JSG,
+// at 240 Hz. Nothing else times the frames.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -62,9 +43,8 @@ use std::time::Instant;
 
 use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
-use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
+use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole};
 
-use crate::application::pacer::{Pace, Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -74,7 +54,6 @@ use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
-use crate::platform::clock;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
@@ -167,23 +146,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
-    // In a run in the foreground, the pacer keeps frames to NVIDIA's cap for
-    // the display's refresh rate, which changes with the display's mode. The
-    // display must have G-SYNC on, and NVIDIA's settings be the ones that
-    // Documentation/FramePacer.md says, which nothing here checks.
-    let can_pace_run = !scripted && !arguments.no_activate;
-    let mut refresh_rate = display.refresh_rate;
-    let mut pacer = refresh_rate.filter(|_| can_pace_run).and_then(|rate| Pacer::new(capped_rate(rate)));
-    let wait_timer = can_pace_run
-        .then(WaitTimer::new)
-        .transpose()
-        .map_err(|error| format!("Couldn't make the wait timer: {error}"))?;
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        pacer_rate: pacer.as_ref().map(Pacer::rate),
-        frame_pacer: true,
         cursor_mode: common.cursor,
         scripted,
     };
@@ -200,17 +166,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // setup is checked again once the window is restored.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
-            if can_pace_run {
-                let rate = monitor_refresh_rate(window.monitor());
-                if rate != refresh_rate {
-                    refresh_rate = rate;
-                    pacer = rate.and_then(|rate| Pacer::new(capped_rate(rate)));
-                    ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
-                    if let Some(performance) = &mut ui.performance {
-                        performance.clear_late();
-                    }
-                }
-            }
         }
         // Focus, and Windows' cursor with it, on every pass, whatever woke
         // the loop, before it waits while minimized, so that losing focus
@@ -223,64 +178,17 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let (width, height) = window.client_size();
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
-            if let Some(pacer) = &mut pacer {
-                pacer.restart();
-            }
             window.wait();
             continue;
         }
         if (width, height) != presenter.size() {
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
-            if let Some(pacer) = &mut pacer {
-                pacer.restart();
-            }
-        }
-        // The pacer first. The loop waits until DXGI says that the last frame
-        // is on the screen, waking for messages, and the pacer hears when,
-        // for the next frame's time. That's while the display takes the
-        // frames directly, like with G-SYNC for full screen. While Windows
-        // composes them, at the display's fixed refreshes, a frame gets to the
-        // screen at the next refresh, whenever the driver let it go, and the
-        // next frame is due the cap's interval after the last one's time
-        // instead. Then the loop sleeps until the frame's last 1.5 ms, waking
-        // for messages, spins that on the clock alone, and starts the frame.
-        // Not while Ctrl+Shift+Alt+F9 has the pacer switched off.
-        let frame_pacer = ui.frame_pacer();
-        if let Some(pacer) = pacer.as_mut().filter(|_| frame_pacer) {
-            let directly = || {
-                let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
-                takes_frames_directly(mode, window.focused() && problems.is_empty())
-            };
-            match pacer.pace(clock::now(), directly) {
-                Pace::WaitForScreen => {
-                    let shown = presenter.wait_shown(100);
-                    pacer.heard(shown, clock::now());
-                    continue;
-                }
-                Pace::Sleep(until) => {
-                    if let Some(timer) = &wait_timer {
-                        timer.wait_until_or_message(until);
-                    }
-                    continue;
-                }
-                Pace::Spin(until) => spin_until(until),
-                Pace::Start => {}
-            }
         }
         if !presenter.poll_ready(&gpu) {
             // The loop waits for the GPU and DXGI instead of spinning, which
-            // ends as soon as a frame can begin, or a message comes: with the
-            // pacer, that's a late frame.
+            // ends as soon as a frame can begin, or a message comes.
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
-        }
-        if let Some(pacer) = pacer.as_mut().filter(|_| frame_pacer) {
-            let now = clock::now();
-            if pacer.start(now)
-                && let Some(performance) = &mut ui.performance
-            {
-                performance.late_frame(now);
-            }
         }
 
         // The input, read as late as it can be, all of it in the cursor's
@@ -312,15 +220,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             window.set_pointer(at);
         }
         window.set_cursor_mode(ui.cursor_mode());
-        // The frame's Ctrl+Shift+Alt+F9 switches the pacer, from the next
-        // frame on. What it knew of the frames before is stale once it's
-        // switched on again, as the loop didn't wait for the screen without
-        // it, so it starts again, with the next frame at once.
-        if ui.frame_pacer() != frame_pacer
-            && let Some(pacer) = &mut pacer
-        {
-            pacer.restart();
-        }
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
@@ -355,12 +254,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
     }
     finish(&mut gpu, source)
-}
-
-// The display's current refresh rate for `monitor`, if known.
-fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
-    let displays = displays::enumerate().ok()?;
-    displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
 }
 
 // The display to open on: --display's, which must be connected, or else the

@@ -184,24 +184,6 @@ impl Presenter {
         Ok(())
     }
 
-    // Waits, without spinning, until DXGI's frame latency waitable object
-    // signals that the last frame is on the screen, and its queue has room,
-    // or a window message comes, or the milliseconds pass, whichever is
-    // first, for a frame pacer that needs to know when the frame got there.
-    // Says whether it took the signal in this wait, as the frame got there,
-    // or had before, when it isn't known when, or hasn't.
-    pub fn wait_shown(&mut self, milliseconds: u32) -> Shown {
-        if self.waitable_signaled {
-            return Shown::Before;
-        }
-        let handles = [self.waitable];
-        let result = unsafe {
-            MsgWaitForMultipleObjects(handles.len() as u32, handles.as_ptr(), false.into(), milliseconds, QS_ALLINPUT as u32)
-        };
-        self.waitable_signaled = result == WAIT_OBJECT_0.0 as u32;
-        if self.waitable_signaled { Shown::Now } else { Shown::NotYet }
-    }
-
     // Begins a frame in the back buffer, once poll_ready says so. The back
     // buffer is in the render target state.
     pub fn begin(&mut self) -> Result<Frame> {
@@ -264,17 +246,6 @@ impl Presenter {
             presented.map_err(|error| with_removed_reason(&gpu.borrow(), error))
         }
     }
-}
-
-// What a wait for the last frame to reach the screen found.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shown {
-    // DXGI said so during the wait: the frame got there just now.
-    Now,
-    // DXGI had said so before the wait, at a time that isn't known.
-    Before,
-    // Not yet: a window message came, or the time ran out.
-    NotYet,
 }
 
 // Whether a frame can begin: DXGI's queue has room for it, and the GPU has

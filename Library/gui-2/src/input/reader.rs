@@ -49,9 +49,6 @@
 // - Ctrl+Shift+Alt+F12 is the platform's, and never reaches the interface:
 //   F12's press while the interface has Ctrl, Shift and Alt held quits. F12
 //   alone, or with fewer of them, is a key like any other.
-// - Ctrl+Shift+Alt+F9, which switches the frame pacer off and on, is the
-//   interface's (see core/interface.rs), so F9's press is a key like any
-//   other here.
 // - The mice's input reaches the interface only while the window keeps
 //   Windows' cursor, hidden or, in Windows' cursor mode, shown (see
 //   platform/cursor.rs): not while it doesn't, when Windows' arrow moves

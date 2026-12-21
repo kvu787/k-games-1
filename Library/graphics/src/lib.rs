@@ -18,7 +18,7 @@ pub use depth::DepthBuffer;
 pub use device::{AdapterChoice, Gpu, GpuPriority, VideoMemory, gpu_priority, set_gpu_priority};
 pub use frame::{Frame, Image, Offscreen, Readback};
 pub use png::write_png;
-pub use presenter::{Presenter, Shown, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
+pub use presenter::{Presenter, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
 pub use resources::{
     DescriptorHeap, UploadBuffer, bytecode, create_buffer, create_shader_texture, create_texture,
     heap_properties, transition,

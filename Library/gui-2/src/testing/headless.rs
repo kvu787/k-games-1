@@ -79,13 +79,6 @@ impl<P: Program> Headless<P> {
         self
     }
 
-    // Has the frames be as a live run's that paces them at `rate` frames a
-    // second, or as a run's that doesn't, for the PerfBar.
-    pub fn set_pacer_rate(&mut self, rate: Option<f64>) -> &mut Self {
-        self.ui.environment.pacer_rate = rate;
-        self
-    }
-
     // Whether the program closed its window with Context::close.
     pub fn closed(&self) -> bool {
         self.closed

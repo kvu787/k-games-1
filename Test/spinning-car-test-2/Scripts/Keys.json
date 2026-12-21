@@ -11,10 +11,8 @@
     { "Frame": 7, "Expect": { "TextShown": false } },
     { "Frame": 8, "Capture": "TextHidden" },
     { "Frame": 9, "Key": "F2" },
-    { "Frame": 9, "Expect": { "TextShown": true, "Interface": { "FramePacer": true } } },
+    { "Frame": 9, "Expect": { "TextShown": true } },
     { "Frame": 11, "Key": "Ctrl+Shift+Alt+F9" },
-    { "Frame": 11, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "FramePacer": false } } },
-    { "Frame": 13, "Key": "Ctrl+Shift+Alt+F9" },
-    { "Frame": 13, "Expect": { "Interface": { "FramePacer": true } } }
+    { "Frame": 11, "Expect": { "TextShown": true, "Stationary": false } }
   ]
 }
