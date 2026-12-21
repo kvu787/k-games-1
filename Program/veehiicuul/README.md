@@ -52,48 +52,30 @@ pointer. A color in a card is a field of its code, like `#1CDA61`, with a swatch
 typed in it takes effect with Enter. Those fields and the vehicle's name are the only controls
 that take keyboard focus, so that Space, the arrows and the keys that drive always pan and drive.
 
-| Tab      | What it does                                                                      |
-| -------- | --------------------------------------------------------------------------------- |
-| Play     | Drives the scene's track, with a card over the bottom left corner that says       |
-|          | what's going on, and what the gamepad's and the keyboard's controls do. Going to  |
-|          | Play puts the car at the start, and the camera at its own height                  |
-| Scene    | Arranges decorations and parked vehicles: a press picks one, a drag moves it, and |
-|          | the card turns and scales it, adds and deletes them, and paints a decoration's    |
-|          | model. Sets the background, the view of the camera that follows the car, and the  |
-|          | fixed camera, from the editor's view                                              |
-| Terrain  | Paints hexels. Paint and Erase use a brush of a radius, Fill paints the hexels    |
-|          | joined to the one pressed that are its color, as far as 60 hexels from it, and    |
-|          | Pick takes a hexel's color. The palette has up to 62 colors, and the grid's hexel |
-|          | size and orientation, with pointy or flat tops, are in the card                   |
-| Track    | Edits the track's curves by their control points: Move points moves one, or the   |
-|          | car at the start, or its handle, which turns it, Add points adds one to the       |
-|          | chosen curve where it's nearest, Delete points deletes one, and Move track moves  |
-|          | it all. The card adds and deletes islands, and sets the start's heading, the      |
-|          | barriers' width and length, and the colors. It says what's wrong with the track:  |
-|          | edges that cross, islands outside the road or inside each other, and a start off  |
-|          | the road                                                                          |
-| Vehicles | Edits the vehicles: their names, models, acceleration, footprints and paint. Each |
-|          | side of the footprint follows a drag from it in the view, and Fit makes it the    |
-|          | model's rectangle. A parked vehicle can't be deleted                              |
+| Tab      | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Play     | Drives the scene's track, with a card over the bottom left corner that says what's going on, and what the gamepad's and the keyboard's controls do. Going to Play puts the car at the start, and the camera at its own height                                                                                                                                                                                                                                                                        |
+| Scene    | Arranges decorations and parked vehicles: a press picks one, a drag moves it, and the card turns and scales it, adds and deletes them, and paints a decoration's model. Sets the background, the view of the camera that follows the car, and the fixed camera, from the editor's view                                                                                                                                                                                                               |
+| Terrain  | Paints hexels. Paint and Erase use a brush of a radius, Fill paints the hexels joined to the one pressed that are its color, as far as 60 hexels from it, and Pick takes a hexel's color. The palette has up to 62 colors, and the grid's hexel size and orientation, with pointy or flat tops, are in the card                                                                                                                                                                                      |
+| Track    | Edits the track's curves by their control points: Move points moves one, or the car at the start, or its handle, which turns it, Add points adds one to the chosen curve where it's nearest, Delete points deletes one, and Move track moves it all. The card adds and deletes islands, and sets the start's heading, the barriers' width and length, and the colors. It says what's wrong with the track: edges that cross, islands outside the road or inside each other, and a start off the road |
+| Vehicles | Edits the vehicles: their names, models, acceleration, footprints and paint. Each side of the footprint follows a drag from it in the view, and Fit makes it the model's rectangle. A parked vehicle can't be deleted                                                                                                                                                                                                                                                                                |
 
 ## Play
 
 The gamepad and the keyboard each do everything. The gamepad is the one used last, and the
 keys and the gamepad's buttons do nothing while the window doesn't have focus.
 
-| Gamepad                 | Keyboard               | Does                                                     |
-| ----------------------- | ---------------------- | -------------------------------------------------------- |
-| Right stick             | Arrows or WASD         | Pushes the car toward where it points on the screen      |
-| Left trigger            | Space                  | Brakes                                                   |
-| D-pad left and right    | Q and E                | The previous and the next vehicle                        |
-| D-pad down and up       | PageDown and PageUp    | The previous and the next scene                          |
-| X                       | R                      | Puts the car back at the start                           |
-| Menu                    | C                      | Switches between the fixed camera and one that follows   |
-|                         |                        | the car                                                  |
-| RB and the left stick   | The wheel, on the view | Zooms, up or away from you to zoom in                    |
-| Y                       | Home                   | Zooms back to the camera's own height                    |
-| View                    | F2                     | Hides or shows the card                                  |
-|                         | F9                     | Switches between the light and dark themes               |
+| Gamepad               | Keyboard               | Does                                                               |
+| --------------------- | ---------------------- | ------------------------------------------------------------------ |
+| Right stick           | Arrows or WASD         | Pushes the car toward where it points on the screen                |
+| Left trigger          | Space                  | Brakes                                                             |
+| D-pad left and right  | Q and E                | The previous and the next vehicle                                  |
+| D-pad down and up     | PageDown and PageUp    | The previous and the next scene                                    |
+| X                     | R                      | Puts the car back at the start                                     |
+| Menu                  | C                      | Switches between the fixed camera and one that follows the car     |
+| RB and the left stick | The wheel, on the view | Zooms, up or away from you to zoom in                              |
+| Y                     | Home                   | Zooms back to the camera's own height                              |
+| View                  | F2 F9                  | Hides or shows the card Switches between the light and dark themes |
 
 There's no steering wheel, mass or grip. The player pushes the car toward where they want it
 to go, and it speeds up that way, at its vehicle's rates, in units per second per second:
@@ -124,14 +106,13 @@ Everything that the editors change is in files in this folder, which Save writes
 format that they're read in. Points are `[X, Z]` on the ground, in units, headings are in
 degrees from +Z toward +X, and colors are sRGB, like `"#1CDA61"`.
 
-| Path                   | What it has                                                              |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `Models/<Name>.glb`    | A model, exported from Blender                                           |
-| `Models/<Name>.json`   | The model's paint: a SimplePaint material for some of its slots, by name |
-| `Vehicles.json`        | The vehicles, in the order that the controls go through them             |
-| `Scenes/<Name>.json`   | A scene, which is a level: its terrain, track, decorations, parked       |
-|                        | vehicles, background and cameras                                         |
-| `Settings.json`        | The settings, which the game writes if it's missing                      |
+| Path                 | What it has                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `Models/<Name>.glb`  | A model, exported from Blender                                                                      |
+| `Models/<Name>.json` | The model's paint: a SimplePaint material for some of its slots, by name                            |
+| `Vehicles.json`      | The vehicles, in the order that the controls go through them                                        |
+| `Scenes/<Name>.json` | A scene, which is a level: its terrain, track, decorations, parked vehicles, background and cameras |
+| `Settings.json`      | The settings, which the game writes if it's missing                                                 |
 
 [Library/meshes](../../Library/meshes/README.md) makes its car, which SpinningCarTest2 draws, from
 `Models/SlopeCar.glb` as it builds, by its materials' names.
@@ -158,21 +139,15 @@ own, without regard to case, as the settings and the scenes name vehicles.
 Ribeye is the only scene so far: a road with two islands, a pond in the terrain, the big cone,
 and the six vehicles parked in a row.
 
-| Member         | What it is                                                                     |
-| -------------- | ------------------------------------------------------------------------------ |
-| `Background`   | The color where there's nothing else                                           |
-| `Camera`       | Where the fixed camera looks, its `Center`, and its view's `Height`            |
-| `FollowHeight` | The height of the view of the camera that follows the car                      |
-| `Terrain`      | The hexels' `Size`, from a hexel's middle to its corners, their `Orientation`, |
-|                | `PointyTop` or `FlatTop`, the `Palette`, and the `Rows` of hexels from the     |
-|                | `Origin`, which is a hexel's axial coordinates: a character a hexel, its       |
-|                | palette index, 0 to 9, A to Z, then a to z, or `.` for none. Hexels are within |
-|                | 1,024 of hexel [0, 0] along each axis, and the brush paints none past that     |
-| `Track`        | The control points of the `Road`'s curve and the `Islands`' curves, the car's  |
-|                | `Start`, the `Colors` of the road and the two of the barriers, and the         |
-|                | barriers' `BarrierWidth` and `BarrierLength`                                   |
-| `Decorations`  | Each a `Model`, with its `Position`, `Heading` and `Scale`                     |
-| `Vehicles`     | Each a parked `Vehicle`, with its `Position` and `Heading`                     |
+| Member         | What it is                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Background`   | The color where there's nothing else                                                                                                                                                                                                                                                                                                                                                         |
+| `Camera`       | Where the fixed camera looks, its `Center`, and its view's `Height`                                                                                                                                                                                                                                                                                                                          |
+| `FollowHeight` | The height of the view of the camera that follows the car                                                                                                                                                                                                                                                                                                                                    |
+| `Terrain`      | The hexels' `Size`, from a hexel's middle to its corners, their `Orientation`, `PointyTop` or `FlatTop`, the `Palette`, and the `Rows` of hexels from the `Origin`, which is a hexel's axial coordinates: a character a hexel, its palette index, 0 to 9, A to Z, then a to z, or `.` for none. Hexels are within 1,024 of hexel [0, 0] along each axis, and the brush paints none past that |
+| `Track`        | The control points of the `Road`'s curve and the `Islands`' curves, the car's `Start`, the `Colors` of the road and the two of the barriers, and the barriers' `BarrierWidth` and `BarrierLength`                                                                                                                                                                                            |
+| `Decorations`  | Each a `Model`, with its `Position`, `Heading` and `Scale`                                                                                                                                                                                                                                                                                                                                   |
+| `Vehicles`     | Each a parked `Vehicle`, with its `Position` and `Heading`                                                                                                                                                                                                                                                                                                                                   |
 
 Play's views are from 2 to 300 units tall, the heights that it zooms between, so a `Height` or a
 `FollowHeight` past them shows as the nearest. The editors zoom farther, and the Scene tab sets
@@ -191,15 +166,12 @@ then the game's own. The game writes it with the defaults if it's missing. A set
 keeps its default, and one that names a scene or a vehicle that isn't there starts the game in the
 first, and a notice under the app bar says so.
 
-| Setting     | Value                                                                           |
-| ----------- | ------------------------------------------------------------------------------- |
-| `Scene`     | The scene to start in, `"Ribeye"`                                               |
-| `Vehicle`   | The vehicle to start with, `"Yellow"`                                           |
-| `Camera`    | `"Fixed"`, which looks at the scene's place, or `"Follow"`, which follows the   |
-|             | car                                                                             |
-| `DeadZones` | The push's `Sideways` and `ForwardAndBack` dead zones, each `[inner, outer]`,   |
-|             | from 0 to 1. `[0.1, 0.95]` and `[0.05, 0.95]` by default. A gamepad whose       |
-|             | sticks drift at rest needs wider inner dead zones                               |
+| Setting     | Value                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Scene`     | The scene to start in, `"Ribeye"`                                                                                                                                                                         |
+| `Vehicle`   | The vehicle to start with, `"Yellow"`                                                                                                                                                                     |
+| `Camera`    | `"Fixed"`, which looks at the scene's place, or `"Follow"`, which follows the car                                                                                                                         |
+| `DeadZones` | The push's `Sideways` and `ForwardAndBack` dead zones, each `[inner, outer]`, from 0 to 1. `[0.1, 0.95]` and `[0.05, 0.95]` by default. A gamepad whose sticks drift at rest needs wider inner dead zones |
 
 ## Build and run
 
@@ -248,40 +220,38 @@ and how editing feels with a real mouse.
 
 ## Layout
 
-| Path                    | Contents                                                               |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `src/main.rs`           | Runs the game with Library/gui-1's main loop                           |
-| `src/lib.rs`            | The game's parts, as a library that `Test/veehiicuul` tests            |
-| `src/program.rs`        | The game as a `Program`: the bars, undo, saving, and Play's card       |
-| `src/game.rs`           | The document, the models, the car, the camera, and Play                |
-| `src/document.rs`       | What the editors change and Save writes                                |
-| `src/scene.rs`          | Reads and writes a scene                                               |
-| `src/terrain.rs`        | The hexel terrain, its hexels' places, brushes and fills               |
-| `src/track.rs`          | A track's curves, start and colors, and its shape and problems         |
-| `src/curve.rs`          | The closed B-spline curves                                             |
-| `src/ground.rs`         | Makes the terrain's and the track's meshes                             |
-| `src/models.rs`         | Reads the models from Blender, and their paint                         |
-| `src/vehicles.rs`       | Reads and writes `Vehicles.json`                                       |
-| `src/files.rs`          | Numbers, points and colors in the game's files                         |
-| `src/controls.rs`       | What the gamepad and the keys do in Play                               |
-| `src/driving.rs`        | How a car moves, its dead zones, and its brake                         |
-| `src/collision.rs`      | Footprints, and whether a car touches an edge                          |
-| `src/camera.rs`         | The game's camera and the editors' views                               |
-| `src/editing.rs`        | What the editors share: their cards, views, controls, and what they    |
-|                         | draw over the view                                                     |
-| `src/scene_editor.rs`   | The Scene tab                                                          |
-| `src/terrain_editor.rs` | The Terrain tab                                                        |
-| `src/track_editor.rs`   | The Track tab                                                          |
-| `src/vehicle_editor.rs` | The Vehicles tab, with the footprint creator                           |
-| `src/settings.rs`       | The game's own settings in `Settings.json`, and their defaults         |
-| `src/drawing.rs`        | Draws the ground and the models, under the interface                   |
-| `build.rs`              | Compiles SimplePaint's shaders for 16 slots, and its unlit one for the |
-|                         | ground's 72 colors                                                     |
-| `Models`, `Scenes`      | The models and their paint, and the scenes                             |
-| `Vehicles.json`         | The vehicles                                                           |
-| `Settings.json`         | The settings                                                           |
-| `HumanRun.ps1`          | Builds the game and runs it on the primary display, for people to play |
-| `HumanRun.cmd`          | Runs `HumanRun.ps1`, for double-clicking in File Explorer              |
+| Path                    | Contents                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `src/main.rs`           | Runs the game with Library/gui-1's main loop                                              |
+| `src/lib.rs`            | The game's parts, as a library that `Test/veehiicuul` tests                               |
+| `src/program.rs`        | The game as a `Program`: the bars, undo, saving, and Play's card                          |
+| `src/game.rs`           | The document, the models, the car, the camera, and Play                                   |
+| `src/document.rs`       | What the editors change and Save writes                                                   |
+| `src/scene.rs`          | Reads and writes a scene                                                                  |
+| `src/terrain.rs`        | The hexel terrain, its hexels' places, brushes and fills                                  |
+| `src/track.rs`          | A track's curves, start and colors, and its shape and problems                            |
+| `src/curve.rs`          | The closed B-spline curves                                                                |
+| `src/ground.rs`         | Makes the terrain's and the track's meshes                                                |
+| `src/models.rs`         | Reads the models from Blender, and their paint                                            |
+| `src/vehicles.rs`       | Reads and writes `Vehicles.json`                                                          |
+| `src/files.rs`          | Numbers, points and colors in the game's files                                            |
+| `src/controls.rs`       | What the gamepad and the keys do in Play                                                  |
+| `src/driving.rs`        | How a car moves, its dead zones, and its brake                                            |
+| `src/collision.rs`      | Footprints, and whether a car touches an edge                                             |
+| `src/camera.rs`         | The game's camera and the editors' views                                                  |
+| `src/editing.rs`        | What the editors share: their cards, views, controls, and what they draw over the view    |
+| `src/scene_editor.rs`   | The Scene tab                                                                             |
+| `src/terrain_editor.rs` | The Terrain tab                                                                           |
+| `src/track_editor.rs`   | The Track tab                                                                             |
+| `src/vehicle_editor.rs` | The Vehicles tab, with the footprint creator                                              |
+| `src/settings.rs`       | The game's own settings in `Settings.json`, and their defaults                            |
+| `src/drawing.rs`        | Draws the ground and the models, under the interface                                      |
+| `build.rs`              | Compiles SimplePaint's shaders for 16 slots, and its unlit one for the ground's 72 colors |
+| `Models`, `Scenes`      | The models and their paint, and the scenes                                                |
+| `Vehicles.json`         | The vehicles                                                                              |
+| `Settings.json`         | The settings                                                                              |
+| `HumanRun.ps1`          | Builds the game and runs it on the primary display, for people to play                    |
+| `HumanRun.cmd`          | Runs `HumanRun.ps1`, for double-clicking in File Explorer                                 |
 
 # Design doc
 

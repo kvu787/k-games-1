@@ -77,20 +77,17 @@ chosen display, and runs the main loop until the window closes. A program can al
 the frame is cleared to the theme's background and before the interface draws over it, where a
 card made with `card_with_view` leaves a hole.
 
-| `Program` item | What it's for                                                                 |
-| -------------- | ----------------------------------------------------------------------------- |
-| `Message`      | What a frame's input means to the program; `Clone`, and usually an enum       |
-| `title`        | The window's title                                                            |
-| `input`        | The program's own messages from a step's input, like shortcuts or a tick,     |
-|                | queued after the widgets', once a step                                        |
-| `update`       | Applies one message to the program's state, with the `Context` to send more,  |
-|                | ask the time, or close the window                                             |
-| `view`         | Describes the interface from the state, read-only, as a `Tree` of widgets,    |
-|                | once a step                                                                   |
-| `prepare`      | Creates the program's GPU resources, once                                     |
-| `render`       | Draws the program's 3D views into the frame, under the interface              |
-| `state`        | What scripts save and check, as a JSON object                                 |
-| `script`       | Does a script's `Program` step, like connecting a made-up device              |
+| `Program` item | What it's for                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Message`      | What a frame's input means to the program; `Clone`, and usually an enum                                          |
+| `title`        | The window's title                                                                                               |
+| `input`        | The program's own messages from a step's input, like shortcuts or a tick, queued after the widgets', once a step |
+| `update`       | Applies one message to the program's state, with the `Context` to send more, ask the time, or close the window   |
+| `view`         | Describes the interface from the state, read-only, as a `Tree` of widgets, once a step                           |
+| `prepare`      | Creates the program's GPU resources, once                                                                        |
+| `render`       | Draws the program's 3D views into the frame, under the interface                                                 |
+| `state`        | What scripts save and check, as a JSON object                                                                    |
+| `script`       | Does a script's `Program` step, like connecting a made-up device                                                 |
 
 A message sent from `update`, with `Context::send`, joins the same step's queue. A message that
 `input` sends every step, queued last, is the place for what runs after everything else, like
@@ -165,42 +162,40 @@ it is to the input, `interact` turns what happened to it into messages through `
 context, the program's `Ui` and `Context` and a widget's `Parts`, `Dispatch` and `Draw`, reads the
 frame's state through `Interface`'s getters, like `theme()`, `time()`, `input()` and `bounds()`.
 
-| Widget                             | WinUI's                   | Notes                                                           |
-| ---------------------------------- | ------------------------- | --------------------------------------------------------------- |
-| `Button`, `HyperlinkButton`        | Button, HyperlinkButton   | Standard, accent or subtle; text, an icon, or both              |
-| `ToggleButton`                     | ToggleButton              | In the accent color while it's on                               |
-| `CheckBox`, `RadioButton`          | CheckBox, RadioButton     | A radio button is checked while the value is its own            |
-| `RadioGroup`                       | RadioButtons              | A column of radios that picks one of its items, by index        |
-| `ToggleSwitch`                     | ToggleSwitch              |                                                                 |
-| `Slider`                           | Slider                    | Steps, the wheel, a header, and the value as dragged            |
-| `NumberBox`                        | NumberBox                 | Typed, stepped with its buttons or the wheel                    |
-| `ComboBox`                         | ComboBox                  | Its list opens over it, with the chosen item where it is        |
-| `TextBox`                          | TextBox                   | Typing and Backspace, a clear button, and a button of its own   |
-| `ColorPicker`, `ColorField`        | ColorPicker               | A spectrum with a value slider, and a hex field                 |
-| `Palette`                          |                           | Swatches of colors to pick one from, with a ring around it      |
-| `ListView`                         | ListView                  | Rows that scroll and are virtualized, one selected              |
-| `SelectorBar`                      | SelectorBar               | Tabs, with a pill under the selected one                        |
-| `Segmented`                        | Toolkit's Segmented       | Segments of equal width, with text, icons, or both              |
-| `MenuBar`, `Button::menu`          | MenuBar, MenuFlyout       | Icons, accelerators, checks, separators and submenus            |
-| `Element::context_menu`            | MenuFlyout                | Opens at the pointer on a right press, on any element           |
-| `Dialog`                           | ContentDialog             | Over smoke, with up to three buttons and content of your own    |
-| `Expander`                         | Expander                  | A header that shows and hides what's under it                   |
-| `InfoBar`                          | InfoBar                   | Informational, success, warning or error; closable              |
-| `ScrollArea`, `ScrollBar`          | ScrollViewer              | Content taller than its area, with the wheel                    |
-| `Element::tooltip`                 | ToolTip                   | 0.5 s after the pointer gets on it, above it; wider with        |
-|                                    |                           | `set_tooltip_wide`                                              |
-| `ProgressBar`, `ProgressRing`      | ProgressBar, ProgressRing | Determinate, or of unknown length                               |
-| `Tree::card`                       | Card                      | A card with children; `with_view` leaves a hole for 3D          |
-| `Tree::sized_card`                 | Card                      | A card as tall as its content                                   |
-| `Tree::shell`                      |                           | The page's bars and notices, with its `page` between them       |
-| `View`                             |                           | A 3D view's area, which takes every button but never focus,     |
-|                                    |                           | and sends what the pointer does in it                           |
-| `Canvas`                           |                           | Draws a program's own graphics, with the frame's `Painter`      |
-| `CursorView`                       |                           | One of the pointer's looks, `Cursor::ALL`, as a picture         |
-| `Cover`, `Group`                   |                           | A surface that stops the pointer, and a bare grouping           |
-| `Form`                             |                           | Lays a card's content out top to bottom, with headers           |
-| `Keycaps`, `Badge`, `Divider`      | InfoBadge, and others     | Keycaps of shortcuts, counts on a pill, and lines               |
-| `Text`, `Field`, `Swatch`, `Spans` |                           | Labels, captions, label-value rows, color squares, mixed runs   |
+| Widget                             | WinUI's                   | Notes                                                                                             |
+| ---------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Button`, `HyperlinkButton`        | Button, HyperlinkButton   | Standard, accent or subtle; text, an icon, or both                                                |
+| `ToggleButton`                     | ToggleButton              | In the accent color while it's on                                                                 |
+| `CheckBox`, `RadioButton`          | CheckBox, RadioButton     | A radio button is checked while the value is its own                                              |
+| `RadioGroup`                       | RadioButtons              | A column of radios that picks one of its items, by index                                          |
+| `ToggleSwitch`                     | ToggleSwitch              |                                                                                                   |
+| `Slider`                           | Slider                    | Steps, the wheel, a header, and the value as dragged                                              |
+| `NumberBox`                        | NumberBox                 | Typed, stepped with its buttons or the wheel                                                      |
+| `ComboBox`                         | ComboBox                  | Its list opens over it, with the chosen item where it is                                          |
+| `TextBox`                          | TextBox                   | Typing and Backspace, a clear button, and a button of its own                                     |
+| `ColorPicker`, `ColorField`        | ColorPicker               | A spectrum with a value slider, and a hex field                                                   |
+| `Palette`                          |                           | Swatches of colors to pick one from, with a ring around it                                        |
+| `ListView`                         | ListView                  | Rows that scroll and are virtualized, one selected                                                |
+| `SelectorBar`                      | SelectorBar               | Tabs, with a pill under the selected one                                                          |
+| `Segmented`                        | Toolkit's Segmented       | Segments of equal width, with text, icons, or both                                                |
+| `MenuBar`, `Button::menu`          | MenuBar, MenuFlyout       | Icons, accelerators, checks, separators and submenus                                              |
+| `Element::context_menu`            | MenuFlyout                | Opens at the pointer on a right press, on any element                                             |
+| `Dialog`                           | ContentDialog             | Over smoke, with up to three buttons and content of your own                                      |
+| `Expander`                         | Expander                  | A header that shows and hides what's under it                                                     |
+| `InfoBar`                          | InfoBar                   | Informational, success, warning or error; closable                                                |
+| `ScrollArea`, `ScrollBar`          | ScrollViewer              | Content taller than its area, with the wheel                                                      |
+| `Element::tooltip`                 | ToolTip                   | 0.5 s after the pointer gets on it, above it; wider with `set_tooltip_wide`                       |
+| `ProgressBar`, `ProgressRing`      | ProgressBar, ProgressRing | Determinate, or of unknown length                                                                 |
+| `Tree::card`                       | Card                      | A card with children; `with_view` leaves a hole for 3D                                            |
+| `Tree::sized_card`                 | Card                      | A card as tall as its content                                                                     |
+| `Tree::shell`                      |                           | The page's bars and notices, with its `page` between them                                         |
+| `View`                             |                           | A 3D view's area, which takes every button but never focus, and sends what the pointer does in it |
+| `Canvas`                           |                           | Draws a program's own graphics, with the frame's `Painter`                                        |
+| `CursorView`                       |                           | One of the pointer's looks, `Cursor::ALL`, as a picture                                           |
+| `Cover`, `Group`                   |                           | A surface that stops the pointer, and a bare grouping                                             |
+| `Form`                             |                           | Lays a card's content out top to bottom, with headers                                             |
+| `Keycaps`, `Badge`, `Divider`      | InfoBadge, and others     | Keycaps of shortcuts, counts on a pill, and lines                                                 |
+| `Text`, `Field`, `Swatch`, `Spans` |                           | Labels, captions, label-value rows, color squares, mixed runs                                     |
 
 `tree.add(...)` returns the element, whose `set_enabled`, `set_tooltip` and `set_context_menu`
 say more about it. A container's children, like a card's, inherit its enabling,
@@ -439,15 +434,12 @@ says why. `Headless::start` starts a program in
 the theme that its `Startup`'s settings say, as a run does. Every program's `Settings.json` lists
 every one of the settings that every program has, which `Test/gui-1` checks.
 
-| Setting        | Value                                                                    |
-| -------------- | ------------------------------------------------------------------------ |
-| `Display`      | `"Primary"`, or the identifier of the display to open on                 |
-| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never      |
-|                | tear. `false`: frames present at once, and may tear                      |
-| `Theme`        | `"Light"`, by default, or `"Dark"`: the theme that the program starts in |
-| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which   |
-|                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the       |
-|                | pointer follows. The cursor mode that the program starts in              |
+| Setting        | Value                                                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Display`      | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
+| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never tear. `false`: frames present at once, and may tear                                                                               |
+| `Theme`        | `"Light"`, by default, or `"Dark"`: the theme that the program starts in                                                                                                                              |
+| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
@@ -612,25 +604,22 @@ last step, so that nothing is left held.
 }
 ```
 
-| Step          | Value                                                                            |
-| ------------- | -------------------------------------------------------------------------------- |
-| `Move`        | A point: a target's name, which is its middle, `[x, y]` in the window, or        |
-|               | `{ "Target": name, "At": [x, y] }`, a place in a target as fractions of its size |
-| `Press`       | A point, or `{ "At": point, "Button": "Right" }`                                 |
-| `Release`     | `true` for the left button, or a button's name                                   |
-| `Click`       | A point: a press, released the next frame                                        |
-| `DoubleClick` | A point: two clicks, a frame apart                                               |
-| `Drag`        | `{ "From", "To", "Frames", "Button" }`: a press, a move a frame, and a release   |
-| `Scroll`      | `{ "At": point, "Notches": n }`, up for more than 0                              |
-| `Key`         | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame          |
-| `Hold`        | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them        |
-| `Type`        | Text, typed with the keys that type it on a US keyboard, Shift and all           |
-| `Gamepad`     | The gamepad from now on: `LeftStick`, `RightStick`, `LeftTrigger`,               |
-|               | `RightTrigger`, and `Buttons`                                                    |
-| `Capture`     | A name: saves the frame as `<name>.png` and the state as `<name>.json`           |
-| `Expect`      | What the state must have: every member it names must match, numbers to a         |
-|               | millionth                                                                        |
-| `Program`     | A step for the program's `script`                                                |
+| Step          | Value                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Move`        | A point: a target's name, which is its middle, `[x, y]` in the window, or `{ "Target": name, "At": [x, y] }`, a place in a target as fractions of its size |
+| `Press`       | A point, or `{ "At": point, "Button": "Right" }`                                                                                                           |
+| `Release`     | `true` for the left button, or a button's name                                                                                                             |
+| `Click`       | A point: a press, released the next frame                                                                                                                  |
+| `DoubleClick` | A point: two clicks, a frame apart                                                                                                                         |
+| `Drag`        | `{ "From", "To", "Frames", "Button" }`: a press, a move a frame, and a release                                                                             |
+| `Scroll`      | `{ "At": point, "Notches": n }`, up for more than 0                                                                                                        |
+| `Key`         | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame                                                                                    |
+| `Hold`        | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them                                                                                  |
+| `Type`        | Text, typed with the keys that type it on a US keyboard, Shift and all                                                                                     |
+| `Gamepad`     | The gamepad from now on: `LeftStick`, `RightStick`, `LeftTrigger`, `RightTrigger`, and `Buttons`                                                           |
+| `Capture`     | A name: saves the frame as `<name>.png` and the state as `<name>.json`                                                                                     |
+| `Expect`      | What the state must have: every member it names must match, numbers to a millionth                                                                         |
+| `Program`     | A step for the program's `script`                                                                                                                          |
 
 A frame's input steps happen before its update, and its `Capture` and `Expect` steps after it. So
 an `Expect` goes on the frame of the input whose effect it checks, which the law of the frame says
@@ -653,39 +642,34 @@ writes its files in its output folder, through `startup.data_folder`.
 
 ## Layout
 
-| Path                             | Contents                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `src/lib.rs`                     | The library's modules and what it exports                                  |
-| `src/application/program.rs`     | `Program`, `Options`, `Startup`, and the command line                      |
-| `src/application/run.rs`         | The main loop                                                              |
-| `src/application/settings.rs`    | `Settings.json`                                                            |
-| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
-| `src/core/interaction.rs`        | What a widget is to the input: `Sense`, `Target`, `Interaction` and `Hit`  |
-| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and its contexts               |
-| `src/core/interface.rs`          | The interface: a frame's steps, each step's input against the tree laid    |
-|                                  | out before it, messages, layout, focus, popups, tooltips, widget memory,   |
-|                                  | and the frame's phases                                                     |
-| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
-|                                  | check, and the theme's background that it shows until its first frame      |
-| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
-|                                  | Windows', decided from what Windows says                                   |
-| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
-| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on               |
-| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
-| `src/input/events.rs`            | A frame's events in steps, and each step's input, from its events          |
-| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
-| `src/design/theme.rs`            | WinUI's theme resources, light and dark                                    |
-| `src/design/tokens.rs`           | Fluent's spacing, radii, type ramp, motion, and the page's sizes           |
-| `src/design/controls.rs`         | WinUI 3's controls' sizes, paddings and parts                              |
-| `src/design/icons.rs`            | Segoe Fluent Icons                                                         |
-| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
-| `src/drawing/text.rs`            | DirectWrite: fonts, cached layouts, hit testing, and the glyph atlas       |
-| `src/drawing/painter.rs`         | The draw list, and the Painter that programs draw their own graphics with  |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call                     |
-| `Shaders/Interface.hlsl`         | The shapes' and glyphs' shader                                             |
-| `src/widgets/*.rs`               | The widgets, cards, menus, dialogs, and the page's bars                    |
-| `src/testing/script.rs`          | Scripts                                                                    |
-| `src/testing/gestures.rs`        | The input of a click, a drag or a key, frame by frame, for scripts and     |
-|                                  | `Headless`                                                                 |
-| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
-| `build.rs`                       | Compiles the shader at build time                                          |
+| Path                             | Contents                                                                                                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib.rs`                     | The library's modules and what it exports                                                                                                                               |
+| `src/application/program.rs`     | `Program`, `Options`, `Startup`, and the command line                                                                                                                   |
+| `src/application/run.rs`         | The main loop                                                                                                                                                           |
+| `src/application/settings.rs`    | `Settings.json`                                                                                                                                                         |
+| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen                                                                                              |
+| `src/core/interaction.rs`        | What a widget is to the input: `Sense`, `Target`, `Interaction` and `Hit`                                                                                               |
+| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and its contexts                                                                                                            |
+| `src/core/interface.rs`          | The interface: a frame's steps, each step's input against the tree laid out before it, messages, layout, focus, popups, tooltips, widget memory, and the frame's phases |
+| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its check, and the theme's background that it shows until its first frame                           |
+| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and Windows', decided from what Windows says                                                      |
+| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame                                                                                                         |
+| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on                                                                                                            |
+| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                                                                                                                          |
+| `src/input/events.rs`            | A frame's events in steps, and each step's input, from its events                                                                                                       |
+| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                                                                                                                          |
+| `src/design/theme.rs`            | WinUI's theme resources, light and dark                                                                                                                                 |
+| `src/design/tokens.rs`           | Fluent's spacing, radii, type ramp, motion, and the page's sizes                                                                                                        |
+| `src/design/controls.rs`         | WinUI 3's controls' sizes, paddings and parts                                                                                                                           |
+| `src/design/icons.rs`            | Segoe Fluent Icons                                                                                                                                                      |
+| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                                                                                                                            |
+| `src/drawing/text.rs`            | DirectWrite: fonts, cached layouts, hit testing, and the glyph atlas                                                                                                    |
+| `src/drawing/painter.rs`         | The draw list, and the Painter that programs draw their own graphics with                                                                                               |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call                                                                                                                  |
+| `Shaders/Interface.hlsl`         | The shapes' and glyphs' shader                                                                                                                                          |
+| `src/widgets/*.rs`               | The widgets, cards, menus, dialogs, and the page's bars                                                                                                                 |
+| `src/testing/script.rs`          | Scripts                                                                                                                                                                 |
+| `src/testing/gestures.rs`        | The input of a click, a drag or a key, frame by frame, for scripts and `Headless`                                                                                       |
+| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                                                                                                                     |
+| `build.rs`                       | Compiles the shader at build time                                                                                                                                       |

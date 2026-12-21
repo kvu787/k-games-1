@@ -99,17 +99,14 @@ under the interface, as SpinningCarTest2 does, and `prepare` makes what it draws
 
 Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design/tokens.rs`):
 
-| Between                                                         | Pixels |
-| --------------------------------------------------------------- | ------ |
-| Characters                                                      | 1      |
-| Lines of text                                                   | 2      |
-| A card in a corner of the window, like a test program's, and    | 10     |
-| the window's edges                                              |        |
-| The PerfBar's [buttons](#buttons), which fill its height, and   | 0      |
-| the window's top and right edges                                |        |
-| A card's border and what's in it                                | 4      |
-| Everything else: text and the edges of what it's in, like the   | 2      |
-| PerfBar's, and widgets                                          |        |
+| Between                                                                                        | Pixels |
+| ---------------------------------------------------------------------------------------------- | ------ |
+| Characters                                                                                     | 1      |
+| Lines of text                                                                                  | 2      |
+| A card in a corner of the window, like a test program's, and the window's edges                | 10     |
+| The PerfBar's [buttons](#buttons), which fill its height, and the window's top and right edges | 0      |
+| A card's border and what's in it                                                               | 4      |
+| Everything else: text and the edges of what it's in, like the PerfBar's, and widgets           | 2      |
 
 Lines, like the one under the PerfBar, its dividers and a card's border, are 2 pixels thick. Text
 is the pixel font at its own size, in one style. So every size comes from the font's glyphs and
@@ -127,18 +124,12 @@ A widget is a value that implements `Widget`, which says its kind, what it says,
 `view` adds widgets to the frame's tree with `tree.add(name, rect, widget)`, whose name scripts and
 tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-2 has these so far:
 
-| Widget                          | What it is                                                         |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `Card` (`widgets/card.rs`)      | A white box with a black border 2 pixels thick, and what's in it   |
-|                                 | 4 pixels inside the border, `tree.card`                            |
-| `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
-| `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
-| (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
-|                                 | fields and keys as `<label> = <value>`, and what's wrong with      |
-|                                 | `Settings.json`. It's as big as its lines, 10 pixels from the      |
-|                                 | window's bottom left corner, and `F2` shows and hides it           |
-| The PerfBar, its buttons, the   | The library's own (`widgets/shell.rs`, `widgets/buttons.rs`,       |
-| error page and the pointer      | `widgets/pointer.rs`)                                              |
+| Widget                                                   | What it is                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Card` (`widgets/card.rs`)                               | A white box with a black border 2 pixels thick, and what's in it 4 pixels inside the border, `tree.card`                                                                                                                                                                                                          |
+| `Text` (`widgets/text.rs`)                               | A line of text, cut at its rectangle's right edge                                                                                                                                                                                                                                                                 |
+| `InfoCard` (`widgets/info_card.rs`)                      | A test program's card, `tree.info_card`: a line each for the program's name and what it shows, the GPU, the display, its own fields and keys as `<label> = <value>`, and what's wrong with `Settings.json`. It's as big as its lines, 10 pixels from the window's bottom left corner, and `F2` shows and hides it |
+| The PerfBar, its buttons, the error page and the pointer | The library's own (`widgets/shell.rs`, `widgets/buttons.rs`, `widgets/pointer.rs`)                                                                                                                                                                                                                                |
 
 A program can make widgets of its own.
 
@@ -395,11 +386,11 @@ The mouse's sensitivity is how far the pointer moves for each count of the mice'
 pixels. Every run starts with `MOUSE_SENSITIVITY` in `input/events.rs`, the default, and these
 change it, in every program:
 
-| Shortcut                             | What it does                    |
-| ------------------------------------ | ------------------------------- |
-| `Ctrl+Shift+Alt` and the wheel up    | Doubles it, for each notch      |
-| `Ctrl+Shift+Alt` and the wheel down  | Halves it, for each notch       |
-| `Ctrl+Shift+Alt` and a middle click  | Sets it back to the default     |
+| Shortcut                            | What it does                |
+| ----------------------------------- | --------------------------- |
+| `Ctrl+Shift+Alt` and the wheel up   | Doubles it, for each notch  |
+| `Ctrl+Shift+Alt` and the wheel down | Halves it, for each notch   |
+| `Ctrl+Shift+Alt` and a middle click | Sets it back to the default |
 
 - It's doubled up to 8 times, to 256 times the default, and halved up to 8 times, to a 256th of
   it. It's kept as how many times it's been doubled, and worked out from the default by a power of
@@ -445,12 +436,10 @@ like one that isn't UTF-8, is never written over: every setting has its default,
 says why. Every program's `Settings.json` lists every one of the settings that every program has,
 which `Test/gui-2` checks.
 
-| Setting        | Value                                                                  |
-| -------------- | ---------------------------------------------------------------------- |
-| `Display`      | `"Primary"`, or the identifier of the display to open on               |
-| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which |
-|                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the     |
-|                | pointer follows. The cursor mode that the program starts in            |
+| Setting   | Value                                                                                                                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Display` | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
+| `Cursor`  | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
@@ -553,21 +542,15 @@ Each `|` between sections is a divider, which the bar draws as a black line 2 pi
 of the glyph: from the window's top edge down to the line under the bar, in the middle of the `|`'s
 column. A `|` in what a section says, like why there's no input latency, is a glyph like any other.
 
-| Stat            | Its widest value      | What it is                                                       |
-| --------------- | --------------------- | ---------------------------------------------------------------- |
-| `FPS`           | `9999.99`             | Frames a second that the main loop draws                         |
-| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                        |
-| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                          |
-| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present      |
-|                 |                       | modes                                                            |
-| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
-|                 |                       | `at refresh` at its next refresh                                 |
-| `Pacer`         | `KGames 115.0`        | The frame pacer that paces the frames, `KGames` or `Reflex`, and |
-|                 |                       | the cap that it keeps them to, in frames a second, or `off`,     |
-|                 |                       | like while `Ctrl+Shift+Alt+F9` has none switched on, or          |
-|                 |                       | `no Reflex` while Reflex's is, without NVIDIA Reflex             |
-| `Late`          | `999`                 | Frames that KGames' pacer paced in the last second that started  |
-|                 |                       | more than 0.25 ms after their time, or `-` without it            |
+| Stat            | Its widest value      | What it is                                                                                                                                                                                                                                 |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FPS`           | `9999.99`             | Frames a second that the main loop draws                                                                                                                                                                                                   |
+| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                                                                                                                                                                                                  |
+| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                                                                                                                                                                                                    |
+| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present modes                                                                                                                                                                          |
+| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh                                                                                                                                              |
+| `Pacer`         | `KGames 115.0`        | The frame pacer that paces the frames, `KGames` or `Reflex`, and the cap that it keeps them to, in frames a second, or `off`, like while `Ctrl+Shift+Alt+F9` has none switched on, or `no Reflex` while Reflex's is, without NVIDIA Reflex |
+| `Late`          | `999`                 | Frames that KGames' pacer paced in the last second that started more than 0.25 ms after their time, or `-` without it                                                                                                                      |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
@@ -631,13 +614,10 @@ gui.aseprite draws them: squares as tall as the bar, 2 pixels apart, from the wi
 the last against its right edge. Each is what its file in [sprites](sprites) draws, from left to
 right:
 
-| Button         | Its sprite                                               | What it does                |
-| -------------- | -------------------------------------------------------- | --------------------------- |
-| `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite) | Switches the cursor's mode, |
-|                |                                                          | as `Ctrl+Shift+Alt+F11`     |
-|                |                                                          | does                        |
-| `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)   | Quits at once, as           |
-|                |                                                          | `Ctrl+Shift+Alt+F12` does   |
+| Button         | Its sprite                                               | What it does                                             |
+| -------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite) | Switches the cursor's mode, as `Ctrl+Shift+Alt+F11` does |
+| `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)   | Quits at once, as `Ctrl+Shift+Alt+F12` does              |
 
 A button acts as the left mouse button goes down on its square, where the pointer is then, on that
 frame. That's all it does: it has no hover or pressed look, and nothing happens as the button is
@@ -701,21 +681,18 @@ nothing is left held that the script doesn't hold.
 }
 ```
 
-| Step          | Value                                                                            |
-| ------------- | -------------------------------------------------------------------------------- |
-| `Move`        | A point: a widget's name, which is its middle, `[x, y]` in the window, or        |
-|               | `{ "Widget": name, "At": [x, y] }`, a place in a widget as fractions of its size |
-| `Press`       | A point, or `{ "At": point, "Button": "Right" }`                                 |
-| `Release`     | `true` for the left button, or a button's name                                   |
-| `Scroll`      | `{ "At": point, "Notches": n }`, up for more than 0                              |
-| `Key`         | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame          |
-| `Hold`        | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them        |
-| `Gamepad`     | The gamepad from now on: `LeftStick`, `RightStick`, `LeftTrigger`,               |
-|               | `RightTrigger`, and `Buttons`                                                    |
-| `Capture`     | A name: saves the frame as `<name>.png` and the state as `<name>.json`           |
-| `Expect`      | What the state must have: every member it names must match, numbers to a         |
-|               | millionth                                                                        |
-| `Program`     | A step for the program's `script`                                                |
+| Step      | Value                                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Move`    | A point: a widget's name, which is its middle, `[x, y]` in the window, or `{ "Widget": name, "At": [x, y] }`, a place in a widget as fractions of its size |
+| `Press`   | A point, or `{ "At": point, "Button": "Right" }`                                                                                                           |
+| `Release` | `true` for the left button, or a button's name                                                                                                             |
+| `Scroll`  | `{ "At": point, "Notches": n }`, up for more than 0                                                                                                        |
+| `Key`     | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame                                                                                    |
+| `Hold`    | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them                                                                                  |
+| `Gamepad` | The gamepad from now on: `LeftStick`, `RightStick`, `LeftTrigger`, `RightTrigger`, and `Buttons`                                                           |
+| `Capture` | A name: saves the frame as `<name>.png` and the state as `<name>.json`                                                                                     |
+| `Expect`  | What the state must have: every member it names must match, numbers to a millionth                                                                         |
+| `Program` | A step for the program's `script`                                                                                                                          |
 
 A frame's input steps happen before its update, and its `Capture` and `Expect` steps after it. So
 an `Expect` goes on the frame of the input whose effect it checks, which the law of the frame says
@@ -755,51 +732,43 @@ cargo test -p gui-2-tests --test reflex -- --ignored
 
 ## Layout of the code
 
-| Path                             | Contents                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `src/lib.rs`                     | The library's modules and what it exports                                  |
-| `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line             |
-| `src/application/run.rs`         | The main loop                                                              |
-| `src/application/pacer.rs`       | Which frame pacer paces, and KGames' pacer: its schedule, each pass's      |
-|                                  | step, and the timer it sleeps on                                           |
-| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/streamline                    |
-| `src/application/settings.rs`    | `Settings.json`                                                            |
-| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
-| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
-| `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and  |
-|                                  | drawing what the program shows after them                                  |
-| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
-|                                  | check, and the white that it shows until its first frame                   |
-| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
-|                                  | Windows', decided from what Windows says                                   |
-| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
-| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on               |
-| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
-| `src/input/events.rs`            | A frame's events in steps, each step's input, from its events, and the     |
-|                                  | mouse's sensitivity                                                        |
-| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
-| `src/design/tokens.rs`           | The spacing that every size comes from                                     |
-| `src/drawing/font.rs`            | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
-| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
-| `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
-| `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
-| `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
-|                                  | with                                                                       |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
-|                                  | with Library/antialiasing                                                  |
-| `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
-| `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
-| `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
-| `src/widgets/card.rs`            | Cards                                                                      |
-| `src/widgets/text.rs`            | Text                                                                       |
-| `src/widgets/info_card.rs`       | A test program's card                                                      |
-| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
-| `src/testing/script.rs`          | Scripts                                                                    |
-| `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
-|                                  | `Headless`                                                                 |
-| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
-| `build.rs`                       | Compiles the shader at build time                                          |
-| `Font`                           | The font's glyphs and their mapping, which the user draws                  |
-| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
-| `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
-| `gui.aseprite`                   | The interface's design, which the library follows                          |
+| Path                             | Contents                                                                                                                         |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib.rs`                     | The library's modules and what it exports                                                                                        |
+| `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line                                                                   |
+| `src/application/run.rs`         | The main loop                                                                                                                    |
+| `src/application/pacer.rs`       | Which frame pacer paces, and KGames' pacer: its schedule, each pass's step, and the timer it sleeps on                           |
+| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/streamline                                                                          |
+| `src/application/settings.rs`    | `Settings.json`                                                                                                                  |
+| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen                                                       |
+| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with                                                               |
+| `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and drawing what the program shows after them              |
+| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its check, and the white that it shows until its first frame |
+| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and Windows', decided from what Windows says               |
+| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame                                                                  |
+| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on                                                                     |
+| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                                                                                   |
+| `src/input/events.rs`            | A frame's events in steps, each step's input, from its events, and the mouse's sensitivity                                       |
+| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                                                                                   |
+| `src/design/tokens.rs`           | The spacing that every size comes from                                                                                           |
+| `src/drawing/font.rs`            | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`                                                                |
+| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                                                                                     |
+| `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                                                                         |
+| `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's                                                                  |
+| `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw with                                                   |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer with Library/antialiasing                                |
+| `Shaders/Pixels.hlsl`            | The quads' shader                                                                                                                |
+| `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported                                                                  |
+| `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                                                                         |
+| `src/widgets/card.rs`            | Cards                                                                                                                            |
+| `src/widgets/text.rs`            | Text                                                                                                                             |
+| `src/widgets/info_card.rs`       | A test program's card                                                                                                            |
+| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`                                                                  |
+| `src/testing/script.rs`          | Scripts                                                                                                                          |
+| `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and `Headless`                                             |
+| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                                                                              |
+| `build.rs`                       | Compiles the shader at build time                                                                                                |
+| `Font`                           | The font's glyphs and their mapping, which the user draws                                                                        |
+| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                                                                       |
+| `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                                                                       |
+| `gui.aseprite`                   | The interface's design, which the library follows                                                                                |

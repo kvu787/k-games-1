@@ -13,27 +13,16 @@ PerfBar and the card of text at the bottom left.
 
 ## Scene
 
-| Part       | What it is                                                                 |
-| ---------- | -------------------------------------------------------------------------- |
-| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at |
-|            | the origin from 5 units away, 45 degrees above the horizon and 45 degrees  |
-|            | from +Z toward +X                                                          |
-| Car        | The car of Library/meshes, at a quarter of its size. It goes from the      |
-|            | middle to X = 7, back to -7, and again, at 8 units per second, and turns   |
-|            | at 90 degrees per second, by the time since the test started, so it keeps  |
-|            | going while the window is minimized. `S` keeps it in the middle, facing +X |
-| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                          |
-| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                           |
-| Cube       | 1 unit on each side, on the ground at Z = -1.5                             |
-| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every |
-|            | face, without lights. SimplePaint's unlit shader draws them                |
-| Background | #4c4c4c                                                                    |
-| Frames     | Through Library/gui-2's main loop, always with vertical sync. Its frame    |
-|            | pacers keep frames to 115 a second on a display that Windows says runs at  |
-|            | 119.998 Hz, like a 120 Hz PA278QGV, for the lowest latency (see            |
-|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). KGames' |
-|            | pacer paces them as it starts, and `Ctrl+Shift+Alt+F9` switches to NVIDIA  |
-|            | Reflex's, to none, and back                                                |
+| Part       | What it is                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at the origin from 5 units away, 45 degrees above the horizon and 45 degrees from +Z toward +X                                                                                                                                                                                                                             |
+| Car        | The car of Library/meshes, at a quarter of its size. It goes from the middle to X = 7, back to -7, and again, at 8 units per second, and turns at 90 degrees per second, by the time since the test started, so it keeps going while the window is minimized. `S` keeps it in the middle, facing +X                                                                                                |
+| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                                                                                                                                                                                                                                                                                                                                                  |
+| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                                                                                                                                                                                                                                                                                                                                                   |
+| Cube       | 1 unit on each side, on the ground at Z = -1.5                                                                                                                                                                                                                                                                                                                                                     |
+| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every face, without lights. SimplePaint's unlit shader draws them                                                                                                                                                                                                                                                             |
+| Background | #4c4c4c                                                                                                                                                                                                                                                                                                                                                                                            |
+| Frames     | Through Library/gui-2's main loop, always with vertical sync. Its frame pacers keep frames to 115 a second on a display that Windows says runs at 119.998 Hz, like a 120 Hz PA278QGV, for the lowest latency (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). KGames' pacer paces them as it starts, and `Ctrl+Shift+Alt+F9` switches to NVIDIA Reflex's, to none, and back |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are
@@ -41,10 +30,10 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 
 ## Use
 
-| Key   | Action                                                  |
-| ----- | ------------------------------------------------------- |
-| `F2`  | Shows or hides the card at the bottom left              |
-| `S`   | Keeps the car in the middle, facing +X, or lets it move |
+| Key  | Action                                                  |
+| ---- | ------------------------------------------------------- |
+| `F2` | Shows or hides the card at the bottom left              |
+| `S`  | Keeps the car in the middle, facing +X, or lets it move |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
 cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle click changes the
@@ -85,16 +74,15 @@ that what it said stays on screen.
 of the car and for the sphere, in the format of
 [Library/paint-settings](../../Library/paint-settings/README.md), and the sphere's resolution:
 
-| Setting                        | Value                                                       |
-| ------------------------------ | ----------------------------------------------------------- |
-| `SimplePaintShader_Axles`      | The axles' material                                         |
-| `SimplePaintShader_Body`       | The body's material                                         |
-| `SimplePaintShader_Cabin`      | The cabin's material                                        |
-| `SimplePaintShader_Headlights` | The headlights' material                                    |
-| `SimplePaintShader_Wheels`     | The wheels' material                                        |
-| `SimplePaintShader_Sphere`     | The sphere's material                                       |
-| `Sphere`                       | `UResolution`, from 4 to 512 vertices around each ring, and |
-|                                | `VResolution`, from 2 to 512 bands from pole to pole        |
+| Setting                        | Value                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `SimplePaintShader_Axles`      | The axles' material                                                                                              |
+| `SimplePaintShader_Body`       | The body's material                                                                                              |
+| `SimplePaintShader_Cabin`      | The cabin's material                                                                                             |
+| `SimplePaintShader_Headlights` | The headlights' material                                                                                         |
+| `SimplePaintShader_Wheels`     | The wheels' material                                                                                             |
+| `SimplePaintShader_Sphere`     | The sphere's material                                                                                            |
+| `Sphere`                       | `UResolution`, from 4 to 512 vertices around each ring, and `VResolution`, from 2 to 512 bands from pole to pole |
 
 A setting that's wrong, like a material that SimplePaint rejects, keeps its default, and the
 card says what's wrong with it. Tune a material in
@@ -122,16 +110,15 @@ what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and what's wr
 
 ## Layout
 
-| Path                  | Contents                                                                |
-| --------------------- | ----------------------------------------------------------------------- |
-| `src/main.rs`         | Runs the test with Library/gui-2                                        |
-| `src/lib.rs`          | The test's parts, as a library that `Test/spinning-car-test-2` tests    |
-| `src/spinning_car.rs` | The test as a `Program`: where the car is, the keys, and the state      |
-| `src/controls.rs`     | What S does                                                             |
-| `src/scene.rs`        | The objects and their colors, the camera and the animation              |
-| `src/settings.rs`     | The materials and the sphere's resolution, and their defaults           |
-| `build.rs`            | Compiles SimplePaint's shaders for six materials, and its unlit one for |
-|                       | the ground's and the cube's colors                                      |
-| `HumanRun.ps1`        | Builds the test and runs it on the primary display, for people to use   |
-| `HumanRun.cmd`        | Runs `HumanRun.ps1`, for double-clicking in File Explorer               |
-| `Settings.json`       | The settings, which the test writes if it's missing                     |
+| Path                  | Contents                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/main.rs`         | Runs the test with Library/gui-2                                                                           |
+| `src/lib.rs`          | The test's parts, as a library that `Test/spinning-car-test-2` tests                                       |
+| `src/spinning_car.rs` | The test as a `Program`: where the car is, the keys, and the state                                         |
+| `src/controls.rs`     | What S does                                                                                                |
+| `src/scene.rs`        | The objects and their colors, the camera and the animation                                                 |
+| `src/settings.rs`     | The materials and the sphere's resolution, and their defaults                                              |
+| `build.rs`            | Compiles SimplePaint's shaders for six materials, and its unlit one for the ground's and the cube's colors |
+| `HumanRun.ps1`        | Builds the test and runs it on the primary display, for people to use                                      |
+| `HumanRun.cmd`        | Runs `HumanRun.ps1`, for double-clicking in File Explorer                                                  |
+| `Settings.json`       | The settings, which the test writes if it's missing                                                        |

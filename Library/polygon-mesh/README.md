@@ -37,34 +37,19 @@ them, and returns the selection that results.
 
 ## The API
 
-| Area          | What's there                                                                         |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `Mesh`        | `add_vertex`, `add_face`, `position`, `edges`, `crease`, `set_crease`,               |
-|               | `material_count`, `face_center`, `face_normal`, `face_area`, `face_area_vector`,     |
-|               | `validate`, `topology`                                                               |
-| `Face`        | `sides` (directed), `edges`, `has_side`, `flip`                                      |
-| `Edge`        | `new`, `vertices`, `contains`, `other`                                               |
-| `Topology`    | `edges`, `edge`, `edge_index`, `edge_faces`, `faces_of_edge`, `face_edges`,          |
-|               | `vertex_edges`, `vertex_faces`, `valence`, `is_boundary`, `is_non_manifold`,         |
-|               | `is_boundary_vertex`, `boundary_edges`, `non_manifold_edges`, `is_closed`,           |
-|               | `is_consistently_wound`, `euler_characteristic`, `edge_loop`, `edge_ring`,           |
-|               | `face_loop`, `ring`                                                                  |
-| `Selection`   | `vertices`, `edges`, `faces`; `from_vertices`, `from_edges`, `from_faces`, `all`,    |
-|               | `new` (none), `inverted`, `in_mode`, `union`, `edge_loop`, `edge_ring`, `face_loop`, |
-|               | `center`, `is_empty`                                                                 |
-| `primitives`  | `cube`, `plane`, `cylinder`, `cone`, `uv_sphere`, `torus`                            |
-| Editing       | `translate`, `rotate`, `scale`, `transform`, `extrude_faces`, `extrude_edges`,       |
-|               | `inset_region`, `inset_individual`, `delete_vertices`, `delete_edges`,               |
-|               | `delete_faces`, `delete_only_faces`, `remove_unused_vertices`, `make_face`, `fill`,  |
-|               | `merge_at_center`, `merge_by_distance`, `subdivide_faces`, `loop_cut`,               |
-|               | `flip_faces`, `recalculate_normals_outside`, `crease_edges`, `assign_material`,      |
-|               | all methods of `Mesh`                                                                |
-| Subdivision   | `Mesh::catmull_clark`, `SubdivisionSurface`'s `mesh` and `base_faces`                |
-| Triangles     | `Mesh::triangulate`, `Shading::Flat` and `Shading::Smooth { angle }`, `Triangles`'   |
-|               | `vertices`, `indices` and `faces`, `Mesh::face_triangles`                            |
-| Picking       | `Mesh::ray_cast` and `SubdivisionSurface::ray_cast`, to a `Hit`'s `face`, `distance` |
-|               | and `point`; `nearest_vertex`, `nearest_edge`, `bounds`, `center_of`                 |
-| Files         | `to_json`, `from_json`, `save`, `load`, `to_obj`, all methods of `Mesh`              |
+| Area         | What's there                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Mesh`       | `add_vertex`, `add_face`, `position`, `edges`, `crease`, `set_crease`, `material_count`, `face_center`, `face_normal`, `face_area`, `face_area_vector`, `validate`, `topology`                                                                                                                                                                                                                                         |
+| `Face`       | `sides` (directed), `edges`, `has_side`, `flip`                                                                                                                                                                                                                                                                                                                                                                        |
+| `Edge`       | `new`, `vertices`, `contains`, `other`                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Topology`   | `edges`, `edge`, `edge_index`, `edge_faces`, `faces_of_edge`, `face_edges`, `vertex_edges`, `vertex_faces`, `valence`, `is_boundary`, `is_non_manifold`, `is_boundary_vertex`, `boundary_edges`, `non_manifold_edges`, `is_closed`, `is_consistently_wound`, `euler_characteristic`, `edge_loop`, `edge_ring`, `face_loop`, `ring`                                                                                     |
+| `Selection`  | `vertices`, `edges`, `faces`; `from_vertices`, `from_edges`, `from_faces`, `all`, `new` (none), `inverted`, `in_mode`, `union`, `edge_loop`, `edge_ring`, `face_loop`, `center`, `is_empty`                                                                                                                                                                                                                            |
+| `primitives` | `cube`, `plane`, `cylinder`, `cone`, `uv_sphere`, `torus`                                                                                                                                                                                                                                                                                                                                                              |
+| Editing      | `translate`, `rotate`, `scale`, `transform`, `extrude_faces`, `extrude_edges`, `inset_region`, `inset_individual`, `delete_vertices`, `delete_edges`, `delete_faces`, `delete_only_faces`, `remove_unused_vertices`, `make_face`, `fill`, `merge_at_center`, `merge_by_distance`, `subdivide_faces`, `loop_cut`, `flip_faces`, `recalculate_normals_outside`, `crease_edges`, `assign_material`, all methods of `Mesh` |
+| Subdivision  | `Mesh::catmull_clark`, `SubdivisionSurface`'s `mesh` and `base_faces`                                                                                                                                                                                                                                                                                                                                                  |
+| Triangles    | `Mesh::triangulate`, `Shading::Flat` and `Shading::Smooth { angle }`, `Triangles`' `vertices`, `indices` and `faces`, `Mesh::face_triangles`                                                                                                                                                                                                                                                                           |
+| Picking      | `Mesh::ray_cast` and `SubdivisionSurface::ray_cast`, to a `Hit`'s `face`, `distance` and `point`; `nearest_vertex`, `nearest_edge`, `bounds`, `center_of`                                                                                                                                                                                                                                                              |
+| Files        | `to_json`, `from_json`, `save`, `load`, `to_obj`, all methods of `Mesh`                                                                                                                                                                                                                                                                                                                                                |
 
 ## Topology
 
@@ -103,14 +88,14 @@ Each is centered on the origin with Y up, has material 0 and no creases, and fac
 quads where they can be, the way subdivision surfaces like them, with caps as single polygons
 and triangles only around a sphere's poles and a cone's tip.
 
-| Function                                                  | What it makes                                                            |
-| --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `cube(size)`                                              | 8 vertices and 6 quads, `size` along each axis                           |
-| `plane(size, segments)`                                   | A grid on Y = 0, facing +Y, of `segments[0]` by `segments[1]` quads      |
-| `cylinder(radius, height, sides, segments)`               | `sides` around, `segments` quads tall, and two caps                      |
-| `cone(bottom_radius, top_radius, height, sides)`          | A tip of triangles where a radius is 0, and a cap where it isn't         |
-| `uv_sphere(radius, segments, rings)`                      | `segments` around, `rings` bands from pole to pole                       |
-| `torus(major_radius, minor_radius, major_segments, ...)`  | `major_segments` around the Y axis, `minor_segments` around the tube     |
+| Function                                                 | What it makes                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| `cube(size)`                                             | 8 vertices and 6 quads, `size` along each axis                       |
+| `plane(size, segments)`                                  | A grid on Y = 0, facing +Y, of `segments[0]` by `segments[1]` quads  |
+| `cylinder(radius, height, sides, segments)`              | `sides` around, `segments` quads tall, and two caps                  |
+| `cone(bottom_radius, top_radius, height, sides)`         | A tip of triangles where a radius is 0, and a cap where it isn't     |
+| `uv_sphere(radius, segments, rings)`                     | `segments` around, `rings` bands from pole to pole                   |
+| `torus(major_radius, minor_radius, major_segments, ...)` | `major_segments` around the Y axis, `minor_segments` around the tube |
 
 ## Editing
 
@@ -214,12 +199,12 @@ $$
 
 Which mask is the vertex's rule, from how many of its edges are sharp:
 
-| Sharp edges at the vertex                 | Rule   | Mask   |
-| ----------------------------------------- | ------ | ------ |
-| None                                      | Smooth | Smooth |
-| 1                                         | Dart   | Smooth |
-| 2                                         | Crease | Crease |
-| 3 or more, or the vertex is sharp itself  | Corner | Corner |
+| Sharp edges at the vertex                | Rule   | Mask   |
+| ---------------------------------------- | ------ | ------ |
+| None                                     | Smooth | Smooth |
+| 1                                        | Dart   | Smooth |
+| 2                                        | Crease | Crease |
+| 3 or more, or the vertex is sharp itself | Corner | Corner |
 
 ### Sharpness
 
@@ -319,14 +304,12 @@ exactly:
 }
 ```
 
-| Member      | What it has                                                                         |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `Positions` | Each vertex's X, Y and Z                                                            |
-| `Faces`     | Each face's vertices, by their places in `Positions` from 0, counterclockwise when  |
-|             | seen from the front                                                                 |
-| `Materials` | Each face's material, a whole number from 0; it can be left out, for all 0          |
-| `Creases`   | Each creased edge's two vertices and its sharpness, more than 0 and at most 10; it  |
-|             | can be left out, for none                                                           |
+| Member      | What it has                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `Positions` | Each vertex's X, Y and Z                                                                                     |
+| `Faces`     | Each face's vertices, by their places in `Positions` from 0, counterclockwise when seen from the front       |
+| `Materials` | Each face's material, a whole number from 0; it can be left out, for all 0                                   |
+| `Creases`   | Each creased edge's two vertices and its sharpness, more than 0 and at most 10; it can be left out, for none |
 
 `from_json` and `load` say what's wrong with a file that isn't a mesh, and where, like
 `Faces[3] uses vertex 12, but there are only 8 positions.`, or the line and column of a mistake

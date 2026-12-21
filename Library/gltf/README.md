@@ -12,14 +12,13 @@ for material in &model.material_list {
 }
 ```
 
-| `Model` member  | What it has                                                                  |
-| --------------- | ---------------------------------------------------------------------------- |
-| `positions`     | Each vertex's position, in the model's space                                 |
-| `normals`       | Each vertex's normal, of length 1                                            |
-| `materials`     | Each vertex's material, as an index into `material_list`                     |
-| `indices`       | Three vertices a triangle, wound counterclockwise when seen from its front   |
-| `material_list` | Each material's `name`, its `base_color` as linear RGBA, and its `extras`,   |
-|                 | which Blender fills with the material's custom properties                    |
+| `Model` member  | What it has                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `positions`     | Each vertex's position, in the model's space                                                                                         |
+| `normals`       | Each vertex's normal, of length 1                                                                                                    |
+| `materials`     | Each vertex's material, as an index into `material_list`                                                                             |
+| `indices`       | Three vertices a triangle, wound counterclockwise when seen from its front                                                           |
+| `material_list` | Each material's `name`, its `base_color` as linear RGBA, and its `extras`, which Blender fills with the material's custom properties |
 
 glTF is Y up and right-handed, and Blender's exporter turns its Z up into Y up, so a model that
 faces -Y in Blender faces +Z here. A node's normals go through the inverse transpose of its

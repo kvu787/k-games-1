@@ -53,23 +53,19 @@ job's limits until it's stopped.
 The script only runs `RunInBackground.cs`, a .NET file-based app, with `dotnet run`, which
 builds it into its own cache first. It needs the .NET 10 SDK.
 
-| Argument              | Value                                                                      |
-| --------------------- | -------------------------------------------------------------------------- |
-| `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its   |
-|                       | exe has its package's name, like `game-input-demo.exe`                     |
-| `--display <id>`      | The identifier of the display to open on. `CVVNY2` by default              |
-| `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default              |
-| `--screenshot <path>` | Where to save the screenshot, as a PNG.                                    |
-|                       | `target\RunInBackground\<program>.png` by default                          |
-| `--keep-open`         | Leaves the program running after the screenshot                            |
-| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer      |
-| `--no-vsync`          | Runs without vertical sync, drawing frames as fast as it can. Runs are     |
-|                       | vertically synced by default, and always on Library/gui-2                  |
-| `--script <path>`     | Runs the program with a script of input instead, and saves what it         |
-|                       | captures in `target\RunInBackground\<program>\<script>`                    |
-| `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time               |
-| `--timeout <seconds>` | How long a script may run before it fails. 60 by default                   |
-| `--arguments <text>`  | More arguments for the program, after the others, like `"--theme Dark"`    |
+| Argument              | Value                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its exe has its package's name, like `game-input-demo.exe`  |
+| `--display <id>`      | The identifier of the display to open on. `CVVNY2` by default                                                                    |
+| `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default                                                                    |
+| `--screenshot <path>` | Where to save the screenshot, as a PNG. `target\RunInBackground\<program>.png` by default                                        |
+| `--keep-open`         | Leaves the program running after the screenshot                                                                                  |
+| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer                                                            |
+| `--no-vsync`          | Runs without vertical sync, drawing frames as fast as it can. Runs are vertically synced by default, and always on Library/gui-2 |
+| `--script <path>`     | Runs the program with a script of input instead, and saves what it captures in `target\RunInBackground\<program>\<script>`       |
+| `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time                                                                     |
+| `--timeout <seconds>` | How long a script may run before it fails. 60 by default                                                                         |
+| `--arguments <text>`  | More arguments for the program, after the others, like `"--theme Dark"`                                                          |
 
 The screenshot is of what the program draws in its window's client area. It comes
 from `PrintWindow`, so it doesn't matter if other windows are in front of the program's. What

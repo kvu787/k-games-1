@@ -73,9 +73,9 @@ that asks has.
 
 ## Layout
 
-| Path           | Contents                                                       |
-| -------------- | -------------------------------------------------------------- |
-| `src/main.rs`  | Finds the displays and prints them                             |
-| `src/lib.rs`   | What it prints, and its command line, as a library to test     |
-| `HumanRun.ps1` | Builds IdentifyDisplays, runs it, and waits for Enter          |
-| `HumanRun.cmd` | Runs `HumanRun.ps1`, for double-clicking in File Explorer      |
+| Path           | Contents                                                   |
+| -------------- | ---------------------------------------------------------- |
+| `src/main.rs`  | Finds the displays and prints them                         |
+| `src/lib.rs`   | What it prints, and its command line, as a library to test |
+| `HumanRun.ps1` | Builds IdentifyDisplays, runs it, and waits for Enter      |
+| `HumanRun.cmd` | Runs `HumanRun.ps1`, for double-clicking in File Explorer  |

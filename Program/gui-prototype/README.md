@@ -12,11 +12,11 @@ closes it.
 
 ## How it works
 
-| File                                 | What it does                                                    |
-| ------------------------------------ | --------------------------------------------------------------- |
-| [src/main.rs](src/main.rs)           | The arguments, and the main loop                                |
-| [src/window.rs](src/window.rs)       | The Win32 window, and the messages that Windows sends it        |
-| [src/renderer.rs](src/renderer.rs)   | Direct3D 12: the device, the swap chain, and drawing each frame |
+| File                               | What it does                                                    |
+| ---------------------------------- | --------------------------------------------------------------- |
+| [src/main.rs](src/main.rs)         | The arguments, and the main loop                                |
+| [src/window.rs](src/window.rs)     | The Win32 window, and the messages that Windows sends it        |
+| [src/renderer.rs](src/renderer.rs) | Direct3D 12: the device, the swap chain, and drawing each frame |
 
 The main loop, in `main.rs`, does this on every pass, until the window closes:
 
@@ -59,12 +59,10 @@ Run `HumanRun.cmd`, which you can also double-click in File Explorer, or `HumanR
 GuiPrototype and runs it on the primary display, in the foreground. Coding agents run it with
 `Program\RunInBackground\RunInBackground.ps1 gui-prototype` instead.
 
-| Argument         | Value                                                                       |
-| ---------------- | --------------------------------------------------------------------------- |
-| `--display <id>` | The identifier of the display to open on, as                                |
-|                  | [IdentifyDisplays](../identify-displays/README.md) prints it. The primary   |
-|                  | display by default                                                          |
-| `--no-activate`  | Opens the window beneath the other windows, without taking focus            |
-| `--vsync`        | Frames wait for the display's refresh, and never tear. The default          |
-| `--no-vsync`     | Frames present at once, as fast as the GPU draws them, and may tear         |
-| `--no-input`     | Changes nothing yet. RunInBackground passes it to every program             |
+| Argument         | Value                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--display <id>` | The identifier of the display to open on, as [IdentifyDisplays](../identify-displays/README.md) prints it. The primary display by default |
+| `--no-activate`  | Opens the window beneath the other windows, without taking focus                                                                          |
+| `--vsync`        | Frames wait for the display's refresh, and never tear. The default                                                                        |
+| `--no-vsync`     | Frames present at once, as fast as the GPU draws them, and may tear                                                                       |
+| `--no-input`     | Changes nothing yet. RunInBackground passes it to every program                                                                           |

@@ -6,24 +6,23 @@ helpers that every user of the device needs. [Library/gui-1](../gui-1/README.md)
 draws its widgets with it, and programs draw their 3D views into the same frames, before the
 widgets go on top.
 
-| Type or function                                            | What it is                                                                 |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `Gpu`                                                       | The adapter, device, command queue and fence, and `run`, which records,    |
-|                                                             | runs and waits for setup work, like copying meshes into GPU memory         |
-| `Gpu::with_streamline`, `Gpu::reflex`                       | A Gpu with an NVIDIA Streamline session, and its Reflex                    |
-| `AdapterChoice`                                             | The GPU that a monitor is an output of, the fastest one, or WARP           |
-| `GpuPriority`, `set_gpu_priority`, `gpu_priority`           | Where the GPU's scheduler puts the process's work among other processes'   |
-| `Presenter`                                                 | A window's swap chain, with `poll_ready`, `begin` and `present`            |
-| `Frame`                                                     | What a frame draws into: its command list, its target, and two views of it |
-| `Offscreen`                                                 | A texture to draw frames into without a window, and read back or time      |
-| `Readback`, `Image`                                         | A copy of a frame's pixels that the CPU reads                              |
-| `write_png`                                                 | Writes an image as a PNG, with the Windows Imaging Component               |
-| `DepthBuffer`                                               | A depth buffer as big as the frame, for 3D views                           |
-| `GpuTimer`                                                  | Times spans of a frame's GPU work with timestamp queries, for benchmarks   |
-| `UploadBuffer`                                              | A buffer in an upload heap that stays mapped                               |
-| `DescriptorHeap`                                            | A descriptor heap and its descriptors' handles                             |
-| `create_shader_texture`                                     | A texture of pixels for pixel shaders, copied to the GPU, and its view     |
-| `create_buffer`, `create_texture`, `transition`, `bytecode` | The rest of the basics                                                     |
+| Type or function                                            | What it is                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Gpu`                                                       | The adapter, device, command queue and fence, and `run`, which records, runs and waits for setup work, like copying meshes into GPU memory |
+| `Gpu::with_streamline`, `Gpu::reflex`                       | A Gpu with an NVIDIA Streamline session, and its Reflex                                                                                    |
+| `AdapterChoice`                                             | The GPU that a monitor is an output of, the fastest one, or WARP                                                                           |
+| `GpuPriority`, `set_gpu_priority`, `gpu_priority`           | Where the GPU's scheduler puts the process's work among other processes'                                                                   |
+| `Presenter`                                                 | A window's swap chain, with `poll_ready`, `begin` and `present`                                                                            |
+| `Frame`                                                     | What a frame draws into: its command list, its target, and two views of it                                                                 |
+| `Offscreen`                                                 | A texture to draw frames into without a window, and read back or time                                                                      |
+| `Readback`, `Image`                                         | A copy of a frame's pixels that the CPU reads                                                                                              |
+| `write_png`                                                 | Writes an image as a PNG, with the Windows Imaging Component                                                                               |
+| `DepthBuffer`                                               | A depth buffer as big as the frame, for 3D views                                                                                           |
+| `GpuTimer`                                                  | Times spans of a frame's GPU work with timestamp queries, for benchmarks                                                                   |
+| `UploadBuffer`                                              | A buffer in an upload heap that stays mapped                                                                                               |
+| `DescriptorHeap`                                            | A descriptor heap and its descriptors' handles                                                                                             |
+| `create_shader_texture`                                     | A texture of pixels for pixel shaders, copied to the GPU, and its view                                                                     |
+| `create_buffer`, `create_texture`, `transition`, `bytecode` | The rest of the basics                                                                                                                     |
 
 ## Frames
 

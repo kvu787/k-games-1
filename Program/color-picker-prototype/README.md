@@ -23,11 +23,11 @@ plain HTML, CSS and JavaScript, with no build step and no network access.
 
 Every 24-bit color `(r, g, b)` is one triple of integers `(m, c, j)`, and its exact HSV position is:
 
-| Integer                     | Range            | Position          |
-| --------------------------- | ---------------- | ----------------- |
-| `m = max(r, g, b)`          | `0 <= m <= 255`  | `v = m / 255`     |
-| `c = m - min(r, g, b)`      | `0 <= c <= m`    | `s = c / m`       |
-| `j`, the hue index          | `0 <= j < 6c`    | `h = 60 * j / c`  |
+| Integer                | Range           | Position         |
+| ---------------------- | --------------- | ---------------- |
+| `m = max(r, g, b)`     | `0 <= m <= 255` | `v = m / 255`    |
+| `c = m - min(r, g, b)` | `0 <= c <= m`   | `s = c / m`      |
+| `j`, the hue index     | `0 <= j < 6c`   | `h = 60 * j / c` |
 
 Grays (`c = 0`) leave the hue free, and black (`m = 0`) leaves the saturation free too, so snapping
 to them keeps those handles where they are. Every `(m, c, j)` in those ranges is a valid color, so

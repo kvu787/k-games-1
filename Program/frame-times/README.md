@@ -33,18 +33,16 @@ Measuring AceCombat8.exe, process 1234, for 10 seconds.
   Present mode     Independent flip
 ```
 
-| Line            | What it is                                                                       |
-| --------------- | -------------------------------------------------------------------------------- |
-| Frames          | How many frame times there are: one fewer than the presents that reached the     |
-|                 | screen                                                                           |
-| Frames a second | The frames over the time from the first one on the screen to the last            |
-| Mean            | The frame times' mean                                                            |
-| Median          | The middle frame time, or halfway between the middle two                         |
-| 99th percentile | The nearest rank's: the shortest frame time that 99% of them are at or under     |
-| Maximum         | The longest frame time                                                           |
-| Stutters        | How many frames took more than twice the median, which shows as a hitch          |
-| Present mode    | How most of the presents reached the screen, one of PresentTiming's present      |
-|                 | modes, like a composed flip, or a legacy flip in fullscreen exclusive mode       |
+| Line            | What it is                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frames          | How many frame times there are: one fewer than the presents that reached the screen                                                                    |
+| Frames a second | The frames over the time from the first one on the screen to the last                                                                                  |
+| Mean            | The frame times' mean                                                                                                                                  |
+| Median          | The middle frame time, or halfway between the middle two                                                                                               |
+| 99th percentile | The nearest rank's: the shortest frame time that 99% of them are at or under                                                                           |
+| Maximum         | The longest frame time                                                                                                                                 |
+| Stutters        | How many frames took more than twice the median, which shows as a hitch                                                                                |
+| Present mode    | How most of the presents reached the screen, one of PresentTiming's present modes, like a composed flip, or a legacy flip in fullscreen exclusive mode |
 
 A frame time is the time from one frame on the screen to the next: the difference between the screen
 times of two presents in a row that reached the screen, which PresentTiming gives on the performance
@@ -72,18 +70,12 @@ each screen time against the first line that follows it, and prints something li
   Unchecked        354
 ```
 
-| Line           | What it is                                                                        |
-| -------------- | --------------------------------------------------------------------------------- |
-| Refreshes      | How many refreshes started while FrameTimes read the scan line, and the median    |
-|                | time between them. With a variable refresh rate, like G-SYNC's, it's the frames'  |
-|                | time, down to the display's lowest rate                                           |
-| At a refresh   | Screen times in the vertical blank before a refresh's first line, where the       |
-|                | display takes a frame without tearing, and how long before the first line they    |
-|                | were                                                                              |
-| Mid-refresh    | Screen times among a refresh's lines, after its first: a frame that tears, or a   |
-|                | time that's wrong                                                                 |
-| Unchecked      | Screen times next to an edge that the readings don't place well enough, when      |
-|                | Windows held up the reads, or outside the refreshes that FrameTimes saw           |
+| Line         | What it is                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refreshes    | How many refreshes started while FrameTimes read the scan line, and the median time between them. With a variable refresh rate, like G-SYNC's, it's the frames' time, down to the display's lowest rate |
+| At a refresh | Screen times in the vertical blank before a refresh's first line, where the display takes a frame without tearing, and how long before the first line they were                                         |
+| Mid-refresh  | Screen times among a refresh's lines, after its first: a frame that tears, or a time that's wrong                                                                                                       |
+| Unchecked    | Screen times next to an edge that the readings don't place well enough, when Windows held up the reads, or outside the refreshes that FrameTimes saw                                                    |
 
 With vertical sync, every screen time is at a refresh, and it's the time from it to the first line
 that's the same each time: the rest of the vertical blank, less the 0.1 ms or so that Windows takes
@@ -118,10 +110,7 @@ line and finding a process. They don't start an ETW session, or read a scan line
 
 ## Layout
 
-| Path          | Contents                                                                  |
-| ------------- | ------------------------------------------------------------------------- |
-| `src/main.rs` | Reads the command line, finds the process, and reads its presents for a   |
-|               | while, and the display's scan line, with `--scan-line`                    |
-| `src/lib.rs`  | The statistics, as functions of the presents, the scan line's check, the  |
-|               | command line, finding a process, and the report, as a library that the    |
-|               | tests test                                                                |
+| Path          | Contents                                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.rs` | Reads the command line, finds the process, and reads its presents for a while, and the display's scan line, with `--scan-line`                             |
+| `src/lib.rs`  | The statistics, as functions of the presents, the scan line's check, the command line, finding a process, and the report, as a library that the tests test |

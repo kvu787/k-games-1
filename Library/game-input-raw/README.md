@@ -91,13 +91,13 @@ like programs or tests, then you must install these runtime prerequisites.
 
 # Layout
 
-| Path                               | Contents                                                     |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `src/lib.rs`                       | The generated bindings; don't edit by hand                   |
-| `build.rs`                         | Restores the NuGet package, and links its `GameInput.lib`    |
-| `NuGetPackages.csproj`             | The NuGet packages that `build.rs` restores                  |
-| `packages.lock.json`               | Pins the packages' content by its hash                       |
-| `Directory.Build.props`            | Restores them into the repository's `target` folder          |
-| `bindings-generator/src/header.rs` | Reads `GameInput.h`'s declarations                           |
-| `bindings-generator/src/lib.rs`    | The scope; describes them as metadata for `windows-bindgen`  |
-| `bindings-generator/src/main.rs`   | Writes the bindings to `src/lib.rs`                          |
+| Path                               | Contents                                                    |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `src/lib.rs`                       | The generated bindings; don't edit by hand                  |
+| `build.rs`                         | Restores the NuGet package, and links its `GameInput.lib`   |
+| `NuGetPackages.csproj`             | The NuGet packages that `build.rs` restores                 |
+| `packages.lock.json`               | Pins the packages' content by its hash                      |
+| `Directory.Build.props`            | Restores them into the repository's `target` folder         |
+| `bindings-generator/src/header.rs` | Reads `GameInput.h`'s declarations                          |
+| `bindings-generator/src/lib.rs`    | The scope; describes them as metadata for `windows-bindgen` |
+| `bindings-generator/src/main.rs`   | Writes the bindings to `src/lib.rs`                         |

@@ -33,12 +33,11 @@ the next. `Edges` finds where that changes between two readings in a row. A read
 line at some time during its call, so the edge is somewhere from the first's call's start to the
 second's end: at the time halfway, to within half that, its `uncertainty`:
 
-| Edge         | Between readings                                                          |
-| ------------ | ------------------------------------------------------------------------- |
-| `BlankStart` | The first in a line, the second in the vertical blank                     |
-| `FirstLine`  | The first in the vertical blank, the second in a line, which starts a     |
-|              | refresh                                                                   |
-| Both         | Both in lines, the second above the first, with the whole blank between   |
+| Edge         | Between readings                                                              |
+| ------------ | ----------------------------------------------------------------------------- |
+| `BlankStart` | The first in a line, the second in the vertical blank                         |
+| `FirstLine`  | The first in the vertical blank, the second in a line, which starts a refresh |
+| Both         | Both in lines, the second above the first, with the whole blank between       |
 
 With a fixed refresh rate, refreshes start a refresh interval apart. With a variable refresh rate,
 like G-SYNC's, the display waits in the vertical blank until a frame comes, up to its lowest rate's

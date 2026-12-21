@@ -56,15 +56,14 @@ any other setup, the window shows what's wrong instead of the cards.
 
 Shortcuts, while the demo's window has focus:
 
-| Key                  | Action                                                                 |
-| -------------------- | ---------------------------------------------------------------------- |
-| `F2`                 | Clear the event log                                                    |
-| `F3`                 | Rumble test on or off. The gamepad's sticks then drive its grip motors |
-| `F9`                 | Switches between the light and dark themes                             |
-| `Ctrl+Shift+Alt+F10` | Switches vertical sync on or off, as in every KGames program           |
-| `Ctrl+Shift+Alt+F11` | Switches between the drawn pointer and Windows' cursor, as in every    |
-|                      | KGames program                                                         |
-| `Ctrl+Shift+Alt+F12` | Quits, as in every KGames program                                      |
+| Key                  | Action                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `F2`                 | Clear the event log                                                                |
+| `F3`                 | Rumble test on or off. The gamepad's sticks then drive its grip motors             |
+| `F9`                 | Switches between the light and dark themes                                         |
+| `Ctrl+Shift+Alt+F10` | Switches vertical sync on or off, as in every KGames program                       |
+| `Ctrl+Shift+Alt+F11` | Switches between the drawn pointer and Windows' cursor, as in every KGames program |
+| `Ctrl+Shift+Alt+F12` | Quits, as in every KGames program                                                  |
 
 The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` and
 `Ctrl+Shift+Alt+F10` are Library/gui-1's, which reads them from the same readings, as in every
@@ -99,10 +98,10 @@ A click anywhere else in the window, or the pointer going away, as the window lo
 when it's minimized, closes the list. The combo box never takes keyboard focus, as no widget of Library/gui-1 but a
 text field does, so the keys that you press to try the Keyboard card leave it alone.
 
-| Choice    | What the demo listens to                                                        |
-| --------- | ------------------------------------------------------------------------------- |
-| A gamepad | Only that one                                                                   |
-| `None`    | No gamepad                                                                      |
+| Choice    | What the demo listens to |
+| --------- | ------------------------ |
+| A gamepad | Only that one            |
+| `None`    | No gamepad               |
 
 The demo ignores a gamepad it doesn't listen to: its readings aren't shown, logged or counted, and
 the rumble test leaves its motors off. That includes any keyboard or mouse input from the same
@@ -112,11 +111,11 @@ and a mouse.
 The choice isn't saved, and connecting and disconnecting gamepads change it, on the frame that
 GameInput reports them:
 
-| Event                                       | What the demo listens to then                       |
-| ------------------------------------------- | --------------------------------------------------- |
-| A gamepad connects                          | That one, whatever was chosen                       |
-| The gamepad it listens to disconnects       | The first other gamepad connected, or else `None`   |
-| A gamepad it doesn't listen to disconnects  | The same as before                                  |
+| Event                                      | What the demo listens to then                     |
+| ------------------------------------------ | ------------------------------------------------- |
+| A gamepad connects                         | That one, whatever was chosen                     |
+| The gamepad it listens to disconnects      | The first other gamepad connected, or else `None` |
+| A gamepad it doesn't listen to disconnects | The same as before                                |
 
 GameInput reports the devices that are already connected when the demo starts as connecting, so it
 starts on the last gamepad of those. The combo box only ever shows and lists gamepads that are
@@ -132,17 +131,11 @@ A device's name and IDs often don't say what it is. Two keyboards can both be
 card for half a second, a tooltip shows all that GameInput and Windows say about that device, in
 three parts:
 
-| Part              | What it has                                                                     |
-| ----------------- | ------------------------------------------------------------------------------- |
-| GameInput         | The device's family, kinds of input, vendor, product and revision IDs, HID      |
-|                   | usage, versions, what its keyboard, mouse or gamepad has, its motors, its       |
-|                   | container, and the PnP path of its device interface                             |
-| Windows           | The device's node in Windows' device tree, from that PnP path, as Device        |
-|                   | Manager shows it: its instance ID, names, manufacturer, class, driver and       |
-|                   | hardware IDs                                                                    |
-| Connected through | The nodes above it, nearest first, up to the computer's own buses, like a USB   |
-|                   | hub, or a driver like the Intel HID Event Filter that makes up devices for a    |
-|                   | laptop's buttons                                                                |
+| Part              | What it has                                                                                                                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GameInput         | The device's family, kinds of input, vendor, product and revision IDs, HID usage, versions, what its keyboard, mouse or gamepad has, its motors, its container, and the PnP path of its device interface |
+| Windows           | The device's node in Windows' device tree, from that PnP path, as Device Manager shows it: its instance ID, names, manufacturer, class, driver and hardware IDs                                          |
+| Connected through | The nodes above it, nearest first, up to the computer's own buses, like a USB hub, or a driver like the Intel HID Event Filter that makes up devices for a laptop's buttons                              |
 
 Devices that share a container are parts of one physical device, like a mouse and the keyboard it
 has for its macros. Windows gives devices built into the computer the container
@@ -225,15 +218,13 @@ it doesn't exist, the demo writes it with the defaults:
 }
 ```
 
-| Setting                   | Value                                                                       |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `Display`                 | `"Primary"`, or the identifier of the display to open on                    |
-| `VerticalSync`            | Whether frames wait for the screen's refresh, and never tear, or present at |
-|                           | once, and may tear. `Ctrl+Shift+Alt+F10` switches it                        |
-| `Theme`                   | `"Light"` or `"Dark"`, the theme that the demo starts in. `F9` switches it  |
-| `Cursor`                  | `"GameInput"` or `"Windows"`, the cursor that the demo starts with: the     |
-|                           | pointer that it draws, or Windows' own. `Ctrl+Shift+Alt+F11` switches it    |
-| `RumbleTestInnerDeadZone` | The [rumble test](#rumble-test)'s stick dead zone, from 0 to less than 1    |
+| Setting                   | Value                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Display`                 | `"Primary"`, or the identifier of the display to open on                                                                                         |
+| `VerticalSync`            | Whether frames wait for the screen's refresh, and never tear, or present at once, and may tear. `Ctrl+Shift+Alt+F10` switches it                 |
+| `Theme`                   | `"Light"` or `"Dark"`, the theme that the demo starts in. `F9` switches it                                                                       |
+| `Cursor`                  | `"GameInput"` or `"Windows"`, the cursor that the demo starts with: the pointer that it draws, or Windows' own. `Ctrl+Shift+Alt+F11` switches it |
+| `RumbleTestInnerDeadZone` | The [rumble test](#rumble-test)'s stick dead zone, from 0 to less than 1                                                                         |
 
 The first four are the settings that every KGames program has, which
 [Library/gui-1](../../Library/gui-1/README.md#settings-and-the-command-line)
@@ -426,21 +417,14 @@ a real mouse's do. A device with more than one kind keeps the others as its last
 a `Keyboard` step on a gamepad that's also a keyboard doesn't let go of its buttons. A step's
 readings are at the time of its frame.
 
-| Step         | Members                                                                         |
-| ------------ | ------------------------------------------------------------------------------- |
-| `Connect`    | `Id`, a whole number from 1, `Name`, `Input` from `Gamepad`, `Keyboard` and     |
-|              | `Mouse`, and `Motors` from `LowFrequency`, `HighFrequency`, `LeftTrigger` and   |
-|              | `RightTrigger`                                                                  |
-| `Gamepad`    | `Id`, `LeftStick` and `RightStick` as `[x, y]`, `LeftTrigger`, `RightTrigger`,  |
-|              | and `Buttons`, named as the Gamepad card names them                             |
-| `Keyboard`   | `Id`, and the keys `Down`, like `F3`, `A` or `Left`                             |
-| `Mouse`      | `Id`, `Motion` and `Wheel` as `[x, y]`, and `Buttons`, named as the Mouse card  |
-|              | names them. Or `Id` and `"AtRest": true`, for GameInput's reading of a mouse at |
-|              | rest as the window loses focus: without positions, and with totals of 0, while  |
-|              | the mouse's own totals go on from where they were                               |
-| `Disconnect` | The device's `Id`                                                               |
-| `Focus`      | `true` or `false`: gives the window focus or takes it away, which it has from   |
-|              | the start, at the frame's time                                                  |
+| Step         | Members                                                                                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Connect`    | `Id`, a whole number from 1, `Name`, `Input` from `Gamepad`, `Keyboard` and `Mouse`, and `Motors` from `LowFrequency`, `HighFrequency`, `LeftTrigger` and `RightTrigger`                                                                                                                        |
+| `Gamepad`    | `Id`, `LeftStick` and `RightStick` as `[x, y]`, `LeftTrigger`, `RightTrigger`, and `Buttons`, named as the Gamepad card names them                                                                                                                                                              |
+| `Keyboard`   | `Id`, and the keys `Down`, like `F3`, `A` or `Left`                                                                                                                                                                                                                                             |
+| `Mouse`      | `Id`, `Motion` and `Wheel` as `[x, y]`, and `Buttons`, named as the Mouse card names them. Or `Id` and `"AtRest": true`, for GameInput's reading of a mouse at rest as the window loses focus: without positions, and with totals of 0, while the mouse's own totals go on from where they were |
+| `Disconnect` | The device's `Id`                                                                                                                                                                                                                                                                               |
+| `Focus`      | `true` or `false`: gives the window focus or takes it away, which it has from the start, at the frame's time                                                                                                                                                                                    |
 
 The window's own keys and mouse are the script's `Key`, `Click`, `Move` and other steps, which the
 combo box, the Devices card's rows and the library's `F9` and `Ctrl+Shift+Alt+F10` read, like
@@ -459,15 +443,15 @@ tooltip shows, like `Devices/1`, and where it is, or is `null` without one. A de
 has no PnP path, so its tooltip only has what the `Connect` step gives, and says that Windows has
 nothing on it.
 
-| Script          | What it does                                                                    |
-| --------------- | ------------------------------------------------------------------------------- |
-| `DeviceTooltip` | Rests the pointer on two devices' rows, and shows their tooltips                |
-| `Gamepad`       | Presses buttons and moves sticks and triggers, lets go, and disconnects         |
-| `Keyboard`      | Holds keys, clears the log with `F2`, and logs the library's VSync shortcut     |
-| `Mouse`         | Moves a mouse, presses its buttons, and turns its wheel                         |
-| `Overview`      | Gives every card something to show, for a look at the whole window              |
-| `Picker`        | Picks gamepads with the combo box, with clicks and keys, and closes its list    |
-| `RumbleTest`    | Drives the motors with the sticks, and stops them as focus goes                 |
+| Script          | What it does                                                                 |
+| --------------- | ---------------------------------------------------------------------------- |
+| `DeviceTooltip` | Rests the pointer on two devices' rows, and shows their tooltips             |
+| `Gamepad`       | Presses buttons and moves sticks and triggers, lets go, and disconnects      |
+| `Keyboard`      | Holds keys, clears the log with `F2`, and logs the library's VSync shortcut  |
+| `Mouse`         | Moves a mouse, presses its buttons, and turns its wheel                      |
+| `Overview`      | Gives every card something to show, for a look at the whole window           |
+| `Picker`        | Picks gamepads with the combo box, with clicks and keys, and closes its list |
+| `RumbleTest`    | Drives the motors with the sticks, and stops them as focus goes              |
 
 What only real devices show still needs a person: GameInput's own readings and device events, how
 the motors feel, and focus changing while a gamepad is held.
@@ -497,18 +481,18 @@ Its README says how to bind more.
 
 ## Layout
 
-| Path                       | Contents                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `src/main.rs`              | Runs the demo with Library/gui-1's main loop                                   |
-| `src/lib.rs`               | The demo's parts, as a library that `Test/game-input-demo` tests               |
-| `src/demo.rs`              | The demo as a `Program`: its input source, and what it does each frame         |
-| `src/settings.rs`          | The demo's own setting, `RumbleTestInnerDeadZone`                              |
-| `src/devices.rs`           | Devices and readings as plain data, and `InputSource`, which gives them        |
-| `src/device_tree.rs`       | Looks up a device's nodes in Windows' device tree, from its PnP path           |
-| `src/game_input_source.rs` | Takes the devices and readings that the library reads with GameInput           |
-| `src/scripted_source.rs`   | Devices and readings from tests and scripts, instead of GameInput              |
-| `src/input.rs`             | Keeps what the cards show, from the devices and readings                       |
-| `src/cards.rs`             | Lays out the cards in fixed pixels, and draws them with Library/gui-1          |
-| `HumanRun.ps1`             | Builds the demo and runs it on the primary display, for people to use it       |
-| `HumanRun.cmd`             | Runs `HumanRun.ps1`, for double-clicking in File Explorer                      |
-| `Settings.json`            | The [settings file](#settings-file), which the demo writes if it's missing     |
+| Path                       | Contents                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `src/main.rs`              | Runs the demo with Library/gui-1's main loop                               |
+| `src/lib.rs`               | The demo's parts, as a library that `Test/game-input-demo` tests           |
+| `src/demo.rs`              | The demo as a `Program`: its input source, and what it does each frame     |
+| `src/settings.rs`          | The demo's own setting, `RumbleTestInnerDeadZone`                          |
+| `src/devices.rs`           | Devices and readings as plain data, and `InputSource`, which gives them    |
+| `src/device_tree.rs`       | Looks up a device's nodes in Windows' device tree, from its PnP path       |
+| `src/game_input_source.rs` | Takes the devices and readings that the library reads with GameInput       |
+| `src/scripted_source.rs`   | Devices and readings from tests and scripts, instead of GameInput          |
+| `src/input.rs`             | Keeps what the cards show, from the devices and readings                   |
+| `src/cards.rs`             | Lays out the cards in fixed pixels, and draws them with Library/gui-1      |
+| `HumanRun.ps1`             | Builds the demo and runs it on the primary display, for people to use it   |
+| `HumanRun.cmd`             | Runs `HumanRun.ps1`, for double-clicking in File Explorer                  |
+| `Settings.json`            | The [settings file](#settings-file), which the demo writes if it's missing |

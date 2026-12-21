@@ -76,14 +76,14 @@ $$
 C = \left\lfloor R - \frac{R^2}{3600} \right\rfloor
 $$
 
-| Refresh rate | Cap      | Cap's interval | Refresh interval |
-| ------------ | -------- | -------------- | ---------------- |
-| 60 Hz        | 59       | 16.95 ms       | 16.67 ms         |
-| 119.998 Hz   | 115      | 8.70 ms        | 8.33 ms          |
-| 120 Hz       | 116      | 8.62 ms        | 8.33 ms          |
-| 144 Hz       | 138      | 7.25 ms        | 6.94 ms          |
-| 165 Hz       | 157      | 6.37 ms        | 6.06 ms          |
-| 240 Hz       | 224      | 4.46 ms        | 4.17 ms          |
+| Refresh rate | Cap | Cap's interval | Refresh interval |
+| ------------ | --- | -------------- | ---------------- |
+| 60 Hz        | 59  | 16.95 ms       | 16.67 ms         |
+| 119.998 Hz   | 115 | 8.70 ms        | 8.33 ms          |
+| 120 Hz       | 116 | 8.62 ms        | 8.33 ms          |
+| 144 Hz       | 138 | 7.25 ms        | 6.94 ms          |
+| 165 Hz       | 157 | 6.37 ms        | 6.06 ms          |
+| 240 Hz       | 224 | 4.46 ms        | 4.17 ms          |
 
 Only the 120 Hz displays here were measured. Rounded down, the cap leaves at least the margin below
 the display's rate that the formula does: at 144 Hz, 138 frames a second come 0.30 ms more than a
@@ -234,13 +234,13 @@ refresh started without a new frame, or the screen time came late. Which isn't k
 
 With a test build, over 30 seconds of each:
 
-| Design                                                  | Frames a second | Input latency   | Mid-refresh |
-| ------------------------------------------------------- | --------------- | --------------- | ----------- |
-| The pacer: 7.62 ms after the waitable                   | 116.0           | 5.15 ms         | 4 to 7      |
-| 8.02 ms after the waitable                              | 115.0 to 115.8  | 4.79 to 4.92 ms | 0 to 2      |
-| 8.02 ms after `Present` returns                         | 116.0           | 4.96 ms         | 9           |
-| The last pacer: from the quickest of 8, 0.1 ms late     | 112.9           | 4.89 ms         | 1           |
-| No pacer, only NVIDIA's limiter                         | 116.0           | 12.7 ms         | 20          |
+| Design                                              | Frames a second | Input latency   | Mid-refresh |
+| --------------------------------------------------- | --------------- | --------------- | ----------- |
+| The pacer: 7.62 ms after the waitable               | 116.0           | 5.15 ms         | 4 to 7      |
+| 8.02 ms after the waitable                          | 115.0 to 115.8  | 4.79 to 4.92 ms | 0 to 2      |
+| 8.02 ms after `Present` returns                     | 116.0           | 4.96 ms         | 9           |
+| The last pacer: from the quickest of 8, 0.1 ms late | 112.9           | 4.89 ms         | 1           |
+| No pacer, only NVIDIA's limiter                     | 116.0           | 12.7 ms         | 20          |
 
 Without the pacer, the input latency is the PerfBar's.
 
