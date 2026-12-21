@@ -13,5 +13,5 @@ and write its messages to standard error.
 cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
-displays' identifiers.
+Or double-click `HumanRun.cmd`, which opens it on the primary display.
+[IdentifyDisplays](../identify-displays/README.md) prints the displays' identifiers.

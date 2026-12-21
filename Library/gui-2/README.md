@@ -134,7 +134,7 @@ program that draws little lets the GPU drop to a lower one, and some frames come
 
 | Argument                     | What it does                                                              |
 | ---------------------------- | ------------------------------------------------------------------------- |
-| `--display <id>`             | Opens on the display. It's required                                       |
+| `--display <id>`             | Opens on the display, or on the primary one for `Primary`. It's required  |
 | `--no-activate`              | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`                 | Reads no input                                                            |
 | `--reflex-boost <on or off>` | Overrides `ReflexBoost`                                                   |

@@ -15,8 +15,8 @@ color. A card of text floats at the bottom left, out of the car's path.
 cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
-displays' identifiers.
+Or double-click `HumanRun.cmd`, which opens it on the primary display.
+[IdentifyDisplays](../identify-displays/README.md) prints the displays' identifiers.
 
 | Key  | Action                                                  |
 | ---- | ------------------------------------------------------- |

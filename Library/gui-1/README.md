@@ -170,7 +170,7 @@ what's wrong.
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
-| `--display <id>`  | Opens on the display. It's required                                       |
+| `--display <id>`  | Opens on the display, or on the primary one for `Primary`. It's required  |
 | `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`      | Reads no input                                                            |
 | `--theme <theme>` | Starts `Light` or `Dark`, whatever `Theme` says                           |

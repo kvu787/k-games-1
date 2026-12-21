@@ -54,10 +54,11 @@ fn one_display_is_one_display() {
 }
 
 #[test]
-fn a_display_is_found_by_its_identifier_alone() {
+fn a_display_is_found_by_its_identifier_or_as_the_primary_one() {
     let displays = [display("9XH36C", "PA278QGV", -2560, false), display("CVVNY2", "PA278QGV", 0, true)];
     assert_eq!(displays::find(&displays, "9xh36c").map(|display| display.area.left), Ok(-2560));
-    for wrong in ["", "Primary", "PA278QGV"] {
+    assert_eq!(displays::find(&displays, "Primary").map(|display| display.area.left), Ok(0));
+    for wrong in ["", "PA278QGV"] {
         let error = displays::find(&displays, wrong).map(|display| &display.identifier).unwrap_err();
         assert_eq!(error, format!("The display {wrong} isn't connected. These are: 9XH36C, CVVNY2."));
     }

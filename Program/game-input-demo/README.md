@@ -10,8 +10,8 @@ API, on [Library/gui-1](../../Library/gui-1/README.md).
 cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
-displays' identifiers.
+Or double-click `HumanRun.cmd`, which opens it on the primary display.
+[IdentifyDisplays](../identify-displays/README.md) prints the displays' identifiers.
 
 | Key  | Action                                                                                              |
 | ---- | --------------------------------------------------------------------------------------------------- |
