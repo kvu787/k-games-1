@@ -1,14 +1,5 @@
-// Meshes for SimplePaint: a UV sphere, a box and a plane, made in code, and
-// the car, made in Blender. Each made in code has one material, smooth
-// normals on the sphere and flat ones on the others. All have triangles
-// wound counterclockwise when seen from outside, the right-handed
-// convention.
-
-// The car, with Y up and its front toward +Z. It's 3 units wide, from X =
-// -1.5 to 1.5, and about 6 long, from Z = -3 to 3.16, with its wheels on Y =
-// 0. build.rs makes it from Program/veehiicuul/Models/SlopeCar.glb, the model
-// that Blender exported: VERTICES, INDICES, and MATERIAL_COUNT materials, one
-// for each part, AXLES, BODY, CABIN, HEADLIGHTS and WHEELS.
+// The car in Program/veehiicuul/Models/SlopeCar.glb. Y is up, its front is
+// toward +Z, and its wheels are on Y = 0.
 pub mod car {
     include!(concat!(env!("OUT_DIR"), "/car.rs"));
 }
@@ -20,11 +11,9 @@ pub struct Mesh {
     pub indices: Vec<u32>,
 }
 
-// A sphere of radius 1 around the origin, with its poles on the Y axis:
-// `longitudes` vertices around each ring, and `latitudes` bands from pole to
-// pole. With 3 longitudes, which are 120 degrees apart, the normals of a
-// triangle near the equator are too far apart for SimplePaint, so 4 is the
-// fewest.
+// Its radius is 1, and its poles are on the Y axis. With 3 longitudes, the
+// normals of a triangle near the equator would be too far apart for
+// SimplePaint.
 pub fn uv_sphere(longitudes: u32, latitudes: u32, material_index: u32) -> Mesh {
     assert!(
         (4..=512).contains(&longitudes) && (2..=512).contains(&latitudes),
@@ -52,8 +41,7 @@ pub fn uv_sphere(longitudes: u32, latitudes: u32, material_index: u32) -> Mesh {
     let bottom = vertices.len() as u32;
     vertices.push(point([0.0, -1.0, 0.0]));
 
-    // Wrap longitude without duplicating the seam. Separate pole fans avoid
-    // zero-area triangles, including at the minimum latitude count.
+    // Separate pole fans avoid zero-area triangles.
     for u in 0..longitudes {
         let next = (u + 1) % longitudes;
         indices.extend([0, 1 + next, 1 + u]);
@@ -70,15 +58,15 @@ pub fn uv_sphere(longitudes: u32, latitudes: u32, material_index: u32) -> Mesh {
     Mesh { vertices, indices }
 }
 
-// A box centered on the origin, `size` along X, Y and Z.
+// Centered on the origin.
 pub fn cuboid(size: [f32; 3], material_index: u32) -> Mesh {
     let half = size.map(|length| length * 0.5);
     let mut mesh = Mesh {
         vertices: Vec::with_capacity(24),
         indices: Vec::with_capacity(36),
     };
-    // Each face's normal, and two axes along it whose cross product is the
-    // normal, so the corners go counterclockwise seen from outside.
+    // Each face's normal, and two axes whose cross product is the normal, so
+    // that the corners go counterclockwise seen from outside.
     for axis in 0..3 {
         for sign in [1.0, -1.0] {
             let (u_axis, v_axis) = ((axis + 1) % 3, (axis + 2) % 3);
@@ -95,7 +83,7 @@ pub fn cuboid(size: [f32; 3], material_index: u32) -> Mesh {
     mesh
 }
 
-// A plane through the origin, facing +Y, `size` along X and Z.
+// Through the origin, facing +Y.
 pub fn plane(size: [f32; 2], material_index: u32) -> Mesh {
     let mut mesh = Mesh {
         vertices: Vec::with_capacity(4),

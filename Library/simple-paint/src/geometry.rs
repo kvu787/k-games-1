@@ -1,19 +1,15 @@
-// Host-independent mesh validation, before GPU upload. A conservative
-// common-cone test guarantees that every barycentrically interpolated normal
-// stays nonzero. Bad meshes must be corrected by their author, not in the
-// pixel shader.
+// Mesh validation, before GPU upload. The common-cone test guarantees that
+// every interpolated normal stays nonzero.
 
 use crate::Error;
 
-// What validate_mesh reads from a host's vertex.
 pub trait PaintVertex {
     fn position(&self) -> [f32; 3];
     fn normal(&self) -> [f32; 3];
     fn material_index(&self) -> u32;
 }
 
-// The vertex that SimplePaint.hlsl's adapter reads: POSITION at byte 0,
-// NORMAL at 12, and MATERIAL at 24, 28 bytes in all.
+// The vertex that the shaders read.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vertex {
@@ -38,10 +34,7 @@ impl PaintVertex for Vertex {
     }
 }
 
-// Checks a nonempty indexed triangle list: finite positions with components
-// of magnitude at most a million, normal lengths in [0.5, 2], valid material
-// indices, one material per triangle, and normals that share a cone per
-// triangle. See Specification.md.
+// Specification.md has the limits.
 pub fn validate_mesh<V: PaintVertex>(
     vertices: &[V],
     indices: &[u32],

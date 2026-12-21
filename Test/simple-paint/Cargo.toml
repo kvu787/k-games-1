@@ -5,7 +5,6 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-# Each test is its own program, and prints what it measured.
 [[test]]
 name = "contract"
 harness = false

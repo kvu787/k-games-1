@@ -1,32 +1,25 @@
-// SimplePaint's portable material interface: the parameters, their
-// validation, and the GPU constants compiled from them. No DirectX types or
-// renderer state. Specification.md defines the input contract and the
-// constants' layout.
+// SimplePaint's parameters, and the GPU constants compiled from them.
+// Specification.md defines both.
 
 use std::mem::offset_of;
 
 use crate::Error;
 
-// The practical binary32 domain, distinct from the open real-number domain.
-// These limits reject inputs; they are never shader clamps. Exact powers of
-// two make boundary tests unambiguous.
+// How far inside the open real-number domain a binary32 evaluation accepts. An
+// exact power of two makes boundary tests unambiguous.
 pub const MARGIN: f64 = 1.0 / 1024.0;
 pub const INTERIOR_MAXIMUM: f64 = 1.0 - MARGIN;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Parameters {
-    // User-facing sRGB channels, each in [MARGIN, INTERIOR_MAXIMUM].
     pub base_color_srgb: [f64; 3],
-    // The base color anchors at tone 1 - brightness. The same interior
-    // limits as RGB.
+    // The base color anchors at tone 1 - brightness.
     pub brightness: f64,
-    // In [0, INTERIOR_MAXIMUM]. Zero disables directional warping.
+    // Zero disables directional warping.
     pub shift: f64,
-    // A counterclockwise screen angle in [0, 360). Zero points right.
+    // Counterclockwise on the screen. Zero points right.
     pub rotation_degrees: f64,
-    // The tones at facing 0 and 1. Dark is in [0, INTERIOR_MAXIMUM], and
-    // light in [MARGIN, 1]. Either order is valid, and so is equality, which
-    // paints a constant color.
+    // The tones at facing 0 and 1, in either order.
     pub dark_point: f64,
     pub light_point: f64,
 }
@@ -44,14 +37,12 @@ impl Default for Parameters {
     }
 }
 
-// Five HLSL float4 registers. The fourth color lanes are reserved and zero.
-// Copy it verbatim into a constant buffer, whose start must be 256-byte
-// aligned. Instances that a shader reads come only from Material::compile.
+// Five HLSL float4 registers, whose fourth color lanes are zero.
 #[repr(C, align(16))]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GpuMaterial {
     // cos(-rotation), sin(-rotation), sqrt((1 - shift) / (1 + shift)), and
-    // a zero or one flag for whether the requested shift is nonzero.
+    // whether the shift is nonzero, as 0 or 1.
     pub warp: [f32; 4],
     pub numerator_dark: [f32; 4],
     pub numerator_light: [f32; 4],
@@ -72,9 +63,7 @@ pub struct Material {
 }
 
 impl Material {
-    // Validates all parameters in binary64 before narrowing or computing
-    // anything. Rejects them with the field and its accepted range. It never
-    // clamps, wraps the rotation, or substitutes a different material.
+    // Validates in binary64, before anything can round into the limits.
     pub fn compile(parameters: &Parameters) -> Result<Material, Error> {
         validate_parameters(parameters)?;
         let p = parameters;
@@ -92,10 +81,8 @@ impl Material {
             let c = decode_srgb(p.base_color_srgb[channel]);
             let a = c * p.brightness;
             let b = (1.0 - c) * (1.0 - p.brightness);
-            // Compose the tone remap with Schlick on the CPU, retaining
-            // positive endpoint contributions. A common scale cancels from
-            // the ratio, and ensures at least one coefficient per channel is
-            // exactly one.
+            // The common scale cancels from the ratio, and makes at least one
+            // coefficient per channel exactly one.
             let nd = a * p.dark_point;
             let nl = a * p.light_point;
             let cd = b * (1.0 - p.dark_point);
@@ -114,7 +101,6 @@ impl Material {
     }
 }
 
-// Checks the portable input without computing GPU constants.
 pub fn validate_parameters(p: &Parameters) -> Result<(), Error> {
     require_range(p.base_color_srgb[0], MARGIN, INTERIOR_MAXIMUM, "R")?;
     require_range(p.base_color_srgb[1], MARGIN, INTERIOR_MAXIMUM, "G")?;
@@ -133,7 +119,6 @@ pub fn validate_parameters(p: &Parameters) -> Result<(), Error> {
 }
 
 fn require_range(value: f64, minimum: f64, maximum: f64, name: &str) -> Result<(), Error> {
-    // NaN fails every comparison, so it's rejected here too.
     if value.is_finite() && value >= minimum && value <= maximum {
         Ok(())
     } else {

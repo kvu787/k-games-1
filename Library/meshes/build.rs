@@ -1,8 +1,5 @@
-// Makes the car, car.rs in OUT_DIR, which src/lib.rs includes as the
-// car module, from the model that Blender exported for Veehiicuul,
-// Program/veehiicuul/Models/SlopeCar.glb: its vertices, its triangles'
-// indices, and a constant for each of its parts' materials. So the car here
-// is always the one in that file.
+// Makes the car's module, which src/lib.rs includes, from the model that
+// Blender exported.
 
 use std::fmt::Write;
 use std::path::PathBuf;
@@ -10,9 +7,8 @@ use std::path::PathBuf;
 // From the repository's root.
 const MODEL: &str = "Program/veehiicuul/Models/SlopeCar.glb";
 
-// Each part's constant, and its material's name in the file. A constant's
-// value is its place here, which the vertices' material indices use. All
-// four wheels are one part, and so are both headlights.
+// Each part's constant, and its material's name in the file. A constant's value
+// is its place here.
 const PARTS: [(&str, &str); 5] = [
     ("AXLES", "SlopeCarAxles"),
     ("BODY", "SlopeCarBodyBlue"),
@@ -21,8 +17,6 @@ const PARTS: [(&str, &str); 5] = [
     ("WHEELS", "SlopeCarWheels"),
 ];
 
-// Fails the build with the message, which Cargo shows as an error, after
-// the script ends.
 fn fail(message: &str) -> ! {
     println!("cargo::error={message}");
     std::process::exit(0);
@@ -34,8 +28,8 @@ fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed={}", path.display());
     let bytes = std::fs::read(&path).unwrap_or_else(|error| fail(&format!("Couldn't read {MODEL}: {error}")));
-    // Git LFS keeps the model, and leaves a small text file in its place until
-    // it checks the model out, as in a new worktree.
+    // Git LFS leaves a small text file in the model's place until it checks it
+    // out.
     if bytes.starts_with(b"version https://git-lfs.github.com") {
         fail(&format!(
             "{MODEL} is a Git LFS pointer file, not the model. \
@@ -44,7 +38,6 @@ fn main() {
     }
     let model = gltf::parse(&bytes).unwrap_or_else(|problem| fail(&format!("{MODEL}: {problem}")));
 
-    // Each of the file's materials' part.
     let mut parts = Vec::new();
     for material in &model.material_list {
         match PARTS.iter().position(|&(_, name)| name == material.name) {

@@ -1,10 +1,6 @@
-// SimplePaint on the GPU, for hosts that draw with Library/graphics: the
-// pipeline of SimplePaint.hlsl's adapter, meshes in GPU memory, and the
-// sizes of the constant buffers that the adapter binds. The host compiles
-// the adapter with its material count (see Usage.md), owns the constant
-// buffers, and keeps them from changing while the GPU reads them. Unlit.hlsl,
-// beside the adapter, takes the same vertices and binds b0 and b1 the same
-// way, so they draw with it too, with its colors at b1.
+// The pipelines of SimplePaint.hlsl and Unlit.hlsl, and meshes in GPU memory,
+// for hosts that draw with Library/graphics. The host owns the constant
+// buffers, and keeps them from changing while the GPU reads them.
 
 use graphics::{Gpu, UploadBuffer, bytecode, create_buffer, transition};
 use windows_bindings_raw::*;
@@ -13,42 +9,32 @@ use windows_core::{Error, Result, s};
 use crate::orthographic::ObjectTransforms;
 use crate::{GpuMaterial, Vertex, validate_mesh};
 
-// Where constant buffers may start.
 pub const CONSTANT_BUFFER_ALIGNMENT: usize = 256;
-// The bytes an object's transforms take at b0, rounded up to a whole
-// constant buffer.
+// An object's transforms at b0.
 pub const OBJECT_SIZE: usize = size_of::<ObjectTransforms>().next_multiple_of(CONSTANT_BUFFER_ALIGNMENT);
 
-// The bytes that `count` materials take at b1. They're packed 80 bytes
-// apart, and the buffer is rounded up to a whole constant buffer.
+// `count` materials at b1.
 pub const fn materials_size(count: usize) -> usize {
     (count * size_of::<GpuMaterial>()).next_multiple_of(CONSTANT_BUFFER_ALIGNMENT)
 }
 
-// The bytes that `count` colors take at b1 for Unlit.hlsl. They're 16 bytes
-// apart, as UnlitColor, and the buffer is rounded up to a whole constant
-// buffer.
+// `count` colors at b1, for Unlit.hlsl.
 pub const fn unlit_colors_size(count: usize) -> usize {
     (count * size_of::<UnlitColor>()).next_multiple_of(CONSTANT_BUFFER_ALIGNMENT)
 }
 
-// A material's color for Unlit.hlsl: red, green and blue in sRGB, from 0 to
-// 1, which is a hex code's bytes divided by 255, and a fourth float that the
-// shader doesn't read.
+// sRGB from 0 to 1, a hex code's bytes divided by 255. The shader doesn't read
+// the fourth float.
 pub type UnlitColor = [f32; 4];
 
-// What a pipeline draws into, and how.
 pub struct Target {
-    // SimplePaint's shader outputs linear colors, so for it, this should be
-    // an sRGB format, which encodes them once for display. Unlit.hlsl outputs
-    // sRGB colors, so for it, this should be a format that stores them as
-    // they are, not an sRGB one.
+    // An sRGB format for SimplePaint.hlsl, whose output is linear, and one that
+    // stores colors as they are for Unlit.hlsl, whose output is sRGB.
     pub format: DXGI_FORMAT,
-    // With a depth buffer, nearer surfaces hide farther ones.
     pub depth_format: Option<DXGI_FORMAT>,
     pub sample_count: u32,
-    // Meshes are wound counterclockwise when seen from their front, the
-    // right-handed convention, so D3D12_CULL_MODE_BACK hides their insides.
+    // Meshes are wound counterclockwise when seen from their front, so
+    // D3D12_CULL_MODE_BACK hides their insides.
     pub cull_mode: D3D12_CULL_MODE,
 }
 
@@ -58,9 +44,7 @@ pub struct Pipeline {
 }
 
 impl Pipeline {
-    // From the adapter's two stages, compiled with the same material count,
-    // or Unlit.hlsl's, compiled with the same color count. The vertex stage
-    // holds the root signature.
+    // The stages must be compiled with the same material or color count.
     pub unsafe fn new(
         device: &ID3D12Device,
         vertex_shader: &[u8],
@@ -143,7 +127,6 @@ impl Pipeline {
         }
     }
 
-    // Sets the pipeline, its root signature, and the triangle list topology.
     pub unsafe fn bind(&self, list: &ID3D12GraphicsCommandList) {
         unsafe {
             list.SetPipelineState(&self.state);
@@ -153,9 +136,8 @@ impl Pipeline {
     }
 }
 
-// An indexed triangle mesh in the GPU's own memory. Meshes never change, so
-// it's copied there once, instead of the GPU reading it from an upload heap
-// in system memory, across PCIe, every frame.
+// In the GPU's own memory, so that the GPU doesn't read it across PCIe every
+// frame.
 pub struct Mesh {
     _buffer: ID3D12Resource,
     vertex_view: D3D12_VERTEX_BUFFER_VIEW,
@@ -164,9 +146,7 @@ pub struct Mesh {
 }
 
 impl Mesh {
-    // Validates the mesh with validate_mesh for `material_count` materials
-    // first, and fails with its reason. The copy waits for the GPU, so it's
-    // for setup, not for frames.
+    // The copy waits for the GPU, so it's for setup, not for frames.
     pub unsafe fn new(
         gpu: &mut Gpu,
         vertices: &[Vertex],
@@ -183,8 +163,7 @@ impl Mesh {
             let upload = UploadBuffer::new(&device, size)?;
             upload.write(0, vertices);
             upload.write(vertex_bytes, indices);
-            // Buffers are created in the common state, and the copy promotes
-            // it to COPY_DEST.
+            // The copy promotes the buffer from the common state to COPY_DEST.
             let buffer = create_buffer(
                 &device,
                 size as u64,
@@ -219,9 +198,6 @@ impl Mesh {
         }
     }
 
-    // Draws the mesh with the pipeline that's bound, with its object
-    // transforms and its materials at these addresses, each at the start of
-    // a constant buffer.
     pub unsafe fn draw(
         &self,
         list: &ID3D12GraphicsCommandList,

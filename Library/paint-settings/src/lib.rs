@@ -1,16 +1,4 @@
-// SimplePaint materials in programs' JSON files, in one format, so that a
-// material can be copied between programs:
-//
-//     {
-//       "BaseColor": [0.107, 0.223, 0.578],
-//       "Brightness": 0.5,
-//       "Shift": 0.0,
-//       "RotationDegrees": 0.0,
-//       "DarkPoint": 0.0,
-//       "LightPoint": 1.0
-//     }
-//
-// SimplePaint itself leaves serialization to its hosts.
+// SimplePaint materials in JSON, in the format that README.md shows.
 
 use json::Value;
 use simple_paint::{Parameters, validate_parameters};
@@ -24,9 +12,7 @@ const NAMES: [&str; 6] = [
     "LightPoint",
 ];
 
-// Reads a material from a JSON object. A member that's missing keeps its
-// value from `defaults`. Fails with what's wrong, including any value that
-// SimplePaint rejects.
+// A member that's missing keeps its value from `defaults`.
 pub fn parse(value: &Value, defaults: &Parameters) -> Result<Parameters, String> {
     let Value::Object(members) = value else {
         return Err(format!(
@@ -72,7 +58,6 @@ pub fn parse(value: &Value, defaults: &Parameters) -> Result<Parameters, String>
     Ok(parameters)
 }
 
-// The material as a JSON value, in the same format.
 pub fn to_value(parameters: &Parameters) -> Value {
     json::object([
         ("BaseColor", parameters.base_color_srgb.into()),
@@ -84,9 +69,8 @@ pub fn to_value(parameters: &Parameters) -> Value {
     ])
 }
 
-// The material as JSON text, as `to_value` writes it, over several lines,
-// with the lines after the first indented by `indent` more spaces, for
-// nesting in a settings file.
+// The lines after the first are indented by `indent` more spaces, for nesting
+// in a settings file.
 pub fn format(parameters: &Parameters, indent: usize) -> String {
     let outer = " ".repeat(indent);
     let mut text = String::new();

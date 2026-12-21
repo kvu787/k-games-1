@@ -1,10 +1,5 @@
-// The DX12 adapter and the unlit shader compile with the default count of
-// one and with an explicit count, and reject a count that can't describe a
-// material.
-
 use std::path::Path;
 
-// A shader in the crate's Shaders folder, and the define that sets its count.
 const SHADERS: [(&str, &str); 2] = [("SimplePaint", "SIMPLE_PAINT_MATERIAL_COUNT"), ("Unlit", "UNLIT_COLOR_COUNT")];
 
 fn compile(shader: &str, define: &str, entry_point: &str, profile: &str, count: Option<u32>) -> Result<(), String> {

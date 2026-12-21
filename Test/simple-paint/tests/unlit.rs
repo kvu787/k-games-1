@@ -1,11 +1,5 @@
-// Unlit.hlsl on the GPU, through SimplePaint's Pipeline and Mesh: a sphere,
-// and a cube turned to show three faces, in two of three materials, on the
-// preferred hardware adapter and on WARP. Unlit means a pixel shader that's
-// equivalent to returning one value per material, so every pixel that they
-// cover must be its material's color, the same whichever way its triangle
-// faces. The colors are sRGB, drawn through a frame's view that stores them
-// as they are, so each must come out exactly. It fails on D3D12 debug-layer
-// errors when the debug layer is installed.
+// Every pixel that the models cover must be exactly its material's color,
+// whichever way its triangle faces.
 
 use graphics::{AdapterChoice, Gpu, Image, Offscreen, Readback, TARGET_FORMAT, UploadBuffer};
 use math::Matrix;
@@ -16,31 +10,27 @@ use windows_core::Result;
 
 static VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/UnlitVertex.cso"));
 static PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/UnlitPixel.cso"));
-// The shaders' UNLIT_COLOR_COUNT, from build.rs.
+// build.rs compiles the shaders with this count.
 const COLOR_COUNT: usize = 3;
-// sRGB. The sphere is in the first and the cube in the last, so that the
-// colors' stride matters. The middle one is drawn nowhere.
+// sRGB. The middle one is drawn nowhere, so that the colors' stride matters.
 const COLORS: [[u8; 3]; COLOR_COUNT] = [[0x33, 0x99, 0xCC], [0x12, 0x34, 0x56], [0xE0, 0x40, 0x20]];
 const SPHERE: u32 = 0;
 const CUBE: u32 = 2;
 const BACKGROUND: [u8; 3] = [0, 0, 0];
-// 64 pixels a unit: 4 units by 2, with the sphere in the left half and the
-// cube in the right.
+// 64 pixels a unit, with the sphere in the left half and the cube in the right.
 const WIDTH: u32 = 256;
 const HEIGHT: u32 = 128;
 const PIXELS_PER_UNIT: f32 = 64.0;
 const SPHERE_RADIUS: f32 = 0.8;
 
-// Draws the sphere and the cube into a new offscreen frame, through its view
-// that stores colors as they are, and reads it back.
 fn draw(gpu: &mut Gpu) -> Result<Image> {
     unsafe {
         let target = Target {
             format: TARGET_FORMAT,
             depth_format: None,
             sample_count: 1,
-            // The models are convex, so without their back faces, nothing
-            // overlaps, and they need no depth buffer.
+            // The models are convex, so without their back faces they need no
+            // depth buffer.
             cull_mode: D3D12_CULL_MODE_BACK,
         };
         let pipeline = Pipeline::new(&gpu.device, VERTEX_SHADER, PIXEL_SHADER, &target)?;
@@ -51,8 +41,7 @@ fn draw(gpu: &mut Gpu) -> Result<Image> {
 
         let view = Matrix::look_at_rh([0.0, 0.0, 5.0], [0.0; 3], [0.0, 1.0, 0.0]);
         let projection = make_projection(WIDTH as f32 / PIXELS_PER_UNIT, HEIGHT as f32 / PIXELS_PER_UNIT, 1.0, 10.0).unwrap();
-        // The cube turns about Y to show its +Z and +X faces, then tips its
-        // top toward the camera.
+        // The cube turns to show its +Z, +X and top faces.
         let worlds = [
             Matrix::scaling(SPHERE_RADIUS, SPHERE_RADIUS, SPHERE_RADIUS) * Matrix::translation(-1.0, 0.0, 0.0),
             Matrix::rotation_y(0.7) * Matrix::rotation_x(0.5) * Matrix::translation(1.0, 0.0, 0.0),
@@ -83,9 +72,7 @@ fn draw(gpu: &mut Gpu) -> Result<Image> {
     }
 }
 
-// Checks that every pixel is the background or, in the sphere's half or the
-// cube's, one color, which is its material's, and returns how many pixels
-// each covers.
+// Returns how many pixels the sphere and the cube cover.
 fn check(image: &Image) -> [usize; 2] {
     let names = ["sphere", "cube"];
     let mut counts = [0; 2];
@@ -114,8 +101,7 @@ fn main() {
         let mut gpu = Gpu::new(adapter).unwrap();
         let image = draw(&mut gpu).unwrap();
         let [sphere, cube] = check(&image);
-        // A disc of the sphere's radius, which its 32 sides cut a little
-        // short of.
+        // The sphere's 32 sides cut a little short of the disc.
         let disc = std::f32::consts::PI * (SPHERE_RADIUS * PIXELS_PER_UNIT).powi(2);
         assert!((disc * 0.97..=disc * 1.01).contains(&(sphere as f32)), "the sphere covers {sphere} pixels, not about {disc}");
         // More than one face's worth.
