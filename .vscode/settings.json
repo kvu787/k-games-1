@@ -1,13 +1,9 @@
 {
-  // rust-analyzer builds what its analysis needs, build scripts, proc macros and cargo check, in
-  // target/VsCode, a folder of its own, like RustRover in target/RustRover (see README.md's
-  // Editors), so that it never waits on another's build, nor rebuilds over it.
+  // So that it never waits on another's build, or rebuilds over it.
   "rust-analyzer.cargo.targetDir": "target/VsCode",
 
   "rust-analyzer.workspace.symbol.search.kind": "all_symbols",
 
-  // Builds churn through target, and the agents' worktrees, which hold builds of their own, and
-  // neither is this checkout's source.
   "files.watcherExclude": {
     "target": true,
     ".claude/worktrees": true

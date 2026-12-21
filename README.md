@@ -45,19 +45,6 @@ This decision was primarily motivated by my experience working with those depend
     don't run without it
   - Optimize for minimal input latency
 
-GUI programs are built with [Library/gui-1](Library/gui-1/README.md), a user
-interface library for Win32, Direct3D 12 and DirectWrite after Microsoft's Fluent 2 design system,
-with WinUI 3's own colors and sizes but none of its animations: its main loop runs them, its widgets are their
-controls, and they look and act like Windows 11's, in light or dark. [UiShowcase](Program/ui-showcase/README.md) shows every widget. GUI programs ignore
-input without focus, including gamepads, and a click that gives a window focus does only that. The
-library's README has the details.
-[Library/gui-2](Library/gui-2/README.md) is a second one, standalone, with few widgets so far, in
-the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws, whole pixels in one
-pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
-
-KGames was once rewritten in C++, to compare it with the Rust in performance and in the structure
-of the code. KGames stayed in Rust, and the C++ is kept on the `cpp-rewrite` branch.
-
 Programs read all input with GameInput 4.1.327, which you install once, from an elevated prompt:
 
 ```powershell
@@ -65,7 +52,6 @@ winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4
 ```
 
 KGames doesn't build without it, and programs don't start without it.
-[Library/game-input](Library/game-input/README.md) says how programs start it.
 
 ## Program
 
@@ -111,17 +97,10 @@ KGames doesn't build without it, and programs don't start without it.
 | [WindowsBindingsRaw](Library/windows-bindings-raw/README.md)     | The generated Windows API bindings that every crate shares, and nothing else                                |
 | [WindowsApi](Library/windows-api/README.md)                      | What KGames adds to the Windows API bindings, like `check_handle` and `create`                              |
 
-## Documentation
-
-`Documentation` holds design notes for what isn't code yet, like
-[VeehiicuulFly](Documentation/VeehiicuulFly.md), a flying game.
-
 ## Test
 
-Each folder in `Test` tests the library or program of the same name. A GUI program's folder
-also has `Scripts`, which run the real program with input from a script instead of yours, on a
-fixed clock, without taking focus (see [RunInBackground](Program/RunInBackground/README.md#scripts)).
-The Cargo workspace's `Cargo.lock` and `target` folder are at the root.
+Each folder in `Test` tests the library or program of the same name. A GUI program's folder also has
+`Scripts`, which [RunInBackground](Program/RunInBackground/README.md#scripts) runs.
 
 ```powershell
 cargo build --release --workspace
@@ -147,25 +126,6 @@ The GPU tests need a GPU with Shader Model 6.0, and run on WARP too.
     - Name = `CARGO_BUILD_BUILD_DIR`
     - Value = `{workspace-root}\target\RustRover`
   - RustRover persists this in `%AppData%\JetBrains\RustRover2026.3\options\project.default.xml`
-
-VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
-once. Each builds what its analysis needs, build scripts, proc macros and `cargo check`, in a
-folder of its own, so that neither waits on the other's build, or on a `cargo test --workspace` in
-`target`, nor rebuilds over it:
-
-| Editor                  | Its folder         | Where it's set                          |
-| ----------------------- | ------------------ | --------------------------------------- |
-| VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`                 |
-| RustRover               | `target/RustRover` | Settings > Rust > Environment variables |
-
-The programs that their Run buttons build still go in `target`, like the terminal's.
-
-RustRover keeps its settings in `.idea`, which Git leaves out, so its folder is yours to set:
-`CARGO_BUILD_BUILD_DIR={workspace-root}\target\RustRover`. Set it once in File, New Projects Setup,
-Settings for New Projects, which RustRover copies into each worktree the first time it opens it,
-and once in each project that already has its `.idea`. It sets cargo's build folder, not its
-target folder, because cargo fills in `{workspace-root}` itself, whichever folder RustRover starts
-it in, where a relative `CARGO_TARGET_DIR` follows that folder.
 
 # License
 
