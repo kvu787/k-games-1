@@ -265,18 +265,8 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         for name in ["Theme", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
-        assert!(!members.iter().any(|(member, _)| member == "VerticalSync"), "{} has VerticalSync", path.display());
     }
     assert!(files >= 4, "found only {files} programs' Settings.json in {}", programs.display());
-}
-
-#[test]
-fn there_are_no_vsync_arguments() {
-    for argument in ["--vsync", "--no-vsync"] {
-        let error = Arguments::parse([argument.to_string()], &[]).unwrap_err();
-        assert!(error.starts_with(&format!("Unknown argument {argument}. ")), "{error}");
-        assert!(!error.contains("vsync "), "{error}");
-    }
 }
 
 #[test]

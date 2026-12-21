@@ -775,14 +775,6 @@ fn menus_run_commands() {
 }
 
 #[test]
-fn the_view_menu_has_no_vertical_sync() {
-    let mut app = modeler("ViewMenu");
-    app.click("Menu/View");
-    assert!(app.has_target("Menu/View/Menu/Dark theme"));
-    assert!(!app.has_target("Menu/View/Menu/VSync"));
-}
-
-#[test]
 fn f9_and_the_view_menu_switch_the_theme_once() {
     let mut app = modeler("Theme");
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);

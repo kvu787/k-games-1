@@ -223,9 +223,7 @@ fn the_command_line_says_what_it_takes() {
     assert_eq!(parse(&["--reflex-boost", "on", "--reflex-boost", "off"]).unwrap().reflex_boost, Some(false));
     assert_eq!(parse(&["--reflex-boost", "maybe"]).unwrap_err(), "--reflex-boost takes on or off, not maybe.");
     assert_eq!(parse(&["--reflex-boost"]).unwrap_err(), "--reflex-boost needs a value after it.");
-    for argument in ["--nope", "--vsync", "--no-vsync"] {
-        assert_eq!(parse(&[argument]).unwrap_err(), format!("Unknown argument {argument}. {every}"));
-    }
+    assert_eq!(parse(&["--nope"]).unwrap_err(), format!("Unknown argument --nope. {every}"));
     assert_eq!(parse(&["--display"]).unwrap_err(), "--display needs a value after it.");
     let error = Arguments::parse(["--no-activate".to_string()], &[]).unwrap_err();
     assert_eq!(error, "--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.");

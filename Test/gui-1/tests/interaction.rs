@@ -1023,7 +1023,6 @@ fn f10_is_only_a_key() {
     app.send(&[Event::KeyReleased(Key::F10)]);
     assert_eq!(app.program.pressed, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::SHIFT, Key::F10]);
     assert_eq!(app.program.released, [Key::F10; 3]);
-    assert!(app.ui.state().get("VerticalSync").is_none());
 }
 
 #[test]

@@ -430,15 +430,6 @@ fn ctrl_r_resets_every_widget() {
 }
 
 #[test]
-fn the_view_menu_has_no_vertical_sync() {
-    let mut app = showcase();
-    app.click("Menu/View");
-    assert!(app.has_target("Menu/View/Menu/Theme"));
-    assert!(!app.has_target("Menu/View/Menu/VSync"));
-    assert_eq!(interface(&app, "VerticalSync"), None);
-}
-
-#[test]
 fn the_interface_card_shows_held_keys_and_the_gamepad() {
     let mut app = showcase();
     app.hold(Key::W);

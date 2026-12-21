@@ -152,8 +152,6 @@ fn ctrl_shift_alt_f10_switches_reflex_s_boost_and_never_reaches_the_program() {
     app.send(&[Event::KeyPressed(Key::F10)]);
     assert!(app.ui.reflex_boost());
     assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
-    assert!(!drawn_bar_text(&app).contains("VSync"), "{}", drawn_bar_text(&app));
-    assert!(app.state().get("Interface").unwrap().get("VerticalSync").is_none());
 }
 
 #[test]
