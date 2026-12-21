@@ -16,7 +16,9 @@ fn main() -> ExitCode {
         Err(message) => {
             // A program without a console must attach to its parent's for this
             // to show.
-            unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+            unsafe {
+                let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+            }
             eprintln!("{message}");
             ExitCode::FAILURE
         }
