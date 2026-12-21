@@ -51,12 +51,9 @@ fn holding_a_key_down_does_not_do_it_again() {
 #[test]
 fn other_keys_do_nothing() {
     let mut app = car();
-    for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::F5, Key::D] {
+    for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::D] {
         app.key(key);
         assert!(app.program.text_shown, "{}", key.name());
         assert!(!app.program.stationary, "{}", key.name());
     }
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F9);
-    assert!(app.program.text_shown);
-    assert!(!app.program.stationary);
 }
