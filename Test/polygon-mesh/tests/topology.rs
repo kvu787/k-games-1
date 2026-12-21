@@ -1,7 +1,3 @@
-// Library/polygon-mesh's topology: edges and their faces, boundaries,
-// valences, and edge loops and rings, on closed, open and non-manifold
-// meshes.
-
 use polygon_mesh::{Edge, Mesh, primitives};
 
 fn edges(pairs: &[[u32; 2]]) -> Vec<Edge> {
@@ -36,7 +32,6 @@ fn a_cube_s_edges_each_have_two_faces_and_its_vertices_three() {
         assert_eq!(topology.vertex_faces(vertex).len(), 3);
         assert!(!topology.is_boundary_vertex(vertex));
     }
-    // Side i of a face goes from its vertex i to vertex i + 1.
     for (face, sides) in cube.faces.iter().enumerate() {
         for (side, [a, b]) in sides.sides().enumerate() {
             assert_eq!(topology.edge(topology.face_edges(face)[side]), Edge::new(a, b));
@@ -66,7 +61,6 @@ fn edge_loops_cross_vertices_of_four_edges() {
     let plane = primitives::plane([3.0, 3.0], [3, 3]);
     let topology = plane.topology();
     assert_eq!(topology.edge_loop(Edge::new(5, 9)), edges(&[[1, 5], [5, 9], [9, 13]]));
-    // Along the boundary, around the corners, back to the start.
     let boundary = topology.edge_loop(Edge::new(0, 1));
     assert_eq!(boundary.len(), 12);
     assert_eq!(sorted(boundary), sorted(topology.boundary_edges()));
@@ -77,7 +71,7 @@ fn edge_loops_cross_vertices_of_four_edges() {
     let topology = cylinder.topology();
     let around = topology.edge_loop(Edge::new(8, 9));
     assert_eq!(sorted(around), sorted((0..8).map(|side| Edge::new(8 + side, 8 + (side + 1) % 8)).collect()));
-    // Up the side, stopping at the caps, where three edges meet.
+    // It stops at the caps, where three edges meet.
     assert_eq!(topology.edge_loop(Edge::new(8, 16)), edges(&[[0, 8], [8, 16], [16, 24]]));
 
     // Vertex (major, minor) is major * 6 + minor.
@@ -101,7 +95,6 @@ fn edge_rings_cross_quads() {
     assert!(ring.closed);
     assert_eq!((ring.edges.len(), ring.faces.len()), (8, 8));
     assert_eq!(topology.face_loop(Edge::new(8, 16)).len(), 8);
-    // From one cap to the other, which aren't quads.
     assert_eq!(topology.edge_ring(Edge::new(8, 9)), edges(&[[24, 25], [16, 17], [8, 9], [0, 1]]));
 
     let torus = primitives::torus(1.0, 0.25, 12, 6);
@@ -109,14 +102,13 @@ fn edge_rings_cross_quads() {
     assert_eq!(topology.edge_ring(Edge::new(0, 1)).len(), 12);
     assert_eq!(topology.edge_ring(Edge::new(0, 6)).len(), 6);
 
-    // Between the triangles at the poles.
     let sphere = primitives::uv_sphere(1.0, 8, 4);
     let topology = sphere.topology();
     assert_eq!(topology.edge_ring(Edge::new(1, 2)), edges(&[[17, 18], [9, 10], [1, 2]]));
     assert_eq!(topology.edge_ring(Edge::new(0, 1)), edges(&[[0, 1]]));
 }
 
-// Three quads on one edge, like a page between two others.
+// Three quads on one edge.
 fn three_pages() -> Mesh {
     let mut mesh = Mesh::new();
     for position in [

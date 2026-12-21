@@ -1,20 +1,16 @@
-// Extruding faces and edges, and insetting faces, like Blender's. The new
-// vertices start where the ones that they come from are, so a modeler moves
-// the selection that these return, as Blender does after E.
+// Extruding and insetting. Extruded vertices start where the ones that they
+// come from are, so a modeler moves the selection that's returned.
 
 use crate::{Edge, Face, Mesh, Selection};
 use math::{Vector3, add, cross, dot, normalize, scale, subtract};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 impl Mesh {
-    // Extrudes the faces as one region, like Blender's Extrude Region: the
-    // region moves onto new vertices, with a quad along each edge of its
-    // boundary between the old vertices and the new, of the material of the
-    // face that it comes from. Vertices in the middle of the region, which
-    // nothing else uses, move with it instead of being copied. A region that
-    // shares no edge with other faces leaves a copy of itself behind, flipped,
-    // so that a lone face becomes a closed box. Returns the region, at the
-    // same face numbers, with its new vertices.
+    // Extrudes the faces as one region, with a quad along each edge of its
+    // boundary. Vertices inside it that nothing else uses move with it. A
+    // region that shares no edge with other faces leaves a flipped copy of
+    // itself behind, so that a lone face becomes a closed box. The region keeps
+    // its faces' numbers.
     pub fn extrude_faces(&mut self, faces: impl IntoIterator<Item = usize>) -> Selection {
         let region = self.face_set(faces);
         if region.is_empty() {
@@ -35,8 +31,8 @@ impl Mesh {
             }
         }
         let moved = |vertex: u32| copies.get(&vertex).copied().unwrap_or(vertex);
-        // Creases go with the region's edges, and stay on the boundary's old
-        // edges too, which the walls start from.
+        // Creases stay on the boundary's old edges too, which the walls start
+        // from.
         for &edge in uses.keys() {
             let [a, b] = edge.vertices();
             if self.crease(edge) > 0.0 {
@@ -66,10 +62,8 @@ impl Mesh {
         Selection::from_faces(self, region)
     }
 
-    // Extrudes the edges, like Blender does in edge mode: each edge gets a quad
-    // from it to a copy of it, wound to agree with the edge's first face, and
-    // of that face's material, so that extruding a boundary continues its
-    // surface. Edges that share a vertex share its copy. Returns the copies.
+    // Makes a quad from each edge to a copy of it, wound to agree with the
+    // edge's first face. Returns the copies.
     pub fn extrude_edges(&mut self, edges: impl IntoIterator<Item = Edge>) -> Selection {
         let edges = self.edge_set(edges);
         let topology = self.topology();
@@ -93,13 +87,9 @@ impl Mesh {
         Selection::from_edges(self, extruded)
     }
 
-    // Insets the faces as one region, like Blender's Inset Faces: each vertex
-    // on the region's boundary gets a copy `thickness` inside it, in the
-    // planes of its faces, and the region shrinks onto the copies, with a quad
-    // of the face's material along each edge of the boundary, between the
-    // old vertices and the new. Where the boundary turns, the copy goes
-    // farther, so that it's `thickness` from both edges. Returns the region,
-    // at the same face numbers.
+    // Insets the faces as one region: each vertex on its boundary gets a copy
+    // `thickness` from both of its boundary edges, with quads between. The
+    // region keeps its faces' numbers.
     pub fn inset_region(&mut self, faces: impl IntoIterator<Item = usize>, thickness: f32) -> Selection {
         let region = self.face_set(faces);
         if region.is_empty() {
@@ -107,20 +97,19 @@ impl Mesh {
         }
         let uses = edge_uses(self, &region);
         let normals: BTreeMap<usize, Vector3> = region.iter().map(|&face| (face, self.face_normal(face))).collect();
-        // Each vertex's corners in the region's faces, as a face and a place
-        // in it.
+        // Each vertex's corners in the region, as a face and a place in it.
         let mut corners: BTreeMap<u32, Vec<(usize, usize)>> = BTreeMap::new();
         for &face in &region {
             for (place, &vertex) in self.faces[face].vertices.iter().enumerate() {
                 corners.entry(vertex).or_default().push((face, place));
             }
         }
-        // Each copy to make, with the corners that move onto it.
+        // Each copy's position, and the corners that move onto it.
         let mut moves: Vec<(Vector3, Vec<(usize, usize)>)> = Vec::new();
         for (&vertex, corners) in &corners {
-            // Corners that share an edge inside the region move together. A
-            // vertex where the region touches itself only at the vertex gets
-            // a copy for each part.
+            // Corners that share an edge inside the region move together, so a
+            // vertex where the region only touches itself gets a copy for each
+            // part.
             let sides = |&(face, place): &(usize, usize)| {
                 let vertices = &self.faces[face].vertices;
                 let count = vertices.len();
@@ -186,10 +175,8 @@ impl Mesh {
         Selection::from_faces(self, region)
     }
 
-    // Insets each face on its own, like Blender's Inset Faces with
-    // Individual: a smaller copy of the face, `thickness` inside each of its
-    // edges, in its plane, and a quad between each of its edges and the
-    // copy's. Returns the copies, at the faces' numbers.
+    // Insets each face on its own, in its plane. The copies keep the faces'
+    // numbers.
     pub fn inset_individual(&mut self, faces: impl IntoIterator<Item = usize>, thickness: f32) -> Selection {
         let faces = self.face_set(faces);
         for &face in &faces {
@@ -221,8 +208,7 @@ impl Mesh {
     }
 }
 
-// How many of the faces have each of their edges: 1 on the boundary of the
-// region that they make.
+// How many of the faces have each edge: 1 on their region's boundary.
 fn edge_uses(mesh: &Mesh, faces: &BTreeSet<usize>) -> BTreeMap<Edge, usize> {
     let mut uses = BTreeMap::new();
     for &face in faces {
@@ -233,10 +219,9 @@ fn edge_uses(mesh: &Mesh, faces: &BTreeSet<usize>) -> BTreeMap<Edge, usize> {
     uses
 }
 
-// Where a vertex moves to be `thickness` inside each of the edges that it's
-// on, from the directions into the face away from each edge. Along the
-// bisector of two of them, it goes farther the more they turn, up to 4 times
-// as far, for a nearly folded-back corner.
+// Where a vertex moves to be `thickness` inside each of its edges, from the
+// directions into the face away from each edge. It's limited to 4 times as far,
+// for a nearly folded-back corner.
 fn inset_offset(inward: &[Vector3], thickness: f32) -> Vector3 {
     let sum = inward.iter().fold([0.0; 3], |sum, &direction| add(sum, direction));
     let direction = normalize(sum);

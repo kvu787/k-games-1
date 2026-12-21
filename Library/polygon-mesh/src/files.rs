@@ -1,27 +1,5 @@
-// Meshes in files: JSON, which keeps all of a mesh and reads well, with each
-// position, face and crease on its own line, and Wavefront OBJ, for other
-// programs, which keeps the faces and their materials:
-//
-//     {
-//       "Positions": [
-//         [-1, -1, -1],
-//         [1, -1, -1],
-//         ...
-//       ],
-//       "Faces": [
-//         [0, 3, 2, 1],
-//         ...
-//       ],
-//       "Materials": [0, 0, 0, 0, 0, 0],
-//       "Creases": [
-//         [2, 3, 2.5]
-//       ]
-//     }
-//
-// Faces are lists of positions' numbers, from 0, counterclockwise when seen
-// from the front. Materials has one material for each face, and Creases an
-// edge's two vertices and its sharpness for each creased edge. Materials and
-// Creases can be left out, for faces of material 0 and no creases.
+// Meshes in files: JSON, in the format that README.md describes, and Wavefront
+// OBJ.
 
 use crate::{Edge, Face, INFINITELY_SHARP, Mesh};
 use json::Value;
@@ -33,7 +11,6 @@ use std::path::{Path, PathBuf};
 const NAMES: [&str; 4] = ["Positions", "Faces", "Materials", "Creases"];
 const MEMBERS: &str = "Positions, Faces, Materials and Creases";
 
-// The longest line that the materials take before they wrap.
 const LINE_LENGTH: usize = 100;
 
 impl Mesh {
@@ -57,7 +34,6 @@ impl Mesh {
         text
     }
 
-    // Reads a mesh from to_json's format, or says what's wrong with it.
     pub fn from_json(text: &str) -> Result<Mesh, String> {
         let value = json::parse(text).map_err(|error| {
             format!("It isn't valid JSON, at line {}, column {}: {}.", error.line, error.column, error.message)
@@ -161,9 +137,6 @@ impl Mesh {
         Ok(mesh)
     }
 
-    // Saves the mesh as JSON, into a new file that then takes the old one's
-    // place, so that a save that fails part of the way, like on a full
-    // disk, leaves the last one whole.
     pub fn save(&self, path: &Path) -> Result<(), String> {
         write_replacing(path, &self.to_json()).map_err(|error| format!("Couldn't save {}: {error}", path.display()))
     }
@@ -174,9 +147,7 @@ impl Mesh {
         Mesh::from_json(&text).map_err(|problem| format!("{}: {problem}", path.display()))
     }
 
-    // The mesh as Wavefront OBJ: its positions, and its faces, each after a
-    // usemtl of its material, Material0 for material 0, wherever the material
-    // changes. OBJ has no creases, and counts vertices from 1.
+    // OBJ has no creases, and counts vertices from 1.
     pub fn to_obj(&self) -> String {
         let mut text = format!(
             "# {} vertices and {} faces, from KGames' PolygonMesh\n",
@@ -199,8 +170,8 @@ impl Mesh {
     }
 }
 
-// Writes the file whole, or leaves it as it was: into a file beside it, named
-// like it with ".partial" after, which then takes its place.
+// Writes a new file that then takes the old one's place, so that a write that
+// fails leaves the old one whole.
 fn write_replacing(path: &Path, contents: &str) -> std::io::Result<()> {
     let mut partial = path.as_os_str().to_owned();
     partial.push(".partial");
@@ -217,13 +188,12 @@ fn write_replacing(path: &Path, contents: &str) -> std::io::Result<()> {
     written
 }
 
-// The float's shortest decimal that reads back as the same float, or null,
-// which JSON has instead of infinities and NaN.
+// The shortest decimal that reads back as the same float, or null, as JSON has
+// no infinities and NaN.
 fn number(value: f32) -> String {
     if value.is_finite() { value.to_string() } else { "null".to_string() }
 }
 
-// Like "1 face" or "2 faces".
 fn plural(count: usize, noun: &str) -> String {
     if count == 1 { format!("1 {noun}") } else { format!("{count} {noun}s") }
 }
@@ -232,7 +202,6 @@ fn join(numbers: &[u32], separator: &str) -> String {
     numbers.iter().map(u32::to_string).collect::<Vec<_>>().join(separator)
 }
 
-// A member that's a list with an item on each line.
 fn nested(name: &str, items: Vec<String>) -> String {
     if items.is_empty() {
         return format!("  \"{name}\": []");
@@ -240,8 +209,6 @@ fn nested(name: &str, items: Vec<String>) -> String {
     format!("  \"{name}\": [\n    {}\n  ]", items.join(",\n    "))
 }
 
-// A member that's a list of numbers, on one line if it fits, and wrapped
-// otherwise.
 fn wrapped(name: &str, numbers: &[u32]) -> String {
     let line = format!("  \"{name}\": [{}]", join(numbers, ", "));
     if line.len() <= LINE_LENGTH {
@@ -263,7 +230,6 @@ fn wrapped(name: &str, numbers: &[u32]) -> String {
     format!("  \"{name}\": [\n    {}\n  ]", lines.join(",\n    "))
 }
 
-// A coordinate, if it's a number that a float can hold.
 fn coordinate(value: &Value) -> Option<f32> {
     match value {
         Value::Number(number) if number.abs() <= f32::MAX as f64 => Some(*number as f32),
@@ -280,7 +246,7 @@ fn whole_number(value: &Value) -> Option<u32> {
     }
 }
 
-// A vertex's number, or what's wrong with it, to follow what it's in.
+// An error is the end of a sentence that starts with what the vertex is in.
 fn vertex_number(value: &Value, count: usize) -> Result<u32, String> {
     let Some(vertex) = whole_number(value) else {
         return Err(format!("has {}, which isn't a vertex's number.", value.describe()));

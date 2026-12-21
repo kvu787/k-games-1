@@ -1,19 +1,12 @@
-// Meshes to start modeling from, like Blender's Add > Mesh menu: a cube, a
-// plane, a cylinder, a cone, a UV sphere and a torus. Each is centered on the
-// origin with Y up, has material 0 and no creases, and is wound
-// counterclockwise when seen from outside, so its normals point out. They're
-// quads where they can be, with caps as single polygons and triangles only at
-// the poles of the sphere and the tip of a cone, the way subdivision
-// surfaces like them.
+// Meshes to start modeling from, each centered on the origin with Y up, and
+// facing out.
 
 use crate::Mesh;
 use std::f32::consts::TAU;
 
-// A cube with edges of `size`, with 8 vertices and 6 quads.
 pub fn cube(size: f32) -> Mesh {
     let h = size * 0.5;
     let mut mesh = Mesh::new();
-    // Around the -Z side, then around the +Z side.
     for position in [[-h, -h, -h], [h, -h, -h], [h, h, -h], [-h, h, -h], [-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]] {
         mesh.add_vertex(position);
     }
@@ -24,8 +17,7 @@ pub fn cube(size: f32) -> Mesh {
     mesh
 }
 
-// A plane on Y = 0, facing +Y, `size` along X and Z, of `segments` quads
-// along each.
+// On Y = 0, facing +Y, with `segments` quads along X and Z.
 pub fn plane(size: [f32; 2], segments: [u32; 2]) -> Mesh {
     assert!(segments[0] >= 1 && segments[1] >= 1, "a plane needs at least 1 segment along X and Z");
     let [columns, rows] = segments;
@@ -57,16 +49,13 @@ pub fn plane(size: [f32; 2], segments: [u32; 2]) -> Mesh {
     mesh
 }
 
-// A cylinder around the Y axis, `height` tall, with `sides` around and
-// `segments` quads from its bottom to its top, and caps of `sides` vertices.
+// Around the Y axis, with `segments` quads from its bottom to its top.
 pub fn cylinder(radius: f32, height: f32, sides: u32, segments: u32) -> Mesh {
     assert!(sides >= 3 && segments >= 1, "a cylinder needs at least 3 sides and 1 segment");
     frustum(&ring_radii(radius, radius, segments), height, sides)
 }
 
-// A cone around the Y axis, `height` tall, from a base of `bottom_radius` to
-// a top of `top_radius`, with `sides` around. Where a radius is 0, the sides
-// meet at a tip, in triangles, and elsewhere they end in a cap.
+// Around the Y axis. An end whose radius is 0 is a tip instead of a cap.
 pub fn cone(bottom_radius: f32, top_radius: f32, height: f32, sides: u32) -> Mesh {
     assert!(sides >= 3, "a cone needs at least 3 sides");
     assert!(
@@ -76,18 +65,15 @@ pub fn cone(bottom_radius: f32, top_radius: f32, height: f32, sides: u32) -> Mes
     frustum(&ring_radii(bottom_radius, top_radius, 1), height, sides)
 }
 
-// The radius of each ring from the bottom to the top.
 fn ring_radii(bottom: f32, top: f32, segments: u32) -> Vec<f32> {
     (0..=segments).map(|ring| bottom + (top - bottom) * ring as f32 / segments as f32).collect()
 }
 
-// Rings of `sides` vertices from the bottom to the top, evenly up `height`,
-// with quads between them, and either a cap or a tip at each end: a tip where
-// a ring's radius is 0.
+// Rings evenly up `height`, with a cap at each end, or a tip where the radius
+// is 0.
 fn frustum(radii: &[f32], height: f32, sides: u32) -> Mesh {
     let mut mesh = Mesh::new();
     let rings = radii.len() as u32;
-    // A ring of radius 0 at an end is a single vertex, its tip.
     let mut ring_start = Vec::with_capacity(radii.len());
     for (ring, &radius) in radii.iter().enumerate() {
         let y = height * (ring as f32 / (rings - 1) as f32 - 0.5);
@@ -126,9 +112,7 @@ fn frustum(radii: &[f32], height: f32, sides: u32) -> Mesh {
     mesh
 }
 
-// A sphere with its poles on the Y axis, `segments` vertices around each
-// ring, and `rings` bands from pole to pole: quads, with triangles around the
-// poles.
+// Its poles are on the Y axis, with `rings` bands from one to the other.
 pub fn uv_sphere(radius: f32, segments: u32, rings: u32) -> Mesh {
     assert!(segments >= 3 && rings >= 2, "a UV sphere needs at least 3 segments and 2 rings");
     let mut mesh = Mesh::new();
@@ -160,9 +144,7 @@ pub fn uv_sphere(radius: f32, segments: u32, rings: u32) -> Mesh {
     mesh
 }
 
-// A ring around the Y axis, `major_radius` from the axis to the middle of
-// its tube, which has `minor_radius`: `major_segments` around the axis and
-// `minor_segments` around the tube, all quads.
+// `major_radius` is from the Y axis to the middle of the tube.
 pub fn torus(major_radius: f32, minor_radius: f32, major_segments: u32, minor_segments: u32) -> Mesh {
     assert!(major_segments >= 3 && minor_segments >= 3, "a torus needs at least 3 segments each way");
     let mut mesh = Mesh::new();

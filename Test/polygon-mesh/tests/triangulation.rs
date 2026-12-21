@@ -1,9 +1,3 @@
-// Library/polygon-mesh's triangles for SimplePaint: every primitive at levels 0
-// to 3 of subdivision passes SimplePaint's checks with flat and smooth normals,
-// smooth normals split where they should, a smooth normal that would fail
-// falls back to its triangle's flat one, concave faces are cut inside
-// themselves, and faces without area are left out.
-
 #[allow(dead_code)]
 mod common;
 
@@ -15,9 +9,6 @@ use std::f32::consts::PI;
 
 const SHADINGS: [Shading; 3] = [Shading::Flat, Shading::Smooth { angle: PI / 6.0 }, Shading::Smooth { angle: PI }];
 
-// Triangulates the mesh, and checks that SimplePaint takes the triangles, that
-// each face with area is drawn in n - 2 of them, of its material, wound like
-// it.
 fn check(mesh: &Mesh, shading: Shading, what: &str) -> Triangles {
     let triangles = mesh.triangulate(shading);
     if let Err(error) = validate_mesh(&triangles.vertices, &triangles.indices, mesh.material_count()) {
@@ -78,23 +69,18 @@ fn flat_normals_are_the_faces() {
 
 #[test]
 fn smooth_normals_split_at_sharp_edges_and_creases_but_not_between_materials() {
-    // Every edge of a cube is 90 degrees, more than 30.
     let cube = primitives::cube(2.0);
     let split = check(&cube, Shading::Smooth { angle: PI / 6.0 }, "a cube smooth to 30 degrees");
     assert_eq!(split, cube.triangulate(Shading::Flat));
-    // But not more than 180, so each corner has one normal, out of it.
     let round = check(&cube, Shading::Smooth { angle: PI }, "a smooth cube");
     assert_eq!(round.vertices.len(), 8);
     for vertex in &round.vertices {
         assert_near(vertex.normal, normalize(vertex.position), 1.0e-6, "a smooth cube's normal");
     }
-    // A crease of any sharpness splits them.
     let mut creased = primitives::cube(2.0);
     let edges = creased.edges();
     creased.crease_edges(edges, 0.25);
     assert_eq!(creased.triangulate(Shading::Smooth { angle: PI }), cube.triangulate(Shading::Flat));
-    // A material doesn't: where two meet, each has its own vertices, with
-    // the normals that one material would have.
     let mut painted = primitives::cube(2.0);
     painted.assign_material([3], 1);
     let two = check(&painted, Shading::Smooth { angle: PI }, "a cube of two materials");
@@ -102,12 +88,10 @@ fn smooth_normals_split_at_sharp_edges_and_creases_but_not_between_materials() {
     for vertex in &two.vertices {
         assert_near(vertex.normal, normalize(vertex.position), 1.0e-6, "a smooth cube of two materials' normal");
     }
-    // A cylinder's caps are 90 degrees from its sides, which are 45 from
-    // each other.
+    // The caps are 90 degrees from the sides, which are 45 from each other.
     let cylinder = primitives::cylinder(1.0, 2.0, 8, 1);
     let triangles = check(&cylinder, Shading::Smooth { angle: PI / 3.0 }, "a cylinder");
     assert_eq!(triangles.vertices.len(), 32);
-    // A sphere's normals point out of it.
     let sphere = primitives::uv_sphere(1.0, 16, 8);
     let triangles = check(&sphere, Shading::Smooth { angle: PI / 3.0 }, "a sphere");
     assert_eq!(triangles.vertices.len(), sphere.vertex_count());
@@ -119,8 +103,8 @@ fn smooth_normals_split_at_sharp_edges_and_creases_but_not_between_materials() {
 
 #[test]
 fn smooth_normals_too_far_apart_fall_back_to_flat() {
-    // Around a sphere of 3 segments, the normals at a quad's corners near the
-    // equator are 120 degrees apart, too far for SimplePaint.
+    // The normals at a quad's corners near the equator are 120 degrees apart,
+    // too far for SimplePaint.
     let sphere = primitives::uv_sphere(1.0, 3, 4);
     let triangles = check(&sphere, Shading::Smooth { angle: PI }, "a sphere of 3 segments");
     assert!(triangles.vertices.len() > sphere.vertex_count(), "no triangle fell back to flat");
@@ -136,7 +120,6 @@ fn smooth_normals_too_far_apart_fall_back_to_flat() {
     assert!(flat > 0);
 }
 
-// The polygon's points as one face, turned out of the XZ plane.
 fn polygon(points: &[[f32; 2]]) -> Mesh {
     let turn = Matrix::rotation_x(0.5) * Matrix::rotation_z(0.3);
     let mut mesh = Mesh::new();
@@ -147,7 +130,6 @@ fn polygon(points: &[[f32; 2]]) -> Mesh {
     mesh
 }
 
-// The polygon's area, by the shoelace formula.
 fn shoelace(points: &[[f32; 2]]) -> f32 {
     let count = points.len();
     let twice: f32 = (0..count)
@@ -183,8 +165,7 @@ fn concave_faces_are_cut_inside_themselves() {
         [1.0, 3.0],
         [0.0, 3.0],
     ];
-    // A square with a vertex in the middle of each side, like the faces next
-    // to subdivided ones.
+    // A square with a vertex in the middle of each side.
     let sides = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [2.0, 1.0], [2.0, 2.0], [1.0, 2.0], [0.0, 2.0], [0.0, 1.0]];
     let polygons = [(&l_shape[..], "an L"), (&star, "a star"), (&comb, "a comb"), (&sides, "a square with midpoints")];
     for (points, what) in polygons {

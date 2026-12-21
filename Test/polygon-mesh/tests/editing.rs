@@ -1,7 +1,3 @@
-// Library/polygon-mesh's editing operations, on small meshes whose results are
-// known exactly: what each makes, what it selects, and that it keeps the mesh
-// valid, consistently wound, and closed where it was.
-
 #[allow(dead_code)]
 mod common;
 
@@ -11,8 +7,8 @@ use polygon_mesh::{Edge, Mesh, Selection, primitives};
 use std::collections::BTreeSet;
 use std::f32::consts::FRAC_PI_2;
 
-// The cube's faces are -Z, +Z, -Y, +Y, -X and +X, and its top, +Y, is 3, 7,
-// 6, 2. Vertex 0 is at -1, -1, -1, and 6 at 1, 1, 1.
+// The cube's top, +Y, is 3, 7, 6, 2. Vertex 0 is at -1, -1, -1, and 6 at 1, 1,
+// 1.
 const FRONT: usize = 1;
 const TOP: usize = 3;
 
@@ -24,7 +20,6 @@ fn counts(mesh: &Mesh) -> (usize, usize) {
     (mesh.vertex_count(), mesh.face_count())
 }
 
-// Valid, consistently wound and without holes.
 fn assert_closed(mesh: &Mesh, what: &str) {
     assert_valid(mesh, what);
     let topology = mesh.topology();
@@ -49,7 +44,6 @@ fn moving_vertices() {
     assert_eq!(cube.position(6), [2.0, 1.0, 0.5]);
     assert_eq!(cube.position(5), [1.0, -1.0, 1.0]);
 
-    // Like Math's rotations, and like the same rotation as a matrix.
     let original = primitives::cube(2.0);
     let mut rotated = original.clone();
     rotated.rotate(0..8, [0.0; 3], [0.0, 2.0, 0.0], FRAC_PI_2);
@@ -61,7 +55,6 @@ fn moving_vertices() {
         assert_near(transformed.position(vertex), expected, 1.0e-6, "a transformed vertex");
     }
     assert_near(rotated.position(6), [1.0, 1.0, -1.0], 1.0e-6, "a corner turned a quarter about Y");
-    // About a pivot: the pivot stays.
     let mut turned = original.clone();
     turned.rotate([6], [1.0, 1.0, 0.0], [0.0, 0.0, 1.0], FRAC_PI_2);
     assert_near(turned.position(6), [1.0, 1.0, 1.0], 1.0e-6, "a vertex on the axis");
@@ -84,8 +77,6 @@ fn extruding_a_cube_s_face() {
     assert_eq!(selection.faces, set([TOP]));
     assert_eq!(selection.vertices, set(8..12));
     assert_eq!(selection.edges.len(), 4);
-    // The walls are quads of the face's material, and the crease is on both
-    // the old edge and the new one.
     assert_eq!(sides_histogram(&cube), [0, 10]);
     assert!(cube.faces[6..].iter().all(|face| face.material == 2));
     assert_eq!(cube.crease(Edge::new(2, 3)), 5.0);
@@ -97,8 +88,7 @@ fn extruding_a_cube_s_face() {
 
 #[test]
 fn extruding_regions() {
-    // Two faces that share an edge: one region, with walls along its 6
-    // boundary edges, and none along the edge between them.
+    // Two faces that share an edge: walls only along their 6 boundary edges.
     let mut cube = primitives::cube(2.0);
     let selection = cube.extrude_faces([TOP, FRONT]);
     assert_eq!(counts(&cube), (14, 12));
@@ -109,7 +99,6 @@ fn extruding_regions() {
     assert_valid(&cube, "a cube with two faces extruded and moved");
     assert!(signed_volume(&cube) > 8.0);
 
-    // A lone quad becomes a closed box, with the quad left behind, flipped.
     let mut quad = primitives::plane([2.0, 2.0], [1, 1]);
     let selection = quad.extrude_faces([0]);
     assert_eq!(counts(&quad), (8, 6));
@@ -117,7 +106,6 @@ fn extruding_regions() {
     quad.translate(selection.vertices.iter().copied(), [0.0, 1.0, 0.0]);
     assert_close(signed_volume(&quad), 4.0, 1.0e-5, "the extruded quad's volume");
 
-    // A whole open grid does too.
     let mut grid = primitives::plane([2.0, 2.0], [2, 2]);
     let selection = grid.extrude_faces(0..4);
     assert_eq!(counts(&grid), (18, 16));
@@ -125,15 +113,12 @@ fn extruding_regions() {
     grid.translate(selection.vertices.iter().copied(), [0.0, 0.5, 0.0]);
     assert_close(signed_volume(&grid), 2.0, 1.0e-5, "the extruded grid's volume");
 
-    // A face in the middle of a grid: the walls join the grid, and nothing is
-    // left behind.
     let mut grid = primitives::plane([3.0, 3.0], [3, 3]);
     grid.extrude_faces([4]);
     assert_eq!(counts(&grid), (20, 13));
     assert_valid(&grid, "a grid with its middle extruded");
     assert_eq!(grid.topology().boundary_edges().len(), 12);
 
-    // A vertex inside the region, which nothing else uses, moves with it.
     let mut grid = primitives::plane([3.0, 3.0], [3, 3]);
     let selection = grid.extrude_faces([0, 1, 3, 4]);
     assert_eq!(counts(&grid), (24, 17));
@@ -180,7 +165,6 @@ fn insetting_a_region() {
     }
     assert_close(cube.face_area(TOP), 2.25, 1.0e-5, "the inset face's area");
 
-    // Two faces that share an edge: the copies of its ends stay on it.
     let mut cube = primitives::cube(2.0);
     let selection = cube.inset_region([TOP, FRONT], 0.25);
     assert_eq!(counts(&cube), (14, 12));
@@ -189,7 +173,6 @@ fn insetting_a_region() {
     let positions: Vec<[f32; 3]> = selection.vertices.iter().map(|&vertex| cube.position(vertex)).collect();
     assert!(positions.contains(&[0.75, 1.0, 1.0]) && positions.contains(&[-0.75, 1.0, 1.0]));
 
-    // Flat: the copies are the thickness from each edge, farther at corners.
     let mut strip = primitives::plane([2.0, 1.0], [2, 1]);
     let selection = strip.inset_region([0, 1], 0.25);
     assert_eq!(counts(&strip), (12, 8));
@@ -231,10 +214,8 @@ fn deleting() {
     assert_eq!(cube.topology().boundary_edges().len(), 6);
     assert_eq!(cube.position(0), [1.0, -1.0, -1.0]);
     assert_eq!(cube.faces[0].vertices, [3, 4, 5, 6]);
-    // The crease follows its edge's renumbering, and goes with its edge.
     assert_eq!(cube.creases.iter().collect::<Vec<_>>(), [(&Edge::new(3, 4), &2.0)]);
 
-    // An edge takes its faces, and its vertices if nothing else uses them.
     let mut cube = primitives::cube(2.0);
     cube.delete_edges([Edge::new(2, 3)]);
     assert_eq!(counts(&cube), (8, 4));
@@ -242,7 +223,6 @@ fn deleting() {
     quad.delete_edges([Edge::new(0, 1)]);
     assert_eq!(counts(&quad), (2, 0));
 
-    // Faces take the vertices that nothing else uses.
     let mut cube = primitives::cube(2.0);
     cube.delete_faces([TOP]);
     assert_eq!(counts(&cube), (8, 5));
@@ -255,7 +235,6 @@ fn deleting() {
     grid.delete_faces([0]);
     assert_eq!(counts(&grid), (15, 7));
 
-    // Only faces leaves the vertices, loose.
     let mut cube = primitives::cube(2.0);
     cube.delete_only_faces(0..6);
     assert_eq!(counts(&cube), (8, 0));
@@ -278,7 +257,6 @@ fn removing_unused_vertices_renumbers_the_rest() {
 
 #[test]
 fn making_faces() {
-    // Filling the cube's top back in follows the hole's boundary.
     let mut cube = primitives::cube(2.0);
     cube.assign_material(0..6, 4);
     cube.delete_only_faces([TOP]);
@@ -289,8 +267,6 @@ fn making_faces() {
     assert_eq!(cube.face_normal(5), [0.0, 1.0, 0.0]);
     assert_close(signed_volume(&cube), 8.0, 1.0e-5, "the cube's volume");
 
-    // Three of the hole's four vertices: around their middle, wound like the
-    // faces around them.
     let mut cube = primitives::cube(2.0);
     cube.delete_only_faces([TOP]);
     cube.make_face([2, 3, 6]).unwrap();
@@ -302,7 +278,6 @@ fn making_faces() {
     assert_eq!(cube.make_face([2, 3]).unwrap_err(), "Making a face takes at least 3 vertices.");
     assert_eq!(cube.make_face([2, 3, 6, 7]).unwrap_err(), "There's already a face with these vertices.");
 
-    // Loose vertices, with nothing to agree with.
     let mut quad = primitives::plane([2.0, 2.0], [1, 1]);
     quad.delete_only_faces([0]);
     quad.make_face([0, 1, 2, 3]).unwrap();
@@ -321,7 +296,6 @@ fn filling_holes() {
     assert_eq!(selection.faces, set([5]));
     assert_close(signed_volume(&cube), 8.0, 1.0e-5, "the filled cube's volume");
 
-    // Both ends of a tube.
     let mut tube = primitives::cylinder(1.0, 2.0, 8, 1);
     tube.delete_only_faces([8, 9]);
     let boundary = tube.topology().boundary_edges();
@@ -338,7 +312,6 @@ fn filling_holes() {
 
 #[test]
 fn merging_at_the_center() {
-    // The top collapses into a point: a pyramid.
     let mut cube = primitives::cube(2.0);
     let selection = cube.merge_at_center([3, 7, 6, 2]);
     assert_eq!(counts(&cube), (5, 5));
@@ -347,7 +320,6 @@ fn merging_at_the_center() {
     assert_eq!(cube.position(2), [0.0, 1.0, 0.0]);
     assert_eq!(sides_histogram(&cube), [4, 1]);
 
-    // An edge collapses: its two faces become triangles.
     let mut cube = primitives::cube(2.0);
     cube.set_crease(Edge::new(3, 7), 3.0);
     cube.merge_at_center([2, 3]);
@@ -355,14 +327,11 @@ fn merging_at_the_center() {
     assert_closed(&cube, "a cube with an edge merged");
     assert_eq!(sides_histogram(&cube), [2, 4]);
     assert_eq!(cube.position(2), [0.0, 1.0, -1.0]);
-    // Vertex 7 is 6 now, and the crease went with it.
+    // Vertex 7 is 6 now.
     assert_eq!(cube.crease(Edge::new(2, 6)), 3.0);
 }
 
-// Vertices so far away that the cubes they're in have no numbers that an
-// i64 holds, as a file's can be, merge like any others: those at the same
-// place do, and those at opposite ends, in the farthest cubes each way,
-// don't look for each other past them.
+// Vertices whose cubes have numbers that an i64 can't hold.
 #[test]
 fn merging_by_distance_far_away() {
     let mut mesh = Mesh::new();
@@ -406,15 +375,12 @@ fn merging_by_distance() {
     assert_valid(&mesh, "two quads merged");
     assert_eq!(mesh.topology().boundary_edges().len(), 6);
     assert_eq!(selection.vertices, set(0..6));
-    // The first of each pair stays where it was.
     assert_eq!(mesh.position(1), [1.0, 0.0, 0.0]);
 
-    // Nothing within the distance: nothing changes.
     let mut cube = primitives::cube(2.0);
     cube.merge_by_distance(0..8, 0.5);
     assert_eq!(cube, primitives::cube(2.0));
 
-    // An extrusion that hasn't moved merges back into the cube.
     let mut cube = primitives::cube(2.0);
     cube.extrude_faces([TOP]);
     cube.merge_by_distance(0..12, 0.0001);
@@ -431,12 +397,10 @@ fn subdividing_faces() {
     assert_eq!(counts(&cube), (13, 9));
     assert_closed(&cube, "a cube with its top subdivided");
     assert_eq!(selection.faces, set([TOP, 6, 7, 8]));
-    // The faces next to it get the midpoints of the edges that they share.
     assert_eq!(sides_histogram(&cube), [0, 5, 4]);
     assert_close(area(&cube, selection.faces.iter().copied()), 4.0, 1.0e-5, "the top's area");
     let positions: Vec<[f32; 3]> = selection.vertices.iter().map(|&vertex| cube.position(vertex)).collect();
     assert!(positions.contains(&[0.0, 1.0, 0.0]) && positions.contains(&[0.0, 1.0, -1.0]));
-    // Both halves of the creased edge are creased.
     assert_eq!(cube.creases.len(), 2);
     assert!(cube.creases.values().all(|&sharpness| sharpness == 3.0));
 
@@ -446,7 +410,6 @@ fn subdividing_faces() {
     assert_closed(&cube, "a subdivided cube");
     assert_close(signed_volume(&cube), 8.0, 1.0e-5, "the subdivided cube's volume");
 
-    // A triangle splits into 4, and a pentagon into 5 quads.
     let mut triangle = Mesh::new();
     for position in [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]] {
         triangle.add_vertex(position);
@@ -466,7 +429,6 @@ fn subdividing_faces() {
 
 #[test]
 fn loop_cuts() {
-    // Around the cube's sides, a quarter of the way up from vertex 0.
     let mut cube = primitives::cube(2.0);
     let selection = cube.loop_cut(Edge::new(0, 3), 0.25).unwrap();
     assert_eq!(counts(&cube), (12, 10));
@@ -477,7 +439,6 @@ fn loop_cuts() {
     assert_eq!(sides_histogram(&cube), [0, 10]);
     assert_close(signed_volume(&cube), 8.0, 1.0e-5, "the cut cube's volume");
 
-    // Across a grid, from boundary to boundary.
     let mut grid = primitives::plane([3.0, 3.0], [3, 3]);
     let selection = grid.loop_cut(Edge::new(5, 9), 0.5).unwrap();
     assert_eq!(counts(&grid), (20, 12));
@@ -485,7 +446,6 @@ fn loop_cuts() {
     assert_eq!(grid.topology().boundary_edges().len(), 14);
     assert_eq!(selection.edges.len(), 3);
 
-    // Ending at faces that aren't quads, which get the new vertices.
     let mut cylinder = primitives::cylinder(1.0, 2.0, 8, 1);
     cylinder.loop_cut(Edge::new(0, 1), 0.5).unwrap();
     assert_eq!(counts(&cylinder), (18, 11));
@@ -525,7 +485,6 @@ fn flipping_and_recalculating_normals() {
     assert_valid(&torus, "a torus with its normals recalculated");
     assert!(signed_volume(&torus) > 0.0);
 
-    // An open grid agrees with its first face.
     let mut grid = primitives::plane([3.0, 3.0], [3, 3]);
     grid.flip_faces([4, 7]);
     grid.recalculate_normals_outside(0..9);
@@ -549,9 +508,7 @@ fn creases_and_materials() {
     assert_eq!(cube.material_count(), 4);
 }
 
-// Two holes that touch at a vertex: two triangles that share only vertex
-// 0, filled from their boundary. Each gets a face of its own, instead of
-// one face that goes through vertex 0 twice.
+// Two triangles that share only vertex 0, so that their holes touch.
 #[test]
 fn filling_holes_that_touch_at_a_vertex() {
     let mut mesh = Mesh::new();

@@ -1,17 +1,13 @@
-// Picking: the face that a ray from the camera hits, the vertex and edge
-// nearest it, and where a mesh or some of its vertices are, to frame them or
-// to rotate and scale about.
-
 use crate::mesh::average;
 use crate::{Edge, Mesh, SubdivisionSurface, Triangles};
 use math::{Vector3, add, cross, dot, length, normalize, scale, subtract};
 
 // How far past a triangle's edges, as a fraction of the triangle, a ray still
-// hits it.
+// hits it, so that a ray along the edge between two triangles hits one of them
+// whatever the rounding.
 const EDGE_TOLERANCE: f32 = 1.0e-5;
 
-// Where a ray hits a face: `distance` along the ray, in the mesh's units, to
-// `point`.
+// `distance` is along the ray, in the mesh's units.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hit {
     pub face: usize,
@@ -20,10 +16,7 @@ pub struct Hit {
 }
 
 impl Mesh {
-    // The nearest face that the ray from `origin` along `direction` hits,
-    // from the front or the back, through the face's triangles, so that a
-    // concave face is hit only where it is. None if it hits none, or if
-    // `direction` is zero.
+    // The nearest face that the ray hits, from the front or the back.
     pub fn ray_cast(&self, origin: Vector3, direction: Vector3) -> Option<Hit> {
         let direction = normalize(direction);
         if direction == [0.0; 3] {
@@ -44,9 +37,8 @@ impl Mesh {
         nearest
     }
 
-    // The vertex nearest the ray, of those within `radius` of it and in front
-    // of `origin`, the nearer to `origin` of two as near. A modeler checks
-    // whether a face hides it.
+    // The vertex nearest the ray, within `radius` of it and in front of
+    // `origin`. A face can hide it.
     pub fn nearest_vertex(&self, origin: Vector3, direction: Vector3, radius: f32) -> Option<u32> {
         let direction = normalize(direction);
         let mut nearest: Option<(f32, f32, u32)> = None;
@@ -63,16 +55,14 @@ impl Mesh {
         nearest.map(|(_, _, vertex)| vertex)
     }
 
-    // The edge nearest the ray, of those within `radius` of it, in front of
-    // `origin`, the nearer to `origin` of two as near. Only the part of an
-    // edge in front of `origin` counts, as only vertices in front of it do.
+    // Like nearest_vertex, for the part of each edge in front of `origin`.
     pub fn nearest_edge(&self, origin: Vector3, direction: Vector3, radius: f32) -> Option<Edge> {
         let direction = normalize(direction);
         let mut nearest: Option<(f32, f32, Edge)> = None;
         for edge in self.edges() {
             let [a, b] = edge.vertices().map(|vertex| self.position(vertex));
-            // An end behind `origin` is cut back to where the edge crosses
-            // the plane through it, across the ray.
+            // An end behind `origin` is cut back to the plane through it,
+            // across the ray.
             let crossing = |behind: Vector3, ahead: Vector3, behind_along: f32, ahead_along: f32| {
                 add(behind, scale(subtract(ahead, behind), behind_along / (behind_along - ahead_along)))
             };
@@ -91,8 +81,7 @@ impl Mesh {
         nearest.map(|(_, _, edge)| edge)
     }
 
-    // The smallest box around every vertex, as its least and greatest
-    // corners, or None for a mesh without vertices.
+    // The least and greatest corners.
     pub fn bounds(&self) -> Option<[Vector3; 2]> {
         let first = *self.positions.first()?;
         Some(self.positions.iter().fold([first, first], |[low, high], position| {
@@ -103,17 +92,13 @@ impl Mesh {
         }))
     }
 
-    // The average of the vertices' positions, or None for none.
     pub fn center_of(&self, vertices: impl IntoIterator<Item = u32>) -> Option<Vector3> {
         average(self.vertex_set(vertices).into_iter().map(|vertex| self.position(vertex)))
     }
 }
 
 impl Triangles {
-    // The nearest triangle that the ray hits, as a hit on the face it's of:
-    // what Mesh::ray_cast gives on the mesh these are of, without
-    // triangulating every face again, for a modeler that asks every frame
-    // what's under the pointer, with the triangles it draws.
+    // What Mesh::ray_cast gives, without triangulating every face again.
     pub fn ray_cast(&self, origin: Vector3, direction: Vector3) -> Option<Hit> {
         let direction = normalize(direction);
         if direction == [0.0; 3] {
@@ -134,17 +119,14 @@ impl Triangles {
 }
 
 impl SubdivisionSurface {
-    // Where the ray hits the subdivided mesh, with `face` the base face that
-    // the face it hits comes from.
+    // The hit's face is the base mesh's.
     pub fn ray_cast(&self, origin: Vector3, direction: Vector3) -> Option<Hit> {
         self.mesh.ray_cast(origin, direction).map(|hit| Hit { face: self.base_faces[hit.face], ..hit })
     }
 }
 
 // How far along a ray of unit `direction` it hits the triangle, from either
-// side, by Moller and Trumbore's method. A little past the triangle's edges
-// counts, so that a ray along the edge between two triangles hits one of them
-// whatever the rounding.
+// side, by Moller and Trumbore's method.
 #[inline]
 fn ray_triangle(origin: Vector3, direction: Vector3, [a, b, c]: [Vector3; 3]) -> Option<f32> {
     let first = subtract(b, a);
@@ -170,9 +152,8 @@ fn ray_triangle(origin: Vector3, direction: Vector3, [a, b, c]: [Vector3; 3]) ->
     (distance >= 0.0).then_some(distance)
 }
 
-// How near the ray from `origin` along unit `direction` comes to the segment
-// from a to b, and how far along the ray, from the nearest points of their
-// lines, kept on the ray and the segment.
+// How near the ray along unit `direction` comes to the segment from a to b, and
+// how far along the ray.
 fn ray_segment_nearest(origin: Vector3, direction: Vector3, a: Vector3, b: Vector3) -> (f32, f32) {
     let along = subtract(b, a);
     let length_squared = dot(along, along);

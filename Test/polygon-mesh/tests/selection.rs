@@ -1,11 +1,7 @@
-// Library/polygon-mesh's selections: what selecting vertices, edges and faces
-// selects of the others, switching modes, all, none, inverting, loops and
-// rings, as in Blender.
-
 use polygon_mesh::{Edge, SelectMode, Selection, primitives};
 use std::collections::BTreeSet;
 
-// The cube's faces are -Z, +Z, -Y, +Y, -X and +X. Its top, +Y, is 3, 7, 6, 2.
+// The cube's top, +Y, is 3, 7, 6, 2.
 const TOP: usize = 3;
 const FRONT: usize = 1;
 
@@ -19,11 +15,9 @@ fn vertices_select_the_edges_and_faces_between_them() {
     let top = Selection::from_vertices(&cube, [3, 7, 6, 2]);
     assert_eq!(top.edges.len(), 4);
     assert_eq!(top.faces, set([TOP]));
-    // Two edges, but no face, and no diagonal, which isn't an edge.
     let three = Selection::from_vertices(&cube, [3, 7, 6]);
     assert_eq!(three.edges, set([Edge::new(3, 7), Edge::new(6, 7)]));
     assert!(three.faces.is_empty());
-    // Vertices that aren't in the mesh are left out.
     assert_eq!(Selection::from_vertices(&cube, [1, 99]).vertices, set([1]));
 }
 
@@ -51,7 +45,6 @@ fn faces_select_their_edges_and_vertices() {
 #[test]
 fn switching_modes_keeps_what_s_selected_of_the_new_mode_s_elements() {
     let cube = primitives::cube(2.0);
-    // The top's vertices and one of the bottom's.
     let vertices = Selection::from_vertices(&cube, [3, 7, 6, 2, 0]);
     assert_eq!(vertices.faces, set([TOP]));
     assert_eq!(vertices.edges.len(), 5);
@@ -60,8 +53,6 @@ fn switching_modes_keeps_what_s_selected_of_the_new_mode_s_elements() {
     assert_eq!(edges.faces, set([TOP]));
     let faces = edges.in_mode(&cube, SelectMode::Faces);
     assert_eq!(faces, Selection::from_faces(&cube, [TOP]));
-    // Back to vertices from two faces: their six vertices, and what they
-    // select, which is the same two faces.
     let two = Selection::from_faces(&cube, [TOP, FRONT]).in_mode(&cube, SelectMode::Vertices);
     assert_eq!(two.vertices.len(), 6);
     assert_eq!(two.faces, set([FRONT, TOP]));
@@ -79,12 +70,9 @@ fn all_none_and_inverting() {
 
     let top = Selection::from_faces(&cube, [TOP]);
     assert_eq!(top.inverted(&cube, SelectMode::Faces).faces, set([0, 1, 2, 4, 5]));
-    // The other vertices are the bottom's, which select the bottom face.
     let bottom = top.inverted(&cube, SelectMode::Vertices);
     assert_eq!(bottom.vertices, set([0, 1, 4, 5]));
     assert_eq!(bottom.faces, set([2]));
-    // The other edges are the 8 not around the top, which go all the way
-    // around the bottom.
     let others = top.inverted(&cube, SelectMode::Edges);
     assert_eq!(others.edges.len(), 8);
     assert_eq!(others.faces, set([2]));
