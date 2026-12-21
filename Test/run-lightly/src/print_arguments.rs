@@ -1,6 +1,5 @@
-// What the tests have RunLightly run: it prints its arguments, one a line,
-// as Rust writes a string's value, quoted, and exits with the code in
-// PRINT_ARGUMENTS_EXIT_CODE, or else 0.
+// Prints its arguments, one a line, as Rust writes a string's value, and exits with
+// the code in PRINT_ARGUMENTS_EXIT_CODE.
 
 fn main() {
     for argument in std::env::args().skip(1) {
