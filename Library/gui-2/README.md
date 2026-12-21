@@ -447,7 +447,7 @@ which `Test/gui-2` checks.
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Display`     | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
 | `Cursor`      | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
-| `ReflexBoost` | `true`, by default, or `false`: whether NVIDIA Reflex's boost keeps the GPU's clocks up as the program starts (see [Input latency](#input-latency))                                                   |
+| `ReflexBoost` | `true`, by default, or `false`: whether NVIDIA Reflex's boost keeps the GPU in its highest power state as the program starts (see [Input latency](#input-latency))                                    |
 
 | Argument                     | What it does                                                              |
 | ---------------------------- | ------------------------------------------------------------------------- |
@@ -501,20 +501,50 @@ marks it too.
 Without NVIDIA's driver or GPU, Streamline, Reflex's low latency mode, or a known refresh rate for
 the display, a program doesn't start, and says why, and a run ends once Streamline fails a call.
 
-Reflex's boost keeps the GPU's clocks up while the low latency mode holds frames back, at the cost
-of power: about 5.5 W more on the RTX 5090 Laptop GPU that KGames is developed on. It's on by
-default, and the `ReflexBoost` setting, `--reflex-boost` and `Ctrl+Shift+Alt+F10` switch it. Without
-it, a GPU with little to draw, like SpinningCarTest2's, drops to a low power state in the waits
-between frames, and every few frames one takes longer than the cap, which Reflex doesn't make up, as
-a queue of frames would. SpinningCarTest2 on 015JSG, at 240 Hz, as PresentMon 2.6.1 timed its frames
-and its PerfBar its input latency, with the mouse moving, but for Reflex without boost, whose frames
-were timed with the mouse still:
+Reflex's boost keeps the GPU in P0, its highest power state, while the low latency mode holds frames
+back, at the cost of power: about 5 W more on the RTX 5090 Laptop GPU that KGames is developed on,
+while there's little to draw. It's on by default, and the `ReflexBoost` setting, `--reflex-boost`
+and `Ctrl+Shift+Alt+F10` switch it. Without it, NVIDIA's driver picks the power state from how busy
+the GPU is, and Reflex's pacing leaves it idle most of each frame, so a program with little to draw,
+like SpinningCarTest2, runs in P4, with the memory's lower clock. There, every 4th or 9th frame, the
+GPU takes 2.5 to 5.5 ms for work that otherwise takes half a millisecond, longer than the cap's 4.46
+ms. Reflex doesn't make up the time, as a queue of frames would, so about 11% of the frames are
+late, the rate drops to about 218.5 frames a second, and PC latency's 99th percentile more than
+doubles. The graphics clock isn't why: with other work keeping it at 860 MHz in P4, the slow frames
+still came, and they end as soon as the GPU is in P0. Other work on the computer doesn't stop them,
+like a video playing on the other display, and nor does more work in the frame, until the GPU is
+busy enough for the driver to pick P0 by itself, as it did once a frame took 2.7 ms of the GPU's
+time, 60% of each frame. Then boost changes nothing, not even the power. More work on the CPU makes
+the slow frames more frequent, and only boost stops them.
 
-| Pacing                                     | Frames a second | Frame times, 1st to 99th percentile | Input latency  |
-| ------------------------------------------ | --------------- | ----------------------------------- | -------------- |
-| NVIDIA's Max Frame Rate alone, before this | 221.8           | 1.16 to 9.62 ms                     | 6.6 to 6.8 ms  |
-| Reflex, without boost                      | 220.0           | 4.40 to 5.88 ms                     | 3.4 to 4.4 ms  |
-| Reflex, with boost                         | 224.0           | 4.34 to 4.59 ms                     | 2.5 to 3.1 ms  |
+SpinningCarTest2 on 015JSG, at 240 Hz, 15 seconds a run, with its frames and PC latency timed by
+PresentMon 2.6.1, and the GPU's power state and power every 2 ms by NVML, with NVIDIA's driver
+621.47 and hardware-accelerated GPU scheduling on, and the extra work that the test's `ExtraWork`
+setting adds (see
+[Program/spinning-car-test-2](../../Program/spinning-car-test-2/README.md#settings)). A late frame
+is more than 4.6 ms:
+
+| Run                                                 | Boost | Frames a second | Late frames | Frame time p99 | PC latency, mean and p99 | Power state | Power  |
+| --------------------------------------------------- | ----- | --------------: | ----------: | -------------: | ------------------------ | ----------- | -----: |
+| Nothing else                                        | Off   |          218.69 |       10.9% |        6.10 ms | 3.22 and 8.24 ms         | P4          | 19.8 W |
+| Nothing else                                        | On    |          223.96 |        0.1% |        4.51 ms | 2.44 and 3.10 ms         | P0          | 24.9 W |
+| The mouse moving                                    | Off   |          218.29 |       11.2% |        6.27 ms | 3.48 and 8.51 ms         | P4          | 19.8 W |
+| The mouse moving                                    | On    |          223.96 |        0.2% |        4.54 ms | 2.40 and 3.09 ms         | P0          | 25.1 W |
+| A 4K video at 60 fps in Edge on the other display   | Off   |          218.41 |       11.0% |        6.27 ms | 4.42 and 8.52 ms         | P4          | 21.3 W |
+| A 4K video at 60 fps in Edge on the other display   | On    |          223.96 |        0.6% |        4.58 ms | 2.47 and 3.35 ms         | P0          | 26.4 W |
+| A WebGL page in Edge beneath, heavy enough for 45 W | Off   |          221.39 |        4.0% |        6.28 ms | 2.99 and 8.40 ms         | P4          | 27.2 W |
+| A WebGL page in Edge beneath, heavy enough for 45 W | On    |          223.96 |        0.2% |        4.52 ms | 2.57 and 3.40 ms         | P0          | 32.1 W |
+| 40 extra GPU draws, 2.0 ms of the GPU's time in P0  | Off   |          210.12 |       12.4% |        8.77 ms | 5.15 and 11.04 ms        | P4          | 26.5 W |
+| 40 extra GPU draws, 2.0 ms of the GPU's time in P0  | On    |          223.96 |        0.2% |        4.52 ms | 3.85 and 4.68 ms         | P0          | 31.4 W |
+| 70 extra GPU draws, 2.7 ms of the GPU's time in P0  | Off   |          223.96 |        0.0% |        4.53 ms | 4.67 and 5.21 ms         | P0          | 38.8 W |
+| 70 extra GPU draws, 2.7 ms of the GPU's time in P0  | On    |          223.96 |        0.0% |        4.54 ms | 4.60 and 5.26 ms         | P0          | 39.5 W |
+| 2,500 extra CPU microseconds                        | Off   |          201.87 |       21.5% |        8.46 ms | 6.13 and 10.72 ms        | P4          | 19.7 W |
+| 2,500 extra CPU microseconds                        | On    |          223.96 |        0.1% |        4.50 ms | 4.98 and 5.61 ms         | P0          | 25.0 W |
+
+Before Reflex paced frames, NVIDIA's Max Frame Rate alone, which lets frames queue, ran
+SpinningCarTest2 at 221.8 frames a second, with frame times from 1.16 to 9.62 ms, its 1st to 99th
+percentiles, and 6.6 to 6.8 ms of input latency, as its PerfBar said, against 2.5 to 3.1 ms with
+Reflex and boost.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -537,21 +567,21 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Boost = off
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
 of the glyph: from the window's top edge down to the line under the bar, in the middle of the `|`'s
 column. A `|` in what a section says, like why there's no input latency, is a glyph like any other.
 
-| Stat            | Its widest value      | What it is                                                                                             |
-| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `FPS`           | `9999.99`             | Frames a second that the main loop draws                                                               |
-| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                                                              |
-| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                                                                |
-| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present modes                                      |
-| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh          |
-| `Boost`         | `off`                 | `on` if NVIDIA Reflex's boost keeps the GPU's clocks up, which `Ctrl+Shift+Alt+F10` switches, or `off` |
+| Stat            | Its widest value      | What it is                                                                                    |
+| --------------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| `FPS`           | `9999.99`             | Frames a second that the main loop draws                                                      |
+| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                                                     |
+| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                                                       |
+| `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present modes                             |
+| `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh |
+| `Boost`         | `off`                 | `on` if NVIDIA Reflex's boost keeps the GPU in its highest power state, or `off`              |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,

@@ -82,9 +82,10 @@ plugins that they're in are gone then.
 
 `Options::capped(rate)` keeps the latency low, at most `rate` frames a second, with the shortest
 interval between frames that `frame_limit_us` gives: `1 / rate` in whole microseconds, rounded up,
-so that it's never faster, 4,465 µs at 224, with boost or without it, which keeps the GPU's clocks
-up (see [Library/gui-2](../gui-2/README.md#input-latency)), and without the markers' optimization.
-A frame's calls come in `Marker`'s order, as with NVAPI (see [Library/gui-2](../gui-2/README.md)).
+so that it's never faster, 4,465 µs at 224, with boost or without it, which keeps the GPU in its
+highest power state (see [Library/gui-2](../gui-2/README.md#input-latency)), and without the
+markers' optimization. A frame's calls come in `Marker`'s order, as with NVAPI (see
+[Library/gui-2](../gui-2/README.md)).
 
 Streamline has Reflex on every GPU: on one that isn't NVIDIA's, like WARP, `State`'s
 `low_latency_available` is false, and the sleep and the markers only collect latency stats, as

@@ -12,10 +12,13 @@
 // input and what it does, its Direct3D calls, and its Present. Every frame
 // sleeps and marks, as NVIDIA asks.
 //
-// Reflex's boost keeps the GPU's clocks up while the low latency mode holds
-// frames back, at the cost of power, or doesn't. The ReflexBoost setting and
-// --reflex-boost say which a run starts with, and Ctrl+Shift+Alt+F10
-// switches it, for the next frame on (see core/interface.rs).
+// Reflex's boost keeps the GPU in its highest power state while the low
+// latency mode holds frames back, at the cost of power, or doesn't. Without
+// it, a GPU with little to draw stays in a lower one, where every few frames
+// one takes longer than the cap (see README.md's Input latency). The
+// ReflexBoost setting and --reflex-boost say which a run starts with, and
+// Ctrl+Shift+Alt+F10 switches it, for the next frame on (see
+// core/interface.rs).
 //
 // Streamline's functions fail only without NVIDIA's driver or GPU, and a run
 // doesn't go on without Reflex, so `check` gives the first failure, which

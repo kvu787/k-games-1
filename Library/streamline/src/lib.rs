@@ -337,8 +337,8 @@ impl Options {
     // Low latency at no more than the rate, in frames per second, like
     // NVIDIA's cap for G-SYNC, with boost or without it, and without the
     // markers' optimization, which is for programs whose frames' CPU work
-    // swings a lot. Boost keeps the GPU's clocks up while low latency holds
-    // frames back, at the cost of power.
+    // swings a lot. Boost keeps the GPU in its highest power state while low
+    // latency holds frames back, at the cost of power.
     pub fn capped(rate: f64, boost: bool) -> Options {
         Options {
             low_latency: true,
