@@ -290,7 +290,7 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
 #[test]
 fn the_perf_bar_goes_on_measuring_over_the_error_page() {
     let mut app = Headless::new(Empty);
-    let problems = ["The display is 1920 x 1080 pixels. It must be 2560 x 1440.".to_string()];
+    let problems = ["The display is 2560 x 1440 pixels. It must be 3840 x 2160.".to_string()];
     for _ in 0..60 {
         app.unsupported_frame(&problems);
     }

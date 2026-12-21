@@ -243,7 +243,7 @@ pub fn unsupported_setup(problems: &[String]) -> Tree {
 }
 
 // The line above what's wrong.
-pub const SUPPORTED: &str = "This setup isn't supported. Programs support only borderless fullscreen on a 2560 x 1440 display at 100 percent scale.";
+pub const SUPPORTED: &str = "This setup isn't supported. Programs support only borderless fullscreen on a 3840 x 2160 display at 150 percent scale.";
 
 struct UnsupportedSetup {
     problems: Vec<String>,

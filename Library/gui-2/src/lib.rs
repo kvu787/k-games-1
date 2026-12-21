@@ -1,8 +1,8 @@
 // KGames' second user interface library, for Win32 and Direct3D 12, in the
 // exact pixel style that its gui.aseprite draws, in which everything is whole
-// pixels of the screen, in one pixel font, black and white, with nothing
-// antialiased, filtered or blended across pixels' edges, but for the pointer,
-// which is anywhere between them. See README.md.
+// pixels of the art, each 2 × 2 of the screen's, in one pixel font, black and
+// white, with nothing antialiased, filtered or blended across pixels' edges,
+// but for the pointer, which is anywhere between them. See README.md.
 //
 // - application: what a program is, its settings, the main loop, and its
 //   PerfBar's stats.

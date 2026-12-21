@@ -163,7 +163,7 @@ fn a_run_that_doesn_t_pace_switches_too() {
 #[test]
 fn it_switches_on_the_error_page_too() {
     let mut app = paced_app();
-    let problems = vec!["The window isn't 2560 × 1440.".to_string()];
+    let problems = vec!["The window isn't 3840 × 2160.".to_string()];
     app.queue(&MODIFIERS).queue(&[Event::KeyPressed(Key::F9)]).unsupported_frame(&problems);
     assert!(!app.ui.frame_pacer());
     assert!(bar(&app).contains("| Pacer =   off | Late =   -"), "{}", bar(&app));

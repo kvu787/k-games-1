@@ -99,7 +99,7 @@ fn interface_state(app: &Headless<Watching>, name: &str) -> Value {
 
 // Where gui.aseprite draws each button: 17 × 17 pixels, 2 pixels apart, from
 // the window's top edge, and the last against its right edge.
-const AREAS: [(BarButton, Rect); 2] = [(BarButton::Cursor, Rect::new(2524.0, 0.0, 17.0, 17.0)), (BarButton::Close, Rect::new(2543.0, 0.0, 17.0, 17.0))];
+const AREAS: [(BarButton, Rect); 2] = [(BarButton::Cursor, Rect::new(1884.0, 0.0, 17.0, 17.0)), (BarButton::Close, Rect::new(1903.0, 0.0, 17.0, 17.0))];
 
 #[test]
 fn each_button_is_where_gui_aseprite_draws_it() {
@@ -132,7 +132,7 @@ fn each_button_is_drawn_as_its_sprite() {
     // From 2 pixels left of the first button to the window's right edge, and
     // down to the bar's line.
     for y in 0..17 {
-        for x in 2522..2560 {
+        for x in 1882..1920 {
             let color = expected.get(&(x, y)).copied().unwrap_or([255; 3]);
             assert_eq!(shown(x, y), color, "the pixel at x = {x}, y = {y}");
         }
@@ -356,7 +356,7 @@ fn a_press_lands_where_the_pointer_was_as_the_button_went_down() {
 #[test]
 fn the_buttons_work_over_the_error_page() {
     let mut app = new_app();
-    let problems = ["The display is 1920 x 1080 pixels. It must be 2560 x 1440.".to_string()];
+    let problems = ["The display is 2560 x 1440 pixels. It must be 3840 x 2160.".to_string()];
     for button in BarButton::ALL {
         let at = app.area(button.name()).center();
         app.queue_move(at).queue(&[PRESS, RELEASE]).unsupported_frame(&problems);

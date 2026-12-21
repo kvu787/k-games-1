@@ -69,6 +69,7 @@ use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::input::events::FrameInput;
@@ -292,8 +293,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // button switches the mode that it leaves.
         let input = source.read(&mut window, &ui, &mut program)?;
         ui.keeps_cursor = window.keeps_cursor();
+        // The interface lays out in the art's pixels, each SCALE × SCALE of
+        // the screen's.
         let (width, height) = presenter.size();
-        let size = Size::new(width as f32, height as f32);
+        let size = Size::new((width / SCALE) as f32, (height / SCALE) as f32);
         if problems.is_empty() {
             ui.frame(&mut program, &input.frame, Vec::new(), size);
         } else {

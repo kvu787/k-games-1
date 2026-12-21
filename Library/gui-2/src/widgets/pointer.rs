@@ -2,9 +2,10 @@
 // keeps Windows' cursor, hidden (see platform/cursor.rs), where the mice's
 // motion moved it (see input/events.rs): what cursor.aseprite, in this
 // crate's sprites folder, draws, which every program reads as it starts. It's pixel
-// art, each of the sprite's pixels as big as one of the screen's, in its own
-// color, with the canvas's top left corner, its hot spot, at the pointer, wherever between the screen's pixels that is: nothing snaps it
-// to them. So it's antialiased, which Library/antialiasing does, as the
+// art, each of the sprite's pixels as big as one of the art's, SCALE × SCALE
+// of the screen's, in its own color, with the canvas's top left corner, its
+// hot spot, at the pointer, wherever between the screen's pixels that is:
+// nothing snaps it to them. So it's antialiased, which Library/antialiasing does, as the
 // renderer draws it.
 
 use std::path::{Path, PathBuf};

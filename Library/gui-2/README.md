@@ -21,13 +21,14 @@
 # Gui2
 
 KGames' second user interface library, for Win32 and Direct3D 12, in the exact pixel style that
-[gui.aseprite](gui.aseprite) draws. Everything is whole pixels of the screen, in one pixel font,
-pure black and white, with nothing antialiased, filtered or blended across pixels' edges, but for
-[the pointer](#the-pointers-sprite), which is anywhere between them. It owns the window, reads the
-input, runs the main loop, draws the widgets on the GPU, and runs scripts and headless tests. Its
-widgets so far are the [PerfBar](#perfbar), its [buttons](#buttons), cards of text, and a test
-program's card, which [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Only
-the buttons can be clicked so far.
+[gui.aseprite](gui.aseprite) draws. Everything is whole pixels of the art, each 2 × 2 of the
+screen's, in one pixel font, pure black and white, with nothing antialiased, filtered or blended
+across pixels' edges, but for [the pointer](#the-pointers-sprite), which is anywhere between them.
+It owns the window, reads the input, runs the main loop, draws the widgets on the GPU, and runs
+scripts and headless tests. Its widgets so far are the [PerfBar](#perfbar), its [buttons](#buttons),
+cards of text, and a test program's card, which
+[SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Only the buttons can be
+clicked so far.
 
 A program is its state, what each frame's input means to it, and a description of what it shows
 from that state. Each frame, the main loop reads the newest input and takes it in steps, in the
@@ -97,7 +98,8 @@ under the interface, as SpinningCarTest2 does, and `prepare` makes what it draws
 
 ## Layout
 
-Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design/tokens.rs`):
+Everything is laid out in the art's pixels, as gui.aseprite draws it (`design/tokens.rs`), each of
+which is `SCALE` × `SCALE`, 2 × 2, of the screen's:
 
 | Between                                                                                        | Pixels |
 | ---------------------------------------------------------------------------------------------- | ------ |
@@ -111,7 +113,7 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 Lines, like the one under the PerfBar, its dividers and a card's border, are 2 pixels thick. Text
 is the pixel font at its own size, in one style. So every size comes from the font's glyphs and
 these, and follows the font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels
-apart, and lines 15. A widget's rectangle is in the window's pixels, with its edges at whole pixels.
+apart, and lines 15. A widget's rectangle is in the art's pixels, with its edges at whole pixels.
 
 ## Colors
 
@@ -181,7 +183,7 @@ the interface's white and over a 3D view. Programs read it as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
 visible layers flattened, whatever its size.
 
-- Each of its pixels is as big as a pixel of the screen, in its own color.
+- Each of its pixels is as big as one of the art's, 2 × 2 of the screen's, in its own color.
 - Its hot spot, the point that clicks, is the canvas's top left corner.
 - Each pixel is opaque or transparent, as it's pixel art, and at least one is opaque.
 
@@ -200,15 +202,15 @@ That linear light is the sRGB standard's, for sRGB monitors, on purpose:
 
 ## Drawing
 
-What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pixels, each filled
-with a color, or with a glyph whose pixels are each a pixel of the screen. A widget draws with a
-`Painter`, in the window's pixels: `fill` and `outline` round a rectangle's edges to whole pixels,
-`text` starts at a whole pixel, and everything is cut to the clip that it's drawn in as its quads
-are made. They draw in the order they're made: the program's widgets, then the PerfBar. Over all of
-them is [the pointer](#the-pointers-sprite), which isn't one of them: the list only has where it is.
-The renderer (`drawing/renderer.rs`) draws the frame's quads in one instanced draw call, over what
-the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph's pixel under each
-of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. Then
+What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pixels of the art,
+each filled with a color, or with a glyph whose pixels are each one of the art's. A widget draws
+with a `Painter`, in the art's pixels: `fill` and `outline` round a rectangle's edges to whole
+pixels, `text` starts at a whole pixel, and everything is cut to the clip that it's drawn in as its
+quads are made. They draw in the order they're made: the program's widgets, then the PerfBar. Over
+all of them is [the pointer](#the-pointers-sprite), which isn't one of them: the list only has where
+it is. The renderer (`drawing/renderer.rs`) draws the frame's quads in one instanced draw call, over
+what the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph's pixel under
+each of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. Then
 [Library/antialiasing](../antialiasing/README.md) draws the pointer, in a draw call of its own, from
 its sprite, which goes to the GPU once too. `DrawList::draw_on_cpu` draws the quads on the CPU,
 which the tests check the GPU's frames against, pixel for pixel. They check that the pointer is its
@@ -381,8 +383,8 @@ before, but reports gamepads' whole state, their held buttons too.
 
 ### Mouse sensitivity
 
-The mouse's sensitivity is how far the pointer moves for each count of the mice's motion, in
-pixels. Every run starts with `MOUSE_SENSITIVITY` in `input/events.rs`, the default, and these
+The mouse's sensitivity is how far the pointer moves for each count of the mice's motion, in the
+art's pixels. Every run starts with `MOUSE_SENSITIVITY` in `input/events.rs`, the default, and these
 change it, in every program:
 
 | Shortcut                            | What it does                |
@@ -408,9 +410,15 @@ change it, in every program:
 ## Window setup
 
 Programs support exactly one window setup: borderless fullscreen, a window without a frame that
-covers a 2560 × 1440 display at 100% scale, where logical and physical pixels are the same. Its
-client area is the whole display, 2560 × 1440, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
+covers a 3840 × 2160 display at 150% scale. Its client area is the whole display, 3840 × 2160 of
+the screen's pixels, which is 1920 × 1080 of the art's, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
 `design/tokens.rs`.
+
+Everything in the interface is in the art's pixels, each `SCALE` × `SCALE`, 2 × 2, of the
+screen's: its layout, its widgets' rectangles, the pointer, the mice's motion, tests and scripts.
+The renderer draws each of the art's pixels as 2 × 2 of the screen's, and the pointer's sprite with
+each of its pixels 2 × 2 of the screen's, where the pointer is. A 3D view draws in the screen's
+pixels. `Headless::render` draws frames 3840 × 2160.
 
 In any other setup, the window says what's wrong instead of showing the program, like a client
 area that's moved off the display. It checks again whenever the window moves or changes size, or
@@ -421,7 +429,7 @@ along its top meanwhile, goes on measuring its frames, and its [buttons](#button
 The top of every program's client area is the library's: its [PerfBar](#perfbar), and the line
 under it, 19 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
 starts at `ui.content_top()`. Lay out cards in fixed pixels for the client area, which leaves the
-program 2560 × 1421. A 3D view may still fill the window, under the PerfBar. The error page says
+program 1920 × 1061. A 3D view may still fill the window, under the PerfBar. The error page says
 what's wrong in the pixel font, a line each, from 2 pixels inside the program's part of the
 window.
 
