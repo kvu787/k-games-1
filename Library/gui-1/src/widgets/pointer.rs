@@ -7,7 +7,8 @@
 // arrow is a dart, without the tail of Windows' arrow.
 //
 // It's drawn where the pointer is, in parts of a pixel, as shapes with
-// antialiased edges, not on the pixels' grid.
+// antialiased edges, not on the pixels' grid, which the painter's unsnapped
+// keeps the renderer from rounding them to.
 
 use crate::core::interaction::{Cursor, Sense};
 use crate::core::interface::Interface;
@@ -69,6 +70,10 @@ fn middle(cursor: Cursor) -> Point {
 
 // Draws the pointer's cursor with its hot spot at the point.
 pub(crate) fn draw_pointer(painter: &mut Painter, at: Point, cursor: Cursor) {
+    painter.unsnapped(|painter| draw_cursor(painter, at, cursor));
+}
+
+fn draw_cursor(painter: &mut Painter, at: Point, cursor: Cursor) {
     let color = painter.theme().accent;
     let point = |x: f32, y: f32| Point::new(at.x + x, at.y + y);
     match cursor {

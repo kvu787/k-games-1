@@ -45,6 +45,7 @@ use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::core::tree::Tree;
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
@@ -201,8 +202,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let kept = window.keeps_cursor();
         ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
         ui.set_pointer_away(mice && !kept);
+        // The interface lays out in logical pixels, which the screen has
+        // SCALE of in each.
         let (width, height) = presenter.size();
-        let size = Size::new(width as f32, height as f32);
+        let size = Size::new(width as f32 / SCALE, height as f32 / SCALE);
         if problems.is_empty() {
             ui.frame(&mut program, &mut shown, &input.frame, Vec::new(), size);
         } else {

@@ -12,11 +12,11 @@ scroll bars, keycaps, badges, status icons and tooltips, after Microsoft's Fluen
 
 ## Supported window setup
 
-The demo supports exactly the one window setup that every KGames program does: borderless
-fullscreen on a 2560 × 1440 monitor at 100% scaling, with a 2560 × 1440 client area (see
-[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed
-places in pixels, and the bottom row of cards and the event log get what's left of the height. In
-any other setup, the window shows what's wrong instead of the cards.
+The demo supports exactly the one window setup that every KGames program does: borderless fullscreen
+on a 3840 × 2160 monitor at 150% scaling, with a client area of 2560 × 1440 logical pixels (see
+[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed places in logical
+pixels, and the bottom row of cards and the event log get what's left of the height. In any other
+setup, the window shows what's wrong instead of the cards.
 
 ## What it shows
 

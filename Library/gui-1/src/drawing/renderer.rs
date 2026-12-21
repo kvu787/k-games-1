@@ -11,6 +11,7 @@ use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode
 use windows_bindings_raw::*;
 use windows_core::Result;
 
+use crate::design::tokens::SCALE;
 use crate::drawing::painter::{DrawList, Instance, Layer};
 use crate::drawing::text::{ATLAS_SIZE, Fonts};
 
@@ -183,7 +184,9 @@ impl Renderer {
             commands.SetPipelineState(&self.pipeline);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
-            let constants = [frame.width as f32, frame.height as f32, 0.0, 0.0];
+            // The interface is in logical pixels, which the shader draws in
+            // the screen's.
+            let constants = [frame.width as f32, frame.height as f32, SCALE, 0.0];
             commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
             commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));
             commands.SetGraphicsRootShaderResourceView(2, upload.gpu_address(clips_at));

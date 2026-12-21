@@ -48,6 +48,7 @@ use windows_bindings_raw::*;
 use windows_core::{Error, PCWSTR, Result, w};
 
 use crate::core::interaction::Cursor;
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::{Color, Point};
 use crate::platform::clock;
 use crate::platform::cursor::{CursorAction, CursorFacts, CursorKeeper, CursorMode};
@@ -55,9 +56,11 @@ use crate::platform::cursor::{CursorAction, CursorFacts, CursorKeeper, CursorMod
 // RunInBackground finds programs' windows by this class.
 const CLASS: PCWSTR = w!("MainWindow");
 
-// The one supported display.
-pub const DISPLAY_WIDTH: i32 = 2560;
-pub const DISPLAY_HEIGHT: i32 = 1440;
+// The one supported display, in the screen's pixels, and its scale, as DPI:
+// 150%, which makes it WINDOW_WIDTH × WINDOW_HEIGHT logical pixels.
+pub const DISPLAY_WIDTH: i32 = 3840;
+pub const DISPLAY_HEIGHT: i32 = 2160;
+pub const DISPLAY_DPI: u32 = 144;
 
 // The window got focus, or lost it, at a time on the counter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -261,19 +264,20 @@ impl Window {
         self.shared().focus_changes.take()
     }
 
-    // Where the interface's pointer is placed, in the client area, as the
-    // window last started to keep Windows' cursor since the last call, if it
-    // did: where the cursor was, or the middle (see platform/cursor.rs).
+    // Where the interface's pointer is placed, in the client area's logical
+    // pixels, as the window last started to keep Windows' cursor since the
+    // last call, if it did: where the cursor was, or the middle (see
+    // platform/cursor.rs).
     pub fn take_pointer_placed(&mut self) -> Option<Point> {
-        self.pointer_placed.take().map(|at| Point::new(at.x as f32, at.y as f32))
+        self.pointer_placed.take().map(logical)
     }
 
-    // Where the interface's pointer is, in the client area, where Windows'
-    // cursor shows as it's let go of.
+    // Where the interface's pointer is, in the client area's logical pixels,
+    // where Windows' cursor shows as it's let go of.
     pub fn set_pointer(&mut self, at: Point) {
         self.cursor.set_pointer(POINT {
-            x: at.x.floor() as i32,
-            y: at.y.floor() as i32,
+            x: (at.x * SCALE).floor() as i32,
+            y: (at.y * SCALE).floor() as i32,
         });
     }
 
@@ -328,7 +332,7 @@ impl Window {
         if let Some(at) = self.cursor.follow(cursor, area) {
             self.cursor_moves.push(CursorMove {
                 time: clock::now(),
-                at: Point::new(at.x as f32, at.y as f32),
+                at: logical(at),
             });
         }
     }
@@ -471,7 +475,7 @@ impl Window {
     }
 
     // What's wrong with the setup, if anything. Programs support only
-    // borderless fullscreen on a 2560 × 1440 display at 100% scale: the
+    // borderless fullscreen on a 3840 × 2160 display at 150% scale: the
     // client area must be the whole display, where it is and its size, as a
     // window can be moved, or the displays arranged anew under it.
     pub fn setup_problems(&self) -> Vec<String> {
@@ -484,8 +488,9 @@ impl Window {
                 problems.push(format!("The display is {width} × {height} pixels. It must be {DISPLAY_WIDTH} × {DISPLAY_HEIGHT}."));
             }
             let dpi = GetDpiForWindow(self.hwnd);
-            if dpi != USER_DEFAULT_SCREEN_DPI as u32 {
-                problems.push(format!("The display's scale is {}%. It must be 100%.", dpi * 100 / USER_DEFAULT_SCREEN_DPI as u32));
+            if dpi != DISPLAY_DPI {
+                let percent = |dpi: u32| dpi * 100 / USER_DEFAULT_SCREEN_DPI as u32;
+                problems.push(format!("The display's scale is {}%. It must be {}%.", percent(dpi), percent(DISPLAY_DPI)));
             }
             let area = cursor_area(self.hwnd).unwrap_or_default();
             if area != monitor {
@@ -520,6 +525,11 @@ impl Drop for Window {
             drop(Box::from_raw(self.shared.as_ptr()));
         }
     }
+}
+
+// A point in the client area's pixels, in its logical pixels.
+fn logical(at: POINT) -> Point {
+    Point::new(at.x as f32 / SCALE, at.y as f32 / SCALE)
 }
 
 pub(crate) fn wide(text: &str) -> Vec<u16> {

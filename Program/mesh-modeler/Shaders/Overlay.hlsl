@@ -19,10 +19,12 @@
 
 cbuffer Frame : register(b0)
 {
-    // The view's size in pixels, and how far toward the camera depth moves.
+    // The view's size in the screen's pixels, how far toward the camera depth
+    // moves, and the screen's pixels in each logical pixel, which items'
+    // widths are in.
     float2 viewportSize;
     float depthBias;
-    float unused;
+    float scale;
 };
 cbuffer View : register(b1)
 {
@@ -76,7 +78,7 @@ Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID)
     Varyings output;
     output.color = item.color;
     output.kind = item.kind;
-    output.halfWidth = item.width * 0.5f;
+    output.halfWidth = item.width * scale * 0.5f;
     output.local = 0.0f;
     if (item.kind == KIND_TRIANGLE)
     {

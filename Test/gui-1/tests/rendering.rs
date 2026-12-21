@@ -8,15 +8,22 @@
 // widget is in, WinUI's glyphs for chevrons, whether the
 // PerfBar says that vertical sync is on, the PerfBar's colors in each theme,
 // the page for an unsupported setup, and the pointer that a window draws
-// while it has focus.
+// while it has focus. Frames are drawn in the screen's pixels, SCALE of them
+// in each logical pixel, which logical_pixel and screen_pixels find under
+// the layout's.
 
 use gui_1::controls::MENU_BAR_HEIGHT;
 use gui_1::graphics::{AdapterChoice, Gpu, Image, write_png};
-use gui_1::tokens::PERF_BAR_HEIGHT;
+use gui_1::tokens::{PERF_BAR_HEIGHT, SCALE, WINDOW_WIDTH};
 use gui_1::{
     Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, Palette,
-    Point, Program, RadioGroup, Rect, ScrollArea, Segmented, SelectorBar, Sense, Slider, Text, Theme, ThemeKind, ToggleSwitch, Tree, Ui, View, Widget, unsupported_setup,
+    Point, Program, RadioGroup, Rect, ScrollArea, Segmented, SelectorBar, Sense, Slider, Text, Theme, ThemeKind, ToggleSwitch, Tree, Ui, View, Widget, logical_pixel, screen_pixels,
+    unsupported_setup,
 };
+
+// The PerfBar's height in the screen's pixels, whose stats change from frame
+// to frame.
+const PERF_BAR_ROWS: u32 = (PERF_BAR_HEIGHT * SCALE) as u32;
 
 struct Page;
 
@@ -58,28 +65,25 @@ fn a_frame_draws_the_background_the_widgets_and_their_text() {
         let image = app.render(&mut gpu).unwrap();
         let theme = Theme::new(kind);
         save(&image, &format!("Page{}", kind.name()));
-        assert_eq!((image.width, image.height), (2560, 1440));
-        assert!(close(image.pixel(1000, 1000), theme.background.to_bytes()), "{:?}", image.pixel(1000, 1000));
+        assert_eq!((image.width, image.height), (3840, 2160));
+        let pixel = |x: u32, y: u32| logical_pixel(&image, x, y);
+        assert!(close(pixel(1000, 1000), theme.background.to_bytes()), "{:?}", pixel(1000, 1000));
         // The card is its fill over the background.
-        assert!(close(image.pixel(400, 220), theme.card_opaque().to_bytes()), "{:?}", image.pixel(400, 220));
+        assert!(close(pixel(400, 220), theme.card_opaque().to_bytes()), "{:?}", pixel(400, 220));
         // The accent button's fill, between its label and its edge.
         let button = app.target("Accent");
-        let fill = image.pixel(button.x as u32 + 6, button.center().y as u32);
+        let fill = pixel(button.x as u32 + 6, button.center().y as u32);
         assert!(close(fill, theme.accent.over(theme.card_opaque()).to_bytes()), "{fill:?}");
         // Its label is in text_on_accent: some pixel in its middle is.
-        let mut found = false;
-        for x in button.x as u32 + 40..button.right() as u32 - 40 {
-            for y in button.y as u32 + 8..button.bottom() as u32 - 8 {
-                found |= close(image.pixel(x, y), theme.text_on_accent.to_bytes());
-            }
-        }
+        let middle = Rect::new(button.x + 40.0, button.y + 8.0, button.width - 80.0, button.height - 16.0);
+        let found = screen_pixels(middle).any(|(x, y)| close(image.pixel(x, y), theme.text_on_accent.to_bytes()));
         assert!(found, "the button's label didn't draw");
         // A standard button's elevation border is darker on one edge than
         // the other: the bottom in the light theme, the top in the dark one.
         let standard = app.target("Standard");
         let x = standard.center().x as u32 + 40;
-        let top = image.pixel(x, standard.y as u32);
-        let bottom = image.pixel(x, standard.bottom() as u32 - 1);
+        let top = pixel(x, standard.y as u32);
+        let bottom = pixel(x, standard.bottom() as u32 - 1);
         let (stronger, weaker) = match kind {
             ThemeKind::Light => (bottom, top),
             ThemeKind::Dark => (top, bottom),
@@ -255,13 +259,13 @@ fn widgets_draw_a_new_state_whole_on_the_frame_that_makes_it() {
         let now = app.render(&mut gpu).unwrap();
         app.wait(1.0);
         let later = app.render(&mut gpu).unwrap();
-        let below = (PERF_BAR_HEIGHT as u32 * now.width * 4) as usize;
+        let below = (PERF_BAR_ROWS * now.width * 4) as usize;
         if now.pixels[below..] == later.pixels[below..] {
             continue;
         }
         save(&now, &format!("States{index}Now"));
         save(&later, &format!("States{index}Later"));
-        let (x, y) = (PERF_BAR_HEIGHT as u32..now.height)
+        let (x, y) = (PERF_BAR_ROWS..now.height)
             .flat_map(|y| (0..now.width).map(move |x| (x, y)))
             .find(|&(x, y)| now.pixel(x, y) != later.pixel(x, y))
             .unwrap();
@@ -286,7 +290,7 @@ fn a_press_draws_all_it_did_on_its_own_frame() {
         let now = app.render(&mut gpu).unwrap();
         app.wait(1.0);
         let later = app.render(&mut gpu).unwrap();
-        let below = (PERF_BAR_HEIGHT as u32 * now.width * 4) as usize;
+        let below = (PERF_BAR_ROWS * now.width * 4) as usize;
         if now.pixels[below..] != later.pixels[below..] {
             save(&now, "PressNow");
             save(&later, "PressLater");
@@ -353,10 +357,10 @@ fn a_release_shows_on_the_frame_that_reads_it() {
     assert_eq!(app.ui.popup_name(), Some("Menus/File/Menu"));
 }
 
-// The first pixel in the area that differs between the two frames.
+// The first of the screen's pixels in the logical area that differs between
+// the two frames.
 fn first_difference(now: &Image, later: &Image, area: Rect) -> Option<(u32, u32)> {
-    let mut pixels = (area.y as u32..area.bottom() as u32).flat_map(|y| (area.x as u32..area.right() as u32).map(move |x| (x, y)));
-    pixels.find(|&(x, y)| now.pixel(x, y) != later.pixel(x, y))
+    screen_pixels(area).find(|&(x, y)| now.pixel(x, y) != later.pixel(x, y))
 }
 
 // A button with a menu, and an area with the same items as its context menu.
@@ -388,8 +392,7 @@ fn a_context_menu_s_items_look_like_a_menu_s() {
     let mut app = Headless::with_theme(Menus, ThemeKind::Light);
     // The darkest pixel in the area, which is of its text, in the light theme.
     let ink = |image: &Image, area: Rect| {
-        let pixels = (area.y as u32..area.bottom() as u32).flat_map(|y| (area.x as u32..area.right() as u32).map(move |x| (x, y)));
-        pixels.map(|(x, y)| image.pixel(x, y)[..3].iter().map(|&channel| channel as u32).sum::<u32>()).min().unwrap()
+        screen_pixels(area).map(|(x, y)| image.pixel(x, y)[..3].iter().map(|&channel| channel as u32).sum::<u32>()).min().unwrap()
     };
     app.click("Button");
     let image = app.render(&mut gpu).unwrap();
@@ -402,10 +405,10 @@ fn a_context_menu_s_items_look_like_a_menu_s() {
     assert_eq!(ink(&image, item), of_menu, "the item's text isn't as dark as a menu's item's");
     // Left of its text, in its padding.
     let (x, y) = (item.x as u32 + 4, item.center().y as u32);
-    let plain = image.pixel(x, y);
+    let plain = logical_pixel(&image, x, y);
     app.move_to("Area/ContextMenu/Save");
     let image = app.render(&mut gpu).unwrap();
-    assert_ne!(image.pixel(x, y), plain, "the item under the pointer isn't filled");
+    assert_ne!(logical_pixel(&image, x, y), plain, "the item under the pointer isn't filled");
 }
 
 // A combo box at the bottom of a scroll area, whose list opens past the
@@ -444,7 +447,7 @@ fn a_popup_of_a_widget_in_a_scroll_area_is_drawn_past_the_area_s_edge() {
     let (pick, item) = (app.target("Pick"), app.target("Pick/2"));
     assert!(item.y > pick.bottom() + 8.0, "the item is past the area's edge, 8 pixels under the combo box");
     let (x, y) = (item.x as u32 + 4, item.center().y as u32);
-    assert_ne!(open.pixel(x, y), closed.pixel(x, y), "the list isn't drawn there");
+    assert_ne!(logical_pixel(&open, x, y), logical_pixel(&closed, x, y), "the list isn't drawn there");
 }
 
 // A drop-down button with a submenu, and the glyphs that WinUI's
@@ -488,9 +491,10 @@ impl Program for Glyphs {
     }
 }
 
-// Whether the squares of the image around the two points, `half` from each
-// on every side, are the same.
+// Whether the squares of the image around the two logical points, `half`
+// logical pixels from each on every side, are the same.
 fn same_around(image: &Image, one: Point, other: Point, half: i32) -> bool {
+    let (one, other, half) = (one * SCALE, other * SCALE, (half as f32 * SCALE) as i32);
     (-half..half).all(|dy| (-half..half).all(|dx| image.pixel((one.x as i32 + dx) as u32, (one.y as i32 + dy) as u32) == image.pixel((other.x as i32 + dx) as u32, (other.y as i32 + dy) as u32)))
 }
 
@@ -512,7 +516,7 @@ fn chevrons_are_winui_s_glyphs() {
     let image = app.render(&mut gpu).unwrap();
     let more = app.target("Drop/Menu/More");
     let chevron = Point::new(more.right() - 11.0 - 6.0, more.center().y);
-    save(&crop(&image, Rect::new(more.x, more.y, 700.0 - more.x, 360.0 - more.y), 4), "Chevrons");
+    save(&crop(&image, Rect::new(more.x, more.y, 700.0 - more.x, 360.0 - more.y), 3), "Chevrons");
     assert!(same_around(&image, chevron, Point::new(620.0, 320.0), 10), "the submenu's chevron isn't U+E974");
 }
 #[test]
@@ -529,12 +533,12 @@ fn the_perf_bar_says_whether_vertical_sync_is_on() {
     // "VSync = on" turns to "VSync = off" right after the other stats, which
     // start at the bar's left, so in its left half, and nothing else along
     // the bar changes: only "n " to "ff", two characters of Cascadia Mono, a
-    // few pixels over 8 each.
-    let changed: Vec<u32> = (0..off.width).filter(|&x| (0..PERF_BAR_HEIGHT as u32).any(|y| off.pixel(x, y) != on.pixel(x, y))).collect();
+    // few logical pixels over 8 each.
+    let changed: Vec<u32> = (0..off.width).filter(|&x| (0..PERF_BAR_ROWS).any(|y| off.pixel(x, y) != on.pixel(x, y))).collect();
     let (Some(&first), Some(&last)) = (changed.first(), changed.last()) else {
         panic!("the PerfBar didn't change");
     };
-    assert!(last - first < 30, "{first}..={last}");
+    assert!(last - first < (30.0 * SCALE) as u32, "{first}..={last}");
     assert!(last < off.width / 2, "{first}..={last}");
 }
 
@@ -549,16 +553,17 @@ fn the_perf_bar_is_black_on_white_in_the_light_theme_and_white_on_black_in_the_d
             ThemeKind::Light => ([255, 255, 255], [0, 0, 0]),
             ThemeKind::Dark => ([0, 0, 0], [255, 255, 255]),
         };
+        // In logical pixels.
         let rgb = |x: u32, y: u32| {
-            let [r, g, b, _] = image.pixel(x, y);
+            let [r, g, b, _] = logical_pixel(&image, x, y);
             [r, g, b]
         };
         // Past its text, every row above its divider is its background.
         for y in 0..PERF_BAR_HEIGHT as u32 - 1 {
-            assert_eq!(rgb(image.width - 8, y), background, "{} theme, row {y}", kind.name());
+            assert_eq!(rgb(WINDOW_WIDTH as u32 - 8, y), background, "{} theme, row {y}", kind.name());
         }
         // Its text's strokes reach the text's color.
-        let found = (16..400).any(|x| (0..PERF_BAR_HEIGHT as u32).any(|y| rgb(x, y) == text));
+        let found = screen_pixels(Rect::new(16.0, 0.0, 384.0, PERF_BAR_HEIGHT)).any(|(x, y)| image.pixel(x, y)[..3] == text);
         assert!(found, "{} theme: no pixel of the text is {text:?}", kind.name());
     }
 }
@@ -576,8 +581,8 @@ impl Program for Unsupported {
 
     fn view(&self, _ui: &mut Ui) -> Tree<()> {
         unsupported_setup(&[
-            "The display is 1920 × 1080 pixels. It must be 2560 × 1440.".to_string(),
-            "The window's client area is 1280 × 720 at (0, 0). It must be the whole display, 1920 × 1080 at (0, 0).".to_string(),
+            "The display is 2560 × 1440 pixels. It must be 3840 × 2160.".to_string(),
+            "The window's client area is 1920 × 1080 at (0, 0). It must be the whole display, 2560 × 1440 at (0, 0).".to_string(),
         ])
     }
 }
@@ -622,8 +627,10 @@ impl Program for Shapes {
     }
 }
 
-// The area of the image, each pixel made a square of `zoom` pixels.
+// The logical area of the image, each of the screen's pixels in it made a
+// square of `zoom` pixels.
 fn crop(image: &Image, area: Rect, zoom: u32) -> Image {
+    let area = area.scale(SCALE).round();
     let (width, height) = (area.width as u32 * zoom, area.height as u32 * zoom);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
     for y in 0..height {
@@ -675,14 +682,15 @@ fn the_pointer_is_drawn_in_the_shape_that_the_widget_under_it_asks_for_while_the
             let near = Rect::new(at.x - 13.0, at.y - 13.0, 31.0, 34.0);
             // Below the PerfBar, whose stats change from frame to frame.
             let mut changed = Vec::new();
-            for y in PERF_BAR_HEIGHT as u32..with.height {
+            for y in PERF_BAR_ROWS..with.height {
                 for x in 0..with.width {
                     if with.pixel(x, y) != without.pixel(x, y) {
                         changed.push((x, y));
                     }
                 }
             }
-            let outside: Vec<_> = changed.iter().filter(|(x, y)| !near.contains(gui_1::Point::new(*x as f32, *y as f32))).collect();
+            let screen_near = near.scale(SCALE);
+            let outside: Vec<_> = changed.iter().filter(|(x, y)| !screen_near.contains(gui_1::Point::new(*x as f32, *y as f32))).collect();
             let filled = changed.iter().any(|&(x, y)| close(with.pixel(x, y), fill));
             let outlined = changed.iter().any(|&(x, y)| close(with.pixel(x, y), outline));
             if changed.is_empty() || !outside.is_empty() || !filled || outlined {
@@ -693,7 +701,7 @@ fn the_pointer_is_drawn_in_the_shape_that_the_widget_under_it_asks_for_while_the
                     &outside[..outside.len().min(5)],
                 ));
             }
-            shapes.push(crop(&with, near, 6));
+            shapes.push(crop(&with, near, 4));
         }
         // Saved before the checks, to see what failed.
         save(&side_by_side(&shapes), &format!("Pointers{}", kind.name()));
@@ -715,11 +723,10 @@ fn the_pointer_is_drawn_where_it_is_in_parts_of_a_pixel() {
     let whole = app.render(&mut gpu).unwrap();
     app.move_point(gui_1::Point::new(at.x + 0.5, at.y));
     let half = app.render(&mut gpu).unwrap();
-    save(&crop(&half, Rect::new(at.x - 4.0, at.y - 4.0, 24.0, 24.0), 8), "PointerHalfPixel");
+    save(&crop(&half, Rect::new(at.x - 4.0, at.y - 4.0, 24.0, 24.0), 6), "PointerHalfPixel");
     let area = Rect::new(at.x - 4.0, at.y - 4.0, 24.0, 24.0);
-    let differs = |shift: u32| {
-        (area.y as u32..area.bottom() as u32).any(|y| (area.x as u32..area.right() as u32).any(|x| half.pixel(x, y) != whole.pixel(x - shift, y)))
-    };
+    // In the screen's pixels, which half a logical pixel is less than one of.
+    let differs = |shift: u32| screen_pixels(area).any(|(x, y)| half.pixel(x, y) != whole.pixel(x - shift, y));
     assert!(differs(0), "drawn where it was, on the pixel it's in");
     assert!(differs(1), "drawn a whole pixel further");
 }
@@ -733,8 +740,8 @@ fn an_unsupported_setup_says_what_is_wrong() {
     // The window's corner is the background, and the box's middle has the
     // critical background in it.
     let theme = Theme::light();
-    assert!(close(image.pixel(5, 5), theme.background.to_bytes()));
+    assert!(close(logical_pixel(&image, 5, 5), theme.background.to_bytes()));
     let critical = theme.critical_background.to_bytes();
-    let found = (0..1280).step_by(8).any(|x| close(image.pixel(x, 360), critical));
+    let found = (0..1280).step_by(8).any(|x| close(logical_pixel(&image, x, 360), critical));
     assert!(found);
 }

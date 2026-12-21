@@ -12,6 +12,7 @@
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer, bytecode};
 use gui_1::Rect;
+use gui_1::tokens::SCALE;
 use math::Matrix;
 use polygon_mesh::Triangles;
 use simple_paint::GpuMaterial;
@@ -71,7 +72,7 @@ pub const KIND_TRIANGLE: u32 = 2;
 // What a frame of the view draws, which the program updates as it builds the
 // interface.
 pub struct Scene {
-    // Where the view is in the window.
+    // Where the view is in the window, in logical pixels.
     pub view: Rect,
     // Its background, sRGB.
     pub background: [f32; 4],
@@ -173,9 +174,10 @@ impl Viewport {
         Ok(())
     }
 
-    // Draws the scene into its part of the frame.
+    // Draws the scene into its part of the frame, which is in the screen's
+    // pixels, SCALE of them in each of the view's logical pixels.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, scene: &Scene) -> Result<()> {
-        let view = scene.view.round();
+        let view = scene.view.scale(SCALE).round();
         if view.is_empty() {
             return Ok(());
         }
@@ -260,7 +262,9 @@ impl Viewport {
             commands.OMSetRenderTargets(1, Some(&frame.view), false, Some(&depth));
             commands.SetGraphicsRootSignature(&self.overlay.root_signature);
             commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
-            let constants = [view.width, view.height, 0.0004, 0.0];
+            // The overlay's widths are in logical pixels, which the shader
+            // draws SCALE times as wide, in the screen's.
+            let constants = [view.width, view.height, 0.0004, SCALE];
             for (state, items, at) in [(&self.overlay.tested, &scene.overlay, overlay_at), (&self.overlay.untested, &scene.xray, xray_at)] {
                 if items.is_empty() {
                     continue;

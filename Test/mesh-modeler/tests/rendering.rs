@@ -5,12 +5,13 @@
 use std::path::Path;
 
 use gui_1::graphics::{AdapterChoice, Gpu, Image};
-use gui_1::{Headless, Key, Modifiers, Point};
+use gui_1::{Headless, Key, Modifiers, Point, logical_pixel};
 use mesh_modeler::modeler::Modeler;
 use mesh_modeler::viewport::Shader;
 
+// The screen's pixel under the logical point.
 fn pixel(image: &Image, point: Point) -> [u8; 3] {
-    let [r, g, b, _] = image.pixel(point.x as u32, point.y as u32);
+    let [r, g, b, _] = logical_pixel(image, point.x as u32, point.y as u32);
     [r, g, b]
 }
 

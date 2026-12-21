@@ -246,17 +246,17 @@ before, but reports gamepads' whole state, their held buttons too.
   Caps Lock, no accents and no IME, and a key held with Ctrl or Alt types nothing. A key's press
   and the text it types are one step.
 - The mouse's buttons, wheels and motion come from mice, the motion as `Event::MouseMoved`, in
-  GameInput's counts. The pointer is the interface's, as SDL's relative mode keeps one: it starts
-  in the middle of the window with the mice's first event, and carries on from where it is after
-  that, except that as the window starts to keep Windows' cursor, below, it's placed where
-  Windows' cursor is, or in the middle if that's outside the window, as `Event::PointerPlaced`,
-  which isn't motion and isn't in `Input::pointer_delta`. The motion moves it, its counts times
-  `MOUSE_SENSITIVITY` in `input/events.rs`, in parts of a pixel, worked out in f64, inside the
-  window, in the events' order, so a press lands where the pointer was as its button went down,
-  and a key after a move sees the pointer where it went. Only mice's relative motion moves it,
-  not a pen's or a touch screen's absolute positions. Tests and scripts point at places, which
-  become the motion that takes the pointer there from where it is, and lands on the place exactly.
-  In Windows' cursor mode, below, Windows' cursor moves it instead.
+  GameInput's counts. The pointer is the interface's, as SDL's relative mode keeps one: it starts in
+  the middle of the window with the mice's first event, and carries on from where it is after that,
+  except that as the window starts to keep Windows' cursor, below, it's placed where Windows' cursor
+  is, or in the middle if that's outside the window, as `Event::PointerPlaced`, which isn't motion
+  and isn't in `Input::pointer_delta`. The motion moves it, its counts times `MOUSE_SENSITIVITY` in
+  `input/events.rs`, in parts of a logical pixel, worked out in f64, inside the window, in the
+  events' order, so a press lands where the pointer was as its button went down, and a key after a
+  move sees the pointer where it went. Only mice's relative motion moves it, not a pen's or a touch
+  screen's absolute positions. Tests and scripts point at places, which become the motion that takes
+  the pointer there from where it is, and lands on the place exactly. In Windows' cursor mode,
+  below, Windows' cursor moves it instead.
 - In GameInput's cursor mode, which programs start in by default, while the window has focus and is
   the foreground window, Windows' cursor is hidden over it and kept inside its client area, as far
   as it's on the screens, so that no click goes to a window beside it, and the interface draws the
@@ -407,9 +407,18 @@ before, but reports gamepads' whole state, their held buttons too.
 ## Window setup
 
 Programs support exactly one window setup: borderless fullscreen, a window without a frame that
-covers a 2560 × 1440 display at 100% scale, where logical and physical pixels are the same. Its
-client area is the whole display, 2560 × 1440, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
+covers a 3840 × 2160 display at 150% scale. Its client area is the whole display, 3840 × 2160 of
+the screen's pixels, which is 2560 × 1440 logical pixels, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
 `design/tokens.rs`.
+
+Everything in the interface is in logical pixels, each `SCALE`, 1.5, of the screen's: its layout,
+its widgets' rectangles, the pointer, the mice's motion, tests and scripts. The renderer draws in
+the screen's pixels, as WinUI does at 150%. It rounds a shape's edges, its borders' widths and the
+clips to the screen's pixels, as XAML rounds its layout, so that edges are sharp wherever the layout
+puts them, but for the pointer's, which is drawn where it is. Text is laid out in logical pixels,
+and its glyphs are rasterized at 1.5 times their size, on the screen's pixels, so that text is as
+sharp as the screen. A 3D view draws in the screen's pixels too. `Headless::render` draws frames
+3840 × 2160, and `logical_pixel` and `screen_pixels` find the screen's pixels under the layout's.
 
 In any other setup, the window says what's wrong instead of showing the program, like a client
 area that's moved off the display. It checks again whenever the window moves or changes size, or
@@ -420,8 +429,8 @@ frame of the error page in a test.
 The top `PERF_BAR_HEIGHT`, 17 pixels, of every program's client area is the library's: its
 [PerfBar](#perfbar). The program has the rest, `ui.bounds()`, which starts at
 `ui.content_top()`, with the app bar at its top. Lay out cards in fixed pixels for the client
-area, which leaves the program 2560 × 1423. A 3D view may still fill the window, under the
-PerfBar.
+area, in logical pixels, which leaves the program 2560 × 1423. A 3D view may still fill the
+window, under the PerfBar.
 
 ## Settings and the command line
 

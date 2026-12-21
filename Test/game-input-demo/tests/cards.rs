@@ -14,7 +14,7 @@ use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, SPACE_S, STATUS_BAR_HEIGHT,
     WINDOW_HEIGHT, WINDOW_WIDTH,
 };
-use gui_1::{Event, Headless, Key, Modifiers, Point, Program, Rect, Theme, ThemeKind};
+use gui_1::{Event, Headless, Key, Modifiers, Point, Program, Rect, Theme, ThemeKind, logical_pixel};
 use json::Value;
 
 // The demo, drawn once, with gamepads of these names connected, so that the
@@ -451,13 +451,13 @@ fn the_stick_graphs_draw_where_the_sticks_are() {
     let radius = STICK_GRAPH / 2.0 - SPACE_S;
     let center = Point::new(left + STICK_GRAPH / 2.0, top + STICK_GRAPH / 2.0);
     // Left stick right, in the left stick's color.
-    let dot = image.pixel((center.x + radius) as u32, center.y as u32);
+    let dot = logical_pixel(&image, (center.x + radius) as u32, center.y as u32);
     assert!(close(dot, theme.data.blue.to_bytes()), "{dot:?}");
     // Right stick up: stick y is up, and screen y down.
     let right = Point::new(center.x + STICK_GRAPH + 24.0, center.y - radius);
-    let dot = image.pixel(right.x as u32, right.y as u32);
+    let dot = logical_pixel(&image, right.x as u32, right.y as u32);
     assert!(close(dot, theme.data.orange.to_bytes()), "{dot:?}");
     // Nothing at the left graph's center but its axes and its dead zone.
-    let middle = image.pixel(center.x as u32 + 3, center.y as u32 + 3);
+    let middle = logical_pixel(&image, center.x as u32 + 3, center.y as u32 + 3);
     assert!(!close(middle, theme.data.blue.to_bytes()), "{middle:?}");
 }

@@ -30,7 +30,7 @@ use crate::application::program::{Program, Startup};
 use crate::core::interface::{Interface, Request};
 use crate::core::tree::Tree;
 use crate::design::theme::ThemeKind;
-use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
+use crate::design::tokens::{SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
@@ -39,6 +39,23 @@ use crate::input::events::{Event, FrameInput, moved_pointer};
 use crate::testing::gestures::{self, Frames, Made};
 use crate::testing::script::DEFAULT_FRAME_TIME;
 use crate::widgets::shell::unsupported_setup;
+
+// The pixel of an image that Headless::render drew, in the screen's pixels,
+// under the middle of the frame's logical pixel at x and y, for checking
+// what's drawn where the layout put it.
+pub fn logical_pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
+    let screen = |at: u32| ((at as f32 + 0.5) * SCALE) as u32;
+    image.pixel(screen(x), screen(y))
+}
+
+// The screen's pixels that a logical rectangle covers in an image that
+// Headless::render drew, a row at a time, for checking all that's drawn in
+// part of the frame.
+pub fn screen_pixels(area: Rect) -> impl Iterator<Item = (u32, u32)> {
+    let area = area.scale(SCALE).round();
+    let (left, right) = (area.x.max(0.0) as u32, area.right().max(0.0) as u32);
+    (area.y.max(0.0) as u32..area.bottom().max(0.0) as u32).flat_map(move |y| (left..right).map(move |x| (x, y)))
+}
 
 pub struct Headless<P: Program> {
     pub program: P,
@@ -427,12 +444,14 @@ impl<P: Program> Headless<P> {
     }
 
     // Draws the last frame offscreen, as the window would, with the
-    // program's 3D. The first call prepares the program.
+    // program's 3D, in the screen's pixels, SCALE of them in each of the
+    // frame's logical pixels. The first call prepares the program.
     pub fn render(&mut self, gpu: &mut Gpu) -> windows_core::Result<Image> {
         let size = self.size();
         let background = self.ui.theme().background;
         let clear = [background.r, background.g, background.b, 1.0];
-        let mut target = Offscreen::new(gpu, size.width as u32, size.height as u32, clear)?;
+        let (width, height) = ((size.width * SCALE).round() as u32, (size.height * SCALE).round() as u32);
+        let mut target = Offscreen::new(gpu, width, height, clear)?;
         let frame = target.begin()?;
         unsafe { frame.clear(clear) };
         self.record(gpu, &frame)?;
