@@ -6,12 +6,11 @@
 //     at all.
 //   - It opens with --no-activate, so it opens without taking focus from the
 //     window that has it, and typing there stays there.
-//   - It opens with --vsync, whatever its settings say, so it draws at most
-//     one frame a refresh, and waits between them instead of spinning, which
-//     keeps it light on the GPU and the CPU, for someone who's using the
-//     computer, like playing a game. --no-vsync opens it with --no-vsync
-//     instead, like for measuring frame times. A program on Library/gui-2
-//     always waits for vertical sync, and takes neither.
+//   - Its frames have no vertical sync of their own, and NVIDIA's Max Frame
+//     Rate holds them under the display's refresh rate, as the README's
+//     prerequisites say, and it waits between them instead of spinning,
+//     which keeps it light on the GPU and the CPU, for someone who's using
+//     the computer, like playing a game.
 //   - It opens with --no-input, so it doesn't start GameInput, or the helper
 //     process that GameInput starts to read keyboards and mice. Without
 //     focus, it would ignore all input anyway.
@@ -59,9 +58,6 @@ const string Usage = """
       --keep-open             Leaves the program running after the screenshot
       --debug-build           Builds with Cargo's dev profile, which turns on the
                               D3D12 debug layer
-      --no-vsync              Runs without vertical sync, drawing frames as fast
-                              as it can. Runs are vertically synced by default,
-                              and always on Library/gui-2
 
       --script <path>         Runs a script of input instead, and saves what it
                               captures in target\RunInBackground\<program>\<script>
@@ -88,7 +84,6 @@ static void Run(string[] arguments) {
     string? screenshot = null;
     var keepOpen = false;
     var debugBuild = false;
-    var verticalSync = true;
     var scripts = new List<string>();
     var allScripts = false;
     var timeout = 60.0;
@@ -114,9 +109,6 @@ static void Run(string[] arguments) {
             break;
         case "--debug-build":
             debugBuild = true;
-            break;
-        case "--no-vsync":
-            verticalSync = false;
             break;
         case "--script":
             // A path given on the command line is relative to the current directory.
@@ -180,27 +172,20 @@ static void Run(string[] arguments) {
         throw new FailureException($"cargo build failed with exit code {cargoExit}");
     }
     var exe = Path.Combine(target, debugBuild ? "debug" : "release", $"{package}.exe");
-    // Vertically synced, or not with --no-vsync, except on Library/gui-2, whose programs
-    // always are, and take neither.
-    var gui2 = DependsOn(manifest, "gui-2");
-    if (gui2 && !verticalSync) {
-        throw new FailureException($"{program} is on Library/gui-2, whose programs always wait for vertical sync, so --no-vsync can't run it without");
-    }
-    var sync = gui2 ? "" : verticalSync ? " --vsync" : " --no-vsync";
     // Light, whatever the program's settings say, so that every run starts the same way.
     // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
     // need it: gui-2's have no themes.
     var light = DependsOn(manifest, "gui-1") ? " --theme Light" : "";
 
     if (scripts.Count > 0) {
-        RunScripts(program, exe, display, sync + light + extraArguments, scripts, Path.Combine(output, program), timeout);
+        RunScripts(program, exe, display, light + extraArguments, scripts, Path.Combine(output, program), timeout);
         return;
     }
 
     // The program has no console, but writes why it couldn't start to standard error.
     var outputLog = Path.Combine(output, $"{program}Output.log");
     var errorLog = Path.Combine(output, $"{program}Errors.log");
-    using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate --no-input{sync}{light}{extraArguments}", outputLog, errorLog, keepOpen);
+    using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate --no-input{light}{extraArguments}", outputLog, errorLog, keepOpen);
     // From the start, as a window could take focus as soon as it opens.
     using var watch = new FocusWatch(process);
 

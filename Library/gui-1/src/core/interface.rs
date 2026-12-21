@@ -46,9 +46,6 @@ pub struct Environment {
     // The display's identifier, like "015JSG", and its model.
     pub display: String,
     pub display_name: String,
-    // Whether frames wait for the screen, and never tear, or present at
-    // once, and may tear, which Ctrl+Shift+Alt+F10 switches.
-    pub vertical_sync: bool,
     // Whether input comes from a script instead of the user.
     pub scripted: bool,
 }
@@ -56,7 +53,6 @@ pub struct Environment {
 // What a program asks of its window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Request {
-    ToggleVerticalSync,
     Close,
 }
 
@@ -633,12 +629,6 @@ impl Interface {
             self.active_buttons.retain(|button| input.button_down(*button));
             self.active = self.active_buttons.last().map(|button| (active, *button));
         }
-        if self.input.vertical_sync_shortcut() {
-            // The frame presents with the new setting, so the PerfBar says
-            // it from this very frame; the loop re-reads the truth after.
-            self.environment.vertical_sync = !self.environment.vertical_sync;
-            self.requests.push(Request::ToggleVerticalSync);
-        }
     }
 
     // Lays a step's tree out: finds every target, and which layer each
@@ -966,11 +956,6 @@ impl Interface {
         if self.performance.is_some() { crate::design::tokens::PERF_BAR_HEIGHT } else { 0.0 }
     }
 
-    // Whether frames wait for the screen's refresh.
-    pub fn vertical_sync(&self) -> bool {
-        self.environment.vertical_sync
-    }
-
     // Seconds since the program started: the frames' deltas added up, which
     // come at a fixed rate for scripts and tests.
     pub fn time(&self) -> f64 {
@@ -1241,7 +1226,6 @@ impl Interface {
         Value::Object(vec![
             ("Theme".to_string(), Value::from(self.theme.kind.name())),
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
-            ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
             ("Pointer".to_string(), pointer),
             ("Hovered".to_string(), name(self.hovered_name())),
             ("Pressed".to_string(), name(self.pressed_name())),
@@ -1369,13 +1353,6 @@ impl<M> Context<'_, M> {
     // step's view on.
     pub fn toggle_theme(&mut self) {
         self.inner.toggle_theme();
-    }
-
-    // Switches vertical sync, as Ctrl+Shift+Alt+F10 does, from this frame's
-    // present on.
-    pub fn toggle_vertical_sync(&mut self) {
-        self.inner.environment.vertical_sync = !self.inner.environment.vertical_sync;
-        self.inner.requests.push(Request::ToggleVerticalSync);
     }
 
     // Closes the window once the step's messages are applied: the frame's

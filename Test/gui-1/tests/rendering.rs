@@ -5,8 +5,7 @@
 // that a selection that moves leaves its old item on that frame, that a
 // release shows on its own frame, that a context menu's items look like a
 // menu's, that a popup is drawn past the edge of the scroll area that its
-// widget is in, WinUI's glyphs for chevrons, whether the
-// PerfBar says that vertical sync is on, the PerfBar's colors in each theme,
+// widget is in, WinUI's glyphs for chevrons, the PerfBar's colors in each theme,
 // the page for an unsupported setup, and the pointer that a window draws
 // while it has focus. Frames are drawn in the screen's pixels, SCALE of them
 // in each logical pixel, which logical_pixel and screen_pixels find under
@@ -16,7 +15,7 @@ use gui_1::controls::MENU_BAR_HEIGHT;
 use gui_1::graphics::{AdapterChoice, Gpu, Image, write_png};
 use gui_1::tokens::{PERF_BAR_HEIGHT, SCALE, WINDOW_WIDTH};
 use gui_1::{
-    Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, Palette,
+    Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, ListView, MenuBar, MenuItem, MouseButton, Palette,
     Point, Program, RadioGroup, Rect, ScrollArea, Segmented, SelectorBar, Sense, Slider, Text, Theme, ThemeKind, ToggleSwitch, Tree, Ui, View, Widget, logical_pixel, screen_pixels,
     unsupported_setup,
 };
@@ -519,29 +518,6 @@ fn chevrons_are_winui_s_glyphs() {
     save(&crop(&image, Rect::new(more.x, more.y, 700.0 - more.x, 360.0 - more.y), 3), "Chevrons");
     assert!(same_around(&image, chevron, Point::new(620.0, 320.0), 10), "the submenu's chevron isn't U+E974");
 }
-#[test]
-fn the_perf_bar_says_whether_vertical_sync_is_on() {
-    let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let mut app = Headless::new(Page);
-    // A second of frames, so that the PerfBar has a frame rate to show.
-    app.wait(1.0);
-    let on = app.render(&mut gpu).unwrap();
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    let off = app.render(&mut gpu).unwrap();
-    save(&on, "VerticalSyncOn");
-    save(&off, "VerticalSyncOff");
-    // "VSync = on" turns to "VSync = off" right after the other stats, which
-    // start at the bar's left, so in its left half, and nothing else along
-    // the bar changes: only "n " to "ff", two characters of Cascadia Mono, a
-    // few logical pixels over 8 each.
-    let changed: Vec<u32> = (0..off.width).filter(|&x| (0..PERF_BAR_ROWS).any(|y| off.pixel(x, y) != on.pixel(x, y))).collect();
-    let (Some(&first), Some(&last)) = (changed.first(), changed.last()) else {
-        panic!("the PerfBar didn't change");
-    };
-    assert!(last - first < (30.0 * SCALE) as u32, "{first}..={last}");
-    assert!(last < off.width / 2, "{first}..={last}");
-}
-
 #[test]
 fn the_perf_bar_is_black_on_white_in_the_light_theme_and_white_on_black_in_the_dark() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();

@@ -868,17 +868,14 @@ fn menus_run_commands() {
     assert_eq!(text(&app, "Shader").as_deref(), Some("Unlit"));
 }
 
+// Vertical sync is the NVIDIA Control Panel's, so the View menu has nothing
+// to switch it with.
 #[test]
-fn ctrl_shift_alt_f10_and_the_view_menu_switch_vertical_sync_once() {
-    let mut app = modeler("VerticalSync");
-    // The library switches it on Ctrl+Shift+Alt+F10, which never reaches the
-    // modeler, so one press switches it once, from the on that it starts as.
-    assert!(app.vertical_sync());
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(!app.vertical_sync());
+fn the_view_menu_has_no_vertical_sync() {
+    let mut app = modeler("ViewMenu");
     app.click("Menu/View");
-    app.click("Menu/View/Menu/VSync");
-    assert!(app.vertical_sync());
+    assert!(app.has_target("Menu/View/Menu/Dark theme"));
+    assert!(!app.has_target("Menu/View/Menu/VSync"));
 }
 
 #[test]

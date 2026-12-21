@@ -54,7 +54,6 @@ fn menus() -> Vec<(&'static str, Vec<MenuItem<Message>>)> {
     ];
     let theme = vec![command("Dark theme").accelerator("F9"), command("Tooltips").accelerator("F2")];
     let view = vec![
-        command("VSync"),
         MenuItem::submenu("Theme", theme).icon(Icon::Color),
         MenuItem::separator(),
         MenuItem::new("Disabled").enabled(false),

@@ -95,8 +95,6 @@ impl<P: Program> Headless<P> {
             closed: false,
         };
         headless.ui.environment.scripted = true;
-        // Frames would wait for vertical sync, as a real run's start out.
-        headless.ui.environment.vertical_sync = true;
         headless.ui.performance = Some(Performance::without_latency("none in a test"));
         headless.run_frame();
         headless
@@ -125,12 +123,6 @@ impl<P: Program> Headless<P> {
 
     pub fn size(&self) -> Size {
         self.custom_size.unwrap_or(Size::new(WINDOW_WIDTH, WINDOW_HEIGHT))
-    }
-
-    // Whether frames would wait for vertical sync, which a test's frames
-    // start with, as a real run's do, and Ctrl+Shift+Alt+F10 switches.
-    pub fn vertical_sync(&self) -> bool {
-        self.ui.vertical_sync()
     }
 
     // Whether the program closed its window with Context::close.
@@ -173,10 +165,6 @@ impl<P: Program> Headless<P> {
     fn take_requests(&mut self) {
         for request in std::mem::take(&mut self.ui.requests) {
             match request {
-                // The environment already switched when the request was
-                // made, so the frame that asked says the new setting; a
-                // window would switch its presenter here.
-                Request::ToggleVerticalSync => {}
                 Request::Close => self.closed = true,
             }
         }

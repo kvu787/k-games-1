@@ -10,7 +10,7 @@
 //     let shell = tree.shell(ui, AppBar::new(Icon::Settings, "Settings"), false, Some(vec![Status::text("Ready")]));
 //     // Cards in shell.page.
 
-use crate::application::performance::{Run, SEPARATOR};
+use crate::application::performance::Run;
 use crate::application::program::Notice;
 use crate::core::interaction::{Interaction, Part, Sense};
 use crate::core::interface::{Interface, Ui};
@@ -356,9 +356,8 @@ fn notice_bar<M: Clone + 'static>(notice: &Notice) -> InfoBar<M> {
 
 impl Interface {
     // Draws the PerfBar along the top of the window: the frames a second,
-    // the input latency's mean from GameInput's readings to the screen, how
-    // frames reach the screen and whether they wait for vertical sync, in
-    // sections that |s separate, one after another from the left, set in
+    // the input latency's mean from GameInput's readings to the screen, and
+    // how frames reach the screen, in sections that |s separate, one after another from the left, set in
     // Cascadia Mono, in fields whose widths never change, so that every
     // label and value stays in the same columns. It's pure black and white:
     // black on white in the light theme, and white on black in the dark one.
@@ -376,9 +375,6 @@ impl Interface {
             ThemeKind::Light => (Color::hex(0xFFFFFF), Color::hex(0x000000)),
             ThemeKind::Dark => (Color::hex(0x000000), Color::hex(0xFFFFFF)),
         };
-        // Vertical sync from this frame on, as Ctrl+Shift+Alt+F10 switches
-        // it, not as of the summary, as wide whether it's on or off.
-        let vertical_sync = if self.environment.vertical_sync { "on " } else { "off" };
         {
             let mut painter = self.painter();
             // Opaque, even over a 3D view.
@@ -392,10 +388,9 @@ impl Interface {
                 color: text,
             };
             let columns = ((bar.width - PAGE_PADDING * 2.0) / grid.advance).floor() as usize;
-            // The stats from the first column, then vertical sync, then why
-            // there's no input latency, if there isn't.
-            let vertical_sync = [(SEPARATOR, false), ("VSync = ", false), (vertical_sync, true)];
-            grid.draw(&mut painter, columns, runs(&summary.stats).chain(vertical_sync).chain(runs(&summary.note)));
+            // The stats from the first column, then why there's no input
+            // latency, if there isn't.
+            grid.draw(&mut painter, columns, runs(&summary.stats).chain(runs(&summary.note)));
         }
         self.performance = Some(performance);
     }

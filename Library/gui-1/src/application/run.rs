@@ -10,17 +10,14 @@
 // reaches the screen. While the window is minimized, the loop waits for
 // messages instead, which stops it drawing.
 //
-// Programs start in the theme and vertical sync that their Settings.json
-// says, unless the command line says otherwise, and the cursor's mode that
-// it says, in borderless fullscreen, the one supported setup.
+// Programs start in the theme that their Settings.json says, unless the
+// command line says otherwise, and the cursor's mode that it says, in
+// borderless fullscreen, the one supported setup.
 //
-// With vertical sync on, frames present at the screen's refreshes, and
-// DXGI's queue has room again only once the last frame has gone to the
-// screen, so the loop waits for that, and for messages, instead of spinning:
-// a frame couldn't begin any sooner, and the input is still read as soon as
-// one can. Ctrl+Shift+Alt+F10 switches it on and off. Without it, frames
-// present as soon as they're drawn, and may tear, and the loop spins, for the
-// lowest latency.
+// Frames present with vertical sync, as the presenter starts, and DXGI's
+// queue has room again only once the last frame has gone to the screen, so
+// the loop waits for that, and for messages, instead of spinning: a frame
+// couldn't begin any sooner, and the input is still read as soon as one can.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -138,13 +135,11 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // before the renderer's buffers and the program's resources go.
     let mut renderer = Renderer::new(&gpu).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
-    presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        vertical_sync: common.vertical_sync,
         scripted,
     };
     let mut title = program.title();
@@ -181,14 +176,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
         }
         if !presenter.poll_ready(&gpu) {
-            // With vertical sync, the loop waits for the GPU and DXGI
-            // instead of spinning, which ends as soon as a frame can begin,
-            // or a message comes. Without it, the loop spins, so that the
-            // frame begins the moment that it can, without a thread's
-            // wake-up.
-            if presenter.vsync() {
-                presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
-            }
+            // The loop waits for the GPU and DXGI instead of spinning, which
+            // ends as soon as a frame can begin, or a message comes.
+            presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
 
@@ -227,10 +217,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
-                Request::ToggleVerticalSync => {
-                    presenter.set_vsync(!presenter.vsync());
-                    ui.environment.vertical_sync = presenter.vsync();
-                }
                 Request::Close => closed = true,
             }
         }

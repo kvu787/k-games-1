@@ -75,7 +75,6 @@ pub enum Command {
     ToggleXray,
     ToggleGrid,
     ToggleTheme,
-    VerticalSync,
 }
 
 // Each command's label, which menus show and return, and its shortcuts, of
@@ -138,7 +137,6 @@ pub const COMMANDS: &[(Command, &str, &[&str])] = &[
     (Command::ToggleXray, "X-ray", &["Alt+Z"]),
     (Command::ToggleGrid, "Grid", &["Shift+G"]),
     (Command::ToggleTheme, "Dark theme", &["F9"]),
-    (Command::VerticalSync, "VSync", &[]),
 ];
 
 impl Command {
@@ -450,7 +448,6 @@ impl Modeler {
             Command::ToggleXray => self.xray = !self.xray,
             Command::ToggleGrid => self.grid = !self.grid,
             Command::ToggleTheme => ui.toggle_theme(),
-            Command::VerticalSync => ui.toggle_vertical_sync(),
         }
     }
 

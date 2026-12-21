@@ -9,8 +9,6 @@
 
 - For 3D models, only use SimplePaint or unlit shader.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
-  - `Ctrl + Shift + Alt + F10`: Toggles VSync on and off, in `Library/gui-1` only.
-    - `Library/gui-2`'s frames always wait for VSync, so there it's keys like any others.
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
   - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
     - Closing the window from its taskbar button does the same.

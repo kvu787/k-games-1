@@ -1126,46 +1126,20 @@ impl Program for Recorder {
     }
 }
 
-// Ctrl+Shift+Alt+F10's very frame already says the new setting, and the
-// program gets the modifiers, but neither F10's press nor its release.
+// There's no vertical sync to switch: F10, however it's pressed, even with
+// Ctrl, Shift and Alt held, is a key like any other, which reaches the
+// program, and the state says nothing of vertical sync.
 #[test]
-fn ctrl_shift_alt_f10_switches_vertical_sync_on_its_own_frame_and_never_reaches_the_program() {
-    let mut app = Headless::new(Recorder::default());
-    app.queue(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]).frame();
-    assert!(!app.vertical_sync());
-    assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(false)));
-    assert_eq!(app.program.pressed, [Key::CONTROL, Key::SHIFT, Key::ALT]);
-    assert!(!app.ui.input().key_down(Key::F10));
-    app.send(&[Event::KeyReleased(Key::F10)]);
-    assert!(app.program.released.is_empty());
-    assert!(!app.vertical_sync());
-}
-
-// F10 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which switches nothing.
-#[test]
-fn f10_otherwise_is_only_a_key() {
+fn f10_is_only_a_key() {
     let mut app = Headless::new(Recorder::default());
     app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
     app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
-    app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
-    assert!(app.vertical_sync());
-    assert_eq!(app.program.pressed, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
+    app.send(&[Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::F10)]);
+    assert!(app.ui.input().key_down(Key::F10));
+    app.send(&[Event::KeyReleased(Key::F10)]);
+    assert_eq!(app.program.pressed, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::SHIFT, Key::F10]);
     assert_eq!(app.program.released, [Key::F10; 3]);
-}
-
-#[test]
-fn ctrl_shift_alt_f10_switches_vertical_sync_even_while_a_text_field_has_focus() {
-    let mut app = Headless::new(Test::default());
-    // It starts on, as Headless::new starts a program.
-    assert!(app.vertical_sync());
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(!app.vertical_sync());
-    assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(false)));
-    app.click("Field").key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(app.vertical_sync());
-    assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(true)));
-    assert!(app.program.text.is_empty());
+    assert!(app.ui.state().get("VerticalSync").is_none());
 }
 
 #[test]

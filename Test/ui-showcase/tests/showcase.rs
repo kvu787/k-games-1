@@ -476,15 +476,15 @@ fn ctrl_r_resets_every_widget() {
     assert_eq!(app.program.log.front().map(String::as_str), Some("Reset every widget"));
 }
 
+// Vertical sync is the NVIDIA Control Panel's, so the View menu has nothing
+// to switch it with, and the state says nothing of it.
 #[test]
-fn ctrl_shift_alt_f10_and_the_view_menu_switch_vertical_sync() {
+fn the_view_menu_has_no_vertical_sync() {
     let mut app = showcase();
-    assert!(app.vertical_sync());
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(!app.vertical_sync());
-    assert_eq!(interface(&app, "VerticalSync"), Some(Value::Bool(false)));
-    app.click("Menu/View").click("Menu/View/Menu/VSync");
-    assert!(app.vertical_sync());
+    app.click("Menu/View");
+    assert!(app.has_target("Menu/View/Menu/Theme"));
+    assert!(!app.has_target("Menu/View/Menu/VSync"));
+    assert_eq!(interface(&app, "VerticalSync"), None);
 }
 
 #[test]

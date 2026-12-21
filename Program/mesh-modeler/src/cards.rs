@@ -164,7 +164,6 @@ fn menu_bar(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, bar: Rect)
         item(m, Command::ToggleGrid, None),
         MenuItem::separator(),
         item(m, Command::ToggleTheme, Some(Icon::Moon)),
-        item(m, Command::VerticalSync, None).checked(ui.vertical_sync()),
     ];
     let menus = vec![("File", file), ("Edit", edit), ("Mesh", mesh), ("Paint", paint), ("View", view)];
     let menu = MenuBar::new(menus);
