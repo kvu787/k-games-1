@@ -44,22 +44,17 @@ fn run() -> Result<(), String> {
     let area = display_area(arguments.display.as_deref())?;
     let window = window::create(area, arguments.activate)
         .map_err(|error| format!("Couldn't open the window: {error}"))?;
-    let mut renderer = Renderer::new(window, arguments.vsync)
+    let mut renderer = Renderer::new(window)
         .map_err(|error| format!("Couldn't set up Direct3D 12: {error}"))?;
 
     while window::handle_messages() {
         // A frame can't begin until DXGI can take another frame and the GPU
-        // has finished the last one. With vertical sync, the loop waits for
-        // that, or for a message, which it handles at once, and checks
-        // again. Without it, the loop spins instead, so that the frame
-        // begins the moment that it can, without waiting for the thread to
-        // wake.
+        // has finished the last one. The loop waits for that, or for a
+        // message, which it handles at once, and checks again.
         if !renderer.poll_ready() {
-            if arguments.vsync {
-                renderer
-                    .wait_ready()
-                    .map_err(|error| format!("Couldn't wait for a frame: {error}"))?;
-            }
+            renderer
+                .wait_ready()
+                .map_err(|error| format!("Couldn't wait for a frame: {error}"))?;
             continue;
         }
         // Input, once the program reads any, is read here, right as the
@@ -98,8 +93,6 @@ struct Arguments {
     display: Option<String>,
     // Whether the window takes focus as it opens.
     activate: bool,
-    // Whether frames wait for the display's refresh.
-    vsync: bool,
 }
 
 impl Arguments {
@@ -107,7 +100,6 @@ impl Arguments {
         let mut arguments = Arguments {
             display: None,
             activate: true,
-            vsync: true,
         };
         let mut words = std::env::args().skip(1);
         while let Some(word) = words.next() {
@@ -120,8 +112,6 @@ impl Arguments {
                     );
                 }
                 "--no-activate" => arguments.activate = false,
-                "--vsync" => arguments.vsync = true,
-                "--no-vsync" => arguments.vsync = false,
                 // RunInBackground passes it to every program. This one reads
                 // no input yet, so it changes nothing.
                 "--no-input" => {}

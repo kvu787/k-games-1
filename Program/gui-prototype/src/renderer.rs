@@ -3,8 +3,9 @@
 // drawn into the other.
 //
 // A frame can begin once DXGI can take another frame, and the GPU has
-// finished the last one. With vertical sync, that's once the last frame has
-// gone to the screen, so there's one frame a refresh. poll_ready says whether
+// finished the last one. Frames have no vertical sync of their own: the
+// NVIDIA Control Panel's syncs them, with G-SYNC, and NVIDIA's Max Frame Rate
+// holds each in Present until its cap lets it go. poll_ready says whether
 // a frame can begin, without waiting, and wait_ready waits until one might,
 // or a message comes for the window, so that the main loop handles the
 // window's messages while it waits.
@@ -13,8 +14,7 @@
 //
 // 1. Records the frame's commands in a command list: clear the back buffer
 //    to a color.
-// 2. Has the GPU run them, and presents the back buffer, which goes to the
-//    screen at the next refresh, or at once without vertical sync.
+// 2. Has the GPU run them, and presents the back buffer, at once.
 // 3. Has the GPU set the fence once it's finished the frame, so that the
 //    next frame begins only then, as it records its commands into the same
 //    memory.
@@ -28,8 +28,8 @@ use windows_core::{Error, Interface, PCWSTR, Result};
 
 const BUFFER_COUNT: u32 = 2;
 
-// DXGI's frame latency waitable object, and frames that tear without
-// vertical sync.
+// DXGI's frame latency waitable object, and frames that may tear, which
+// every frame asks for.
 const SWAP_CHAIN_FLAGS: u32 = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32
     | DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING as u32;
 
@@ -59,13 +59,12 @@ pub struct Renderer {
     fence_value: u64,
     // Set once the fence reaches a value, for a thread to wait on.
     fence_event: HANDLE,
-    vsync: bool,
     // Only with the debug layer.
     info_queue: Option<ID3D12InfoQueue>,
 }
 
 impl Renderer {
-    pub fn new(window: HWND, vsync: bool) -> Result<Renderer> {
+    pub fn new(window: HWND) -> Result<Renderer> {
         unsafe {
             let debug = cfg!(debug_assertions) && enable_debug_layer();
             let factory: IDXGIFactory6 = create(|iid, factory| CreateDXGIFactory2(0, iid, factory))?;
@@ -159,7 +158,6 @@ impl Renderer {
                 fence,
                 fence_value: 0,
                 fence_event,
-                vsync,
                 info_queue,
             })
         }
@@ -241,15 +239,12 @@ impl Renderer {
             ));
             self.list.Close().ok()?;
 
-            // 2. A sync interval of 1 waits for the next refresh, and 0
-            //    doesn't.
+            // 2. A sync interval of 0, which doesn't wait for the next
+            //    refresh, and allowed to tear.
             self.queue.ExecuteCommandLists(1, &Some(self.list.cast()?));
-            let (sync_interval, flags) = if self.vsync {
-                (1, 0)
-            } else {
-                (0, DXGI_PRESENT_ALLOW_TEARING)
-            };
-            self.swap_chain.Present(sync_interval, flags).ok()?;
+            self.swap_chain
+                .Present(0, DXGI_PRESENT_ALLOW_TEARING)
+                .ok()?;
         }
 
         // 3.
