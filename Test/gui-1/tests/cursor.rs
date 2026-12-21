@@ -4,7 +4,7 @@
 // what the facts describe, and tests never take focus.
 
 use gui_1::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
-use windows_api_raw::{POINT, RECT};
+use windows_bindings_raw::{POINT, RECT};
 
 use CursorAction::{Confine, Hide, Place, PlacePointer, Release, Show};
 

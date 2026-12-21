@@ -33,16 +33,16 @@ Drawing a frame, in `renderer.rs`:
 3. It has the GPU set a fence once it's finished the frame, so that the next frame begins only
    then, as it reuses the command list's memory.
 
-The swap chain lets one frame wait for the screen at a time, so with vertical sync, DXGI can take
-another frame once the last one has gone to the screen, and there's one frame a refresh. Nearly
-all of each pass is the wait in step 2, since the frame itself takes the GPU microseconds.
+Every frame presents at once, allowed to tear, without vertical sync of its own: the NVIDIA Control
+Panel's Vertical Sync syncs it, with G-SYNC, and NVIDIA's Max Frame Rate holds it in `Present` until
+its cap lets it go, as the [README's prerequisites](../../README.md#prerequisites) say. The swap
+chain lets one frame wait at a time, so DXGI can take another once it has let the last one go.
+Nearly all of each pass is the wait in step 2, since the frame itself takes the GPU microseconds.
 
 This is how KGames' other programs pace their frames, for the lowest input latency (see
 [Library/graphics](../../Library/graphics/README.md#pacing)). The loop waits nowhere else, and
 messages end its wait, so the window answers them at once, and input, once the program reads any,
-is read right as a frame begins, so that it doesn't age during the wait. Without vertical sync, the
-loop doesn't wait in step 2, but checks again at once, so that a frame begins the moment that it
-can, without waiting for the thread to wake.
+is read right as a frame begins, so that it doesn't age during the wait.
 
 It draws with the GPU that the window's display is plugged into: the adapter that has the display
 as one of its outputs. Drawn by another GPU, like a laptop's other one, every frame would be
@@ -63,6 +63,4 @@ GuiPrototype and runs it on the primary display, in the foreground. Coding agent
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `--display <id>` | The identifier of the display to open on, as [IdentifyDisplays](../identify-displays/README.md) prints it. The primary display by default |
 | `--no-activate`  | Opens the window beneath the other windows, without taking focus                                                                          |
-| `--vsync`        | Frames wait for the display's refresh, and never tear. The default                                                                        |
-| `--no-vsync`     | Frames present at once, as fast as the GPU draws them, and may tear                                                                       |
 | `--no-input`     | Changes nothing yet. RunInBackground passes it to every program                                                                           |

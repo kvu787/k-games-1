@@ -3,7 +3,7 @@
 // never shown, so nothing opens on a display, and nothing takes focus.
 
 use gui_2::{CursorMode, Window};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // Until its first frame is presented, a window shows what it paints with GDI,
 // which is white wherever Windows asks it to: printed into a bitmap, as
@@ -14,19 +14,19 @@ fn a_window_shows_white_before_its_first_frame() {
         let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
         let window = Window::create("Background", monitor, true).unwrap();
         let (width, height) = window.client_size();
-        let screen = GetDC(None);
-        let memory = CreateCompatibleDC(Some(screen));
+        let screen = GetDC(std::ptr::null_mut());
+        let memory = CreateCompatibleDC(screen);
         // A new bitmap is black, so only what the window paints is white.
         let bitmap = CreateCompatibleBitmap(screen, width as i32, height as i32);
-        let previous = SelectObject(memory, HGDIOBJ(bitmap.0));
+        let previous = SelectObject(memory, bitmap as HGDIOBJ);
         let flags = (PRF_CLIENT | PRF_ERASEBKGND) as isize;
-        SendMessageW(window.hwnd(), WM_PRINT as u32, WPARAM(memory.0 as usize), LPARAM(flags));
+        SendMessageW(window.hwnd(), WM_PRINT as u32, memory as WPARAM, flags);
         let points = [(0, 0), (width / 2, height / 2), (width - 1, height - 1)];
-        let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32).0).collect();
+        let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32)).collect();
         SelectObject(memory, previous);
-        let _ = DeleteObject(HGDIOBJ(bitmap.0));
+        let _ = DeleteObject(bitmap as HGDIOBJ);
         let _ = DeleteDC(memory);
-        ReleaseDC(None, screen);
+        ReleaseDC(std::ptr::null_mut(), screen);
         assert_eq!(pixels, vec![0x00FF_FFFF; points.len()], "the client area at {points:?}, as 0x00BBGGRR");
     }
 }
@@ -64,7 +64,7 @@ fn a_window_moved_off_its_display_says_so() {
         assert!(!about_the_client_area(&window.setup_problems()), "{:?}", window.setup_problems());
         let area = window.cursor_area().unwrap();
         let flags = (SWP_NOSIZE | SWP_NOACTIVATE) as u32;
-        assert!(SetWindowPos(window.hwnd(), None, area.left + 10, area.top, 0, 0, flags).as_bool());
+        assert!(SetWindowPos(window.hwnd(), std::ptr::null_mut(), area.left + 10, area.top, 0, 0, flags).as_bool());
         assert!(about_the_client_area(&window.setup_problems()), "{:?}", window.setup_problems());
     }
 }
@@ -99,7 +99,7 @@ fn a_window_hands_on_pc_latency_stats_ping() {
         let ping = RegisterWindowMessageW(windows_core::w!("PC_Latency_Stats_Ping"));
         assert_ne!(ping, 0);
         let hwnd = window.hwnd();
-        let post = || assert!(PostMessageW(Some(hwnd), ping, WPARAM(0), LPARAM(0)).as_bool());
+        let post = || assert!(PostMessageW(hwnd, ping, 0, 0).as_bool());
 
         post();
         window.pump();
@@ -118,12 +118,12 @@ fn a_window_hands_on_pc_latency_stats_ping() {
         assert_ne!(other, 0);
         window.pump();
         post();
-        assert!(PostMessageW(Some(hwnd), other, WPARAM(0), LPARAM(0)).as_bool());
+        assert!(PostMessageW(hwnd, other, 0, 0).as_bool());
         post();
         assert!(window.take_ping());
         assert!(!window.take_ping());
         let mut message = MSG::default();
-        assert!(PeekMessageW(&mut message, Some(hwnd), other, other, PM_REMOVE as u32).as_bool());
+        assert!(PeekMessageW(&mut message, hwnd, other, other, PM_REMOVE as u32).as_bool());
         window.pump();
         assert!(!window.take_ping());
     }

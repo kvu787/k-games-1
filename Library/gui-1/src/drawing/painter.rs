@@ -20,6 +20,9 @@ const KIND_GLYPH: u32 = 1;
 const KIND_LINE: u32 = 2;
 const KIND_ARC: u32 = 3;
 const KIND_POLYGON: u32 = 4;
+// With the kind: a shape that the renderer draws where it is, in parts of the
+// screen's pixels, without rounding its edges to them (see Interface.hlsl).
+const UNSNAPPED: u32 = 0x100;
 
 // One quad for the GPU, laid out as Interface.hlsl's Instance.
 #[repr(C)]
@@ -32,7 +35,8 @@ pub struct Instance {
     pub radii: [f32; 4],
     // The border's width on each side: left, top, right, bottom.
     pub border: [f32; 4],
-    // The fill's gradient, from (x, y) to (z, w), in the window's pixels.
+    // The fill's gradient, from (x, y) to (z, w), in the window's logical
+    // pixels, like the rest.
     pub fill_line: [f32; 4],
     // The border's gradient, from (x, y) to (z, w).
     pub border_line: [f32; 4],
@@ -234,6 +238,8 @@ pub struct DrawList {
     pub(crate) points: Vec<[f32; 2]>,
     clip_stack: Vec<u16>,
     layer: Layer,
+    // Whether what's drawn now is UNSNAPPED.
+    unsnapped: bool,
 }
 
 impl DrawList {
@@ -303,7 +309,8 @@ impl DrawList {
     }
 
     fn push(&mut self, kind: u32, mut instance: Instance) {
-        instance.kind = kind | (self.clip_index() << 16);
+        let unsnapped = if self.unsnapped { UNSNAPPED } else { 0 };
+        instance.kind = kind | unsnapped | (self.clip_index() << 16);
         self.layers[self.layer as usize].push(instance);
     }
 }
@@ -327,6 +334,15 @@ impl<'a> Painter<'a> {
 
     pub fn set_layer(&mut self, layer: Layer) {
         self.list.set_layer(layer);
+    }
+
+    // Draws without rounding shapes' edges to the screen's pixels, as the
+    // renderer does otherwise, for what's drawn where it is in parts of a
+    // pixel, like the pointer, whose shapes and lines then move together.
+    pub fn unsnapped(&mut self, draw: impl FnOnce(&mut Self)) {
+        let before = std::mem::replace(&mut self.list.unsnapped, true);
+        draw(self);
+        self.list.unsnapped = before;
     }
 
     pub fn clip(&self) -> Rect {

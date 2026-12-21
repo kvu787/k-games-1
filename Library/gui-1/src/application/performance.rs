@@ -37,7 +37,8 @@ const MATCH_SECONDS: f64 = 0.005;
 // How the display took the newest frame: at once, when Windows' events say
 // that its flip was immediate, or at its next refresh. An immediate flip
 // tears without a variable refresh rate, but not with G-SYNC, which starts a
-// new refresh for the frame, so it's immediate with vertical sync on too.
+// new refresh for the frame, so it's immediate with the NVIDIA Control
+// Panel's vertical sync on too.
 const IMMEDIATE: &str = "immediate";
 const AT_REFRESH: &str = "at refresh";
 // The PerfBar's fields' widths, in characters: frames a second and times in
@@ -105,10 +106,9 @@ pub struct Summary {
     pub mode: PresentMode,
     pub immediate: bool,
     // What the PerfBar says, made here when the summary is: the runs that it
-    // starts with, at its left, which it follows with whether vertical sync
-    // is on, and why there's no input latency, if there isn't, after that, at
-    // its end, so that the stats before it stay in their columns whether it's
-    // there or not.
+    // starts with, at its left, and why there's no input latency, if there
+    // isn't, after that, at its end, so that the stats before it stay in
+    // their columns whether it's there or not.
     pub stats: Vec<Run>,
     pub note: Vec<Run>,
 }

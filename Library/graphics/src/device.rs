@@ -3,9 +3,11 @@
 // asks for it, an NVIDIA Streamline session, for Reflex, which its swap
 // chains present through (see Library/streamline).
 
-use windows_api::check_handle;
-use windows_api_raw::*;
-use windows_core::{Error, Interface, Result};
+use std::ptr::null_mut;
+
+use windows_api::{check_handle, create};
+use windows_bindings_raw::*;
+use windows_core::{Error, Interface, PCWSTR, Result};
 
 // Which GPU draws.
 #[derive(Clone, Copy, Debug)]
@@ -144,7 +146,7 @@ impl Gpu {
             let _making = MAKING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             let debug = cfg!(debug_assertions) && *DEBUG_LAYER.get_or_init(|| enable_debug_layer());
             let flags = if debug { DXGI_CREATE_FACTORY_DEBUG as u32 } else { 0 };
-            let factory: IDXGIFactory6 = CreateDXGIFactory2(flags)?;
+            let factory: IDXGIFactory6 = create(|iid, factory| CreateDXGIFactory2(flags, iid, factory))?;
             let (adapter, device) = create_device(&factory, choice)?;
             let mut description = DXGI_ADAPTER_DESC1::default();
             adapter.GetDesc1(&mut description).ok()?;
@@ -160,8 +162,8 @@ impl Gpu {
                 None => device.CreateCommandQueue(&QUEUE)?,
             };
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
-            let fence_event = CreateEventW(None, false, false, None);
-            check_handle(fence_event.0)?;
+            let fence_event = CreateEventW(null_mut(), false.into(), false.into(), PCWSTR::null());
+            check_handle(fence_event)?;
             let setup_allocator: ID3D12CommandAllocator =
                 device.CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT)?;
             let setup_list: ID3D12GraphicsCommandList =
@@ -294,7 +296,7 @@ impl Gpu {
             record(&self.setup_list);
             self.setup_list.Close().ok()?;
             self.queue
-                .ExecuteCommandLists(&[Some(self.setup_list.cast::<ID3D12CommandList>()?)]);
+                .ExecuteCommandLists(1, &Some(self.setup_list.cast::<ID3D12CommandList>()?));
         }
         self.flush()?;
         self.report_messages();
@@ -413,10 +415,7 @@ static DEBUG_LAYER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 // feature is installed.
 unsafe fn enable_debug_layer() -> bool {
     unsafe {
-        let mut debug: Option<ID3D12Debug> = None;
-        if D3D12GetDebugInterface(&mut debug).is_ok()
-            && let Some(debug) = debug
-        {
+        if let Ok(debug) = create::<ID3D12Debug>(|iid, debug| D3D12GetDebugInterface(iid, debug)) {
             debug.EnableDebugLayer();
             return true;
         }
@@ -461,13 +460,8 @@ unsafe fn create_device(
 
         let mut last_error = Error::new(E_FAIL, "no GPU supports Direct3D 12");
         for adapter in candidates {
-            let mut device: Option<ID3D12Device> = None;
-            match D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut device) {
-                Ok(()) => {
-                    if let Some(device) = device {
-                        return Ok((adapter, device));
-                    }
-                }
+            match create(|iid, device| D3D12CreateDevice(adapter.as_raw(), D3D_FEATURE_LEVEL_11_0, iid, device)) {
+                Ok(device) => return Ok((adapter, device)),
                 Err(error) => last_error = error,
             }
         }
@@ -479,14 +473,10 @@ unsafe fn drives_monitor(adapter: &IDXGIAdapter1, monitor: HMONITOR) -> bool {
     unsafe {
         let mut index = 0;
         loop {
-            let mut output: Option<IDXGIOutput> = None;
-            if adapter.EnumOutputs(index, &mut output).is_err() {
-                return false;
-            }
-            index += 1;
-            let Some(output) = output else {
+            let Ok(output) = adapter.EnumOutputs(index) else {
                 return false;
             };
+            index += 1;
             let mut description = DXGI_OUTPUT_DESC::default();
             if output.GetDesc(&mut description).is_ok() && description.Monitor == monitor {
                 return true;

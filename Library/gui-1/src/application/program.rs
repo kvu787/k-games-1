@@ -79,9 +79,9 @@ pub trait Program {
     }
 }
 
-// How the library runs a program. Every program starts in the theme and
-// vertical sync that its Settings.json says, unless the command line says
-// otherwise, and F9 and Ctrl+Shift+Alt+F10 switch them.
+// How the library runs a program. Every program starts in the theme that
+// its Settings.json says, unless the command line says otherwise, and F9
+// switches it.
 #[derive(Clone, Debug)]
 pub struct Options {
     // The program's name, like "GameInputDemo".
@@ -131,8 +131,8 @@ pub struct Startup {
     // Settings.json, which the program reads its own settings from.
     pub settings: Settings,
     // The settings that every program has, which were read from `settings`
-    // first, as the command line overrides them: the display, vertical sync
-    // and theme that the program starts in. `display` is the setting's,
+    // first, as the command line overrides them: the display and theme that
+    // the program starts in. `display` is the setting's,
     // which --display overrides with a display that must be connected.
     pub common: CommonSettings,
     // Where the program reads and writes its files: its folder, or a
@@ -204,9 +204,6 @@ pub struct Arguments {
     pub display: Option<String>,
     // Opens without taking focus.
     pub no_activate: bool,
-    // Whether frames wait for vertical sync, with --vsync or --no-vsync,
-    // whatever the VerticalSync setting says, like for test runs.
-    pub vsync: Option<bool>,
     // The theme to start in, with --theme, whatever the Theme setting says,
     // so that test runs start the same way whatever someone set for
     // themselves.
@@ -231,8 +228,6 @@ impl Arguments {
             match argument.as_str() {
                 "--display" => parsed.display = Some(value("--display")?),
                 "--no-activate" => parsed.no_activate = true,
-                "--vsync" => parsed.vsync = Some(true),
-                "--no-vsync" => parsed.vsync = Some(false),
                 "--theme" => parsed.theme = Some(choose("--theme", value("--theme")?, &[ThemeKind::Light, ThemeKind::Dark], ThemeKind::name)?),
                 "--no-input" => parsed.no_input = true,
                 "--script" => parsed.script = Some(PathBuf::from(value("--script")?)),
@@ -240,7 +235,7 @@ impl Arguments {
                 other if own.contains(&other) => parsed.own.push(other.to_string()),
                 other => {
                     return Err(format!(
-                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --vsync or --no-vsync, --theme <Light or Dark>, and --script <path> with --output <folder>."
+                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --theme <Light or Dark>, and --script <path> with --output <folder>."
                     ));
                 }
             }
@@ -252,11 +247,8 @@ impl Arguments {
     }
 
     // Overrides the settings that every program has with what the command
-    // line says, of vertical sync and the theme.
+    // line says, of the theme.
     pub fn override_settings(&self, common: &mut CommonSettings) {
-        if let Some(vsync) = self.vsync {
-            common.vertical_sync = vsync;
-        }
         if let Some(theme) = self.theme {
             common.theme = theme;
         }

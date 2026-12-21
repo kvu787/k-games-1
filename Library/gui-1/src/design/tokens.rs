@@ -128,7 +128,13 @@ pub const CARD_HEADER_GAP: f32 = SPACE_S;
 // The gap between a card's form rows.
 pub const FORM_ROW_GAP: f32 = SPACE_M;
 
-// The window's client area in the one supported setup: borderless
-// fullscreen on a 2560 × 1440 display.
+// The window's client area in the one supported setup, in logical pixels:
+// borderless fullscreen on a 3840 × 2160 display at 150% scale, which is
+// 2560 × 1440 logical pixels. Everything in the interface, like its layout,
+// its input and its draw list, is in logical pixels.
 pub const WINDOW_WIDTH: f32 = 2560.0;
 pub const WINDOW_HEIGHT: f32 = 1440.0;
+// The screen's pixels in a logical pixel, at the display's 150% scale. The
+// renderer and the text's rasterizer draw at it, so that edges and text are
+// as sharp as the screen's pixels.
+pub const SCALE: f32 = 1.5;

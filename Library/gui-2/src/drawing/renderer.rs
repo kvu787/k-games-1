@@ -6,12 +6,18 @@
 // pointer's sprite, and the frame's quads go into an upload buffer. No sampler
 // reads the glyphs: the pixel shader loads them by their integer coordinates,
 // so nothing is filtered by the GPU.
+//
+// The draw list is in the art's pixels, each of which the renderer draws as
+// SCALE × SCALE of the screen's: the quads, and the pointer's sprite, which
+// goes to the GPU with each of its pixels that many of the screen's, and is
+// drawn where the pointer is, in the screen's pixels.
 
 use antialiasing::AntialiasedSprite;
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_shader_texture};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
+use crate::design::tokens::SCALE;
 use crate::drawing::painter::{DrawList, Quad};
 use crate::drawing::text::Fonts;
 use crate::widgets::pointer::PointerSprite;
@@ -49,7 +55,9 @@ impl Renderer {
             let (width, height, pixels) = font.atlas();
             let atlas = create_shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
             let sprite = pointer.sprite();
-            let pointer = AntialiasedSprite::new(gpu, sprite.width() as u32, sprite.height() as u32, sprite.pixels())?;
+            let (width, height) = (sprite.width() as u32, sprite.height() as u32);
+            let pixels = scaled(sprite.pixels(), width as usize);
+            let pointer = AntialiasedSprite::new(gpu, width * SCALE, height * SCALE, &pixels)?;
 
             Ok(Self {
                 root_signature,
@@ -69,13 +77,13 @@ impl Renderer {
     // loop's pacing and Offscreen::finish make sure of.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList) -> Result<()> {
         unsafe {
-            frame.list.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
-            frame.list.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+            frame.list.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
+            frame.list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         }
         self.draw_quads(gpu, frame, list.quads())?;
         // With its top left corner, its hot spot, at the pointer.
         if let Some(at) = list.pointer() {
-            self.pointer.draw(frame, at.x, at.y);
+            self.pointer.draw(frame, at.x * SCALE as f32, at.y * SCALE as f32);
         }
         Ok(())
     }
@@ -97,7 +105,7 @@ impl Renderer {
             frame.bind(false, None);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetPipelineState(&self.pipeline);
-            let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), self.glyph_width];
+            let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), self.glyph_width, SCALE];
             commands.SetGraphicsRoot32BitConstants(0, constants.len() as u32, constants.as_ptr() as *const core::ffi::c_void, 0);
             commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));
             commands.SetGraphicsRootDescriptorTable(2, self.descriptors.gpu(ATLAS_VIEW));
@@ -107,12 +115,26 @@ impl Renderer {
     }
 }
 
+// A sprite's pixels, a row of `width` at a time, with each of them SCALE ×
+// SCALE of them.
+fn scaled<T: Copy>(pixels: &[T], width: usize) -> Vec<T> {
+    let scale = SCALE as usize;
+    let mut out = Vec::with_capacity(pixels.len() * scale * scale);
+    for row in pixels.chunks(width) {
+        let wide: Vec<T> = row.iter().flat_map(|pixel| std::iter::repeat_n(*pixel, scale)).collect();
+        for _ in 0..scale {
+            out.extend_from_slice(&wide);
+        }
+    }
+    out
+}
+
 // A pipeline that draws triangles with the shaders, and their root signature,
 // through a frame's view that stores colors as they are, over what it has,
 // with premultiplied alpha.
 unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8]) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
-        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader)?;
+        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader.as_ptr().cast(), vertex_shader.len())?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
             BlendEnable: true.into(),
             SrcBlend: D3D12_BLEND_ONE,

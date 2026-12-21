@@ -1,7 +1,8 @@
 // Describes the modeler's interface from its state, with
 // Library/gui-1's widgets: the app bar with its menu bar, the status
-// bar, and the cards, which have fixed places in pixels for the client area
-// that programs support, 2560 x 1440 in borderless fullscreen. The view and
+// bar, and the cards, which have fixed places in logical pixels for the client
+// area that programs support, 2560 x 1440 of them in borderless fullscreen at
+// 150% scale. The view and
 // the cards at the bottom of the side columns get what's left of its height.
 //
 // Left: Select, with the selection mode and the tool; Edit, with the edits;
@@ -163,7 +164,6 @@ fn menu_bar(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, bar: Rect)
         item(m, Command::ToggleGrid, None),
         MenuItem::separator(),
         item(m, Command::ToggleTheme, Some(Icon::Moon)),
-        item(m, Command::VerticalSync, None).checked(ui.vertical_sync()),
     ];
     let menus = vec![("File", file), ("Edit", edit), ("Mesh", mesh), ("Paint", paint), ("View", view)];
     let menu = MenuBar::new(menus);

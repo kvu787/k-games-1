@@ -15,7 +15,7 @@
 use core::ffi::c_void;
 use std::path::Path;
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{GUID, PCSTR, PCWSTR, PSTR};
 
 // WINTRUST_ACTION_GENERIC_VERIFY_V2, from SoftPub.h, which isn't in the
@@ -104,11 +104,11 @@ fn windows_check(wide: &[u16]) -> Result<u32, i32> {
             ..Default::default()
         };
         let mut action = GENERIC_VERIFY_V2;
-        let status = WinVerifyTrust(HWND::default(), &mut action, &mut data as *mut WINTRUST_DATA as *mut c_void);
+        let status = WinVerifyTrust(core::ptr::null_mut(), &mut action, (&raw mut data).cast());
         let secondary = settings.cSecondarySigs;
         // What the check kept, which a call to close lets go of.
         data.dwStateAction = WTD_STATEACTION_CLOSE as u32;
-        WinVerifyTrust(HWND::default(), &mut action, &mut data as *mut WINTRUST_DATA as *mut c_void);
+        WinVerifyTrust(core::ptr::null_mut(), &mut action, (&raw mut data).cast());
         if status == 0 { Ok(secondary) } else { Err(status) }
     }
 }
@@ -118,12 +118,12 @@ fn windows_check(wide: &[u16]) -> Result<u32, i32> {
 fn signer_info(message: HCRYPTMSG) -> Option<Vec<u64>> {
     unsafe {
         let mut size = 0u32;
-        if !CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, None, &mut size).as_bool() || size == 0 {
+        if !CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, core::ptr::null_mut(), &mut size).as_bool() || size == 0 {
             return None;
         }
         // u64s, so that the CMSG_SIGNER_INFO at its start is aligned.
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
-        CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, Some(buffer.as_mut_ptr() as *mut c_void), &mut size)
+        CryptMsgGetParam(message, CMSG_SIGNER_INFO_PARAM as u32, 0, buffer.as_mut_ptr().cast(), &mut size)
             .as_bool()
             .then_some(buffer)
     }
@@ -134,19 +134,19 @@ fn signer_info(message: HCRYPTMSG) -> Option<Vec<u64>> {
 // checks the first nested signature only.
 fn signed_by_nvidia(wide: &[u16]) -> bool {
     unsafe {
-        let mut store = HCERTSTORE::default();
-        let mut message = HCRYPTMSG::default();
+        let mut store: HCERTSTORE = core::ptr::null_mut();
+        let mut message: HCRYPTMSG = core::ptr::null_mut();
         let found = CryptQueryObject(
             CERT_QUERY_OBJECT_FILE as u32,
             wide.as_ptr() as *const c_void,
             CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED as u32,
             CERT_QUERY_FORMAT_FLAG_BINARY as u32,
             0,
-            None,
-            None,
-            None,
-            Some(&mut store),
-            Some(&mut message),
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            &mut store,
+            &mut message,
             core::ptr::null_mut(),
         );
         if !found.as_bool() {
@@ -160,8 +160,8 @@ fn signed_by_nvidia(wide: &[u16]) -> bool {
                 .find(|attribute| !attribute.pszObjId.is_null() && PCSTR(attribute.pszObjId.0).as_bytes() == NESTED_SIGNATURE)
                 .is_some_and(|attribute| attribute.cValue > 0 && nested_signer_has_streamline_key(&*attribute.rgValue))
         });
-        let _ = CryptMsgClose(Some(message));
-        let _ = CertCloseStore(Some(store), CERT_CLOSE_STORE_FORCE_FLAG as u32);
+        let _ = CryptMsgClose(message);
+        let _ = CertCloseStore(store, CERT_CLOSE_STORE_FORCE_FLAG as u32);
         signed
     }
 }
@@ -170,19 +170,18 @@ fn signed_by_nvidia(wide: &[u16]) -> bool {
 // certificate in it whose public key is Streamline's.
 unsafe fn nested_signer_has_streamline_key(nested: &CRYPT_INTEGER_BLOB) -> bool {
     unsafe {
-        let bytes = std::slice::from_raw_parts(nested.pbData, nested.cbData as usize);
-        let message = CryptMsgOpenToDecode(ENCODING, 0, 0, None, None, None);
-        if message.0.is_null() {
+        let message = CryptMsgOpenToDecode(ENCODING, 0, 0, 0, core::ptr::null_mut(), core::ptr::null_mut());
+        if message.is_null() {
             return false;
         }
-        let signer = if CryptMsgUpdate(message, Some(bytes), true).as_bool() { signer_info(message) } else { None };
-        let _ = CryptMsgClose(Some(message));
+        let signer = if CryptMsgUpdate(message, nested.pbData, nested.cbData, true.into()).as_bool() { signer_info(message) } else { None };
+        let _ = CryptMsgClose(message);
         let Some(buffer) = signer else {
             return false;
         };
         let signer = &*(buffer.as_ptr() as *const CMSG_SIGNER_INFO);
-        let store = CertOpenStore(CERT_STORE_PROV_PKCS7, ENCODING, None, 0, Some(nested as *const CRYPT_INTEGER_BLOB as *const c_void));
-        if store.0.is_null() {
+        let store = CertOpenStore(CERT_STORE_PROV_PKCS7, ENCODING, 0, 0, (nested as *const CRYPT_INTEGER_BLOB).cast());
+        if store.is_null() {
             return false;
         }
         let wanted = CERT_INFO {
@@ -190,7 +189,7 @@ unsafe fn nested_signer_has_streamline_key(nested: &CRYPT_INTEGER_BLOB) -> bool 
             SerialNumber: signer.SerialNumber,
             ..Default::default()
         };
-        let certificate = CertFindCertificateInStore(store, ENCODING, 0, CERT_FIND_SUBJECT_CERT as u32, Some(&wanted as *const CERT_INFO as *const c_void), None);
+        let certificate = CertFindCertificateInStore(store, ENCODING, 0, CERT_FIND_SUBJECT_CERT as u32, (&raw const wanted).cast(), core::ptr::null());
         let mut matches = false;
         if !certificate.is_null() {
             let key = &(*(*certificate).pCertInfo).SubjectPublicKeyInfo.PublicKey;
@@ -199,20 +198,21 @@ unsafe fn nested_signer_has_streamline_key(nested: &CRYPT_INTEGER_BLOB) -> bool 
             if CryptDecodeObjectEx(
                 ENCODING,
                 CNG_RSA_PUBLIC_KEY_BLOB,
-                std::slice::from_raw_parts(key.pbData, key.cbData as usize),
+                key.pbData,
+                key.cbData,
                 CRYPT_DECODE_ALLOC_FLAG as u32,
-                None,
-                Some(&mut decoded as *mut *mut u8 as *mut c_void),
+                core::ptr::null_mut(),
+                (&raw mut decoded).cast(),
                 &mut length,
             )
             .as_bool()
             {
                 matches = std::slice::from_raw_parts(decoded, length as usize) == STREAMLINE_PUBLIC_KEY;
-                let _ = LocalFree(HANDLE(decoded as *mut c_void));
+                let _ = LocalFree(decoded.cast());
             }
-            let _ = CertFreeCertificateContext(Some(certificate));
+            let _ = CertFreeCertificateContext(certificate);
         }
-        let _ = CertCloseStore(Some(store), CERT_CLOSE_STORE_FORCE_FLAG as u32);
+        let _ = CertCloseStore(store, CERT_CLOSE_STORE_FORCE_FLAG as u32);
         matches
     }
 }

@@ -27,15 +27,15 @@ This decision was primarily motivated by my experience working with those depend
 # Prerequisites
 
 Running KGames needs these settings in the NVIDIA Control Panel, for every program, where `R` is the
-display's refresh rate in Hz as Windows says it is, not rounded: 119.998 for the PA278QGVs that
-KGames is developed on, at 120 Hz. KGames doesn't check them.
+display's refresh rate in Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG,
+that KGames is developed on. KGames doesn't check them.
 
-| Page               | Setting          | Value                                         |
-| ------------------ | ---------------- | --------------------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC    | On                                            |
-| Manage 3D settings | Vertical sync    | On                                            |
-| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 115 FPS at 119.998 Hz |
-| Manage 3D settings | Low Latency Mode | On                                            |
+| Page               | Setting          | Value                                     |
+| ------------------ | ---------------- | ----------------------------------------- |
+| Set up G-SYNC      | Enable G-SYNC    | On                                        |
+| Manage 3D settings | Vertical sync    | On                                        |
+| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 224 FPS at 240 Hz |
+| Manage 3D settings | Low Latency Mode | On                                        |
 
 # References
 
@@ -58,9 +58,8 @@ KGames is developed on, at 120 Hz. KGames doesn't check them.
 - GUI apps
   - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
-  - Borderless fullscreen on a 2560 x 1440 display, the one window setup
-  - Each `Library/gui-1` program's Settings.json says whether it starts with VSync
-  - `Library/gui-2` programs always wait for VSync
+  - Borderless fullscreen on a 3840 x 2160 display at 150% scale, the one window setup
+  - No program has VSync of its own: the NVIDIA Control Panel's syncs every frame
   - Optimize for minimal input latency
 
 GUI programs are built with [Library/gui-1](Library/gui-1/README.md), a user
@@ -76,58 +75,58 @@ pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-
 KGames was once rewritten in C++, to compare it with the Rust in performance and in the structure
 of the code. KGames stayed in Rust, and the C++ is kept on the `cpp-rewrite` branch.
 
-Programs read all input with GameInput 4.1.324, which you install once, from an elevated prompt:
+Programs read all input with GameInput 4.1.327, which you install once, from an elevated prompt:
 
 ```powershell
-winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"
+winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327"
 ```
 
-KGames doesn't build without it, and programs don't start without it. Building also needs the .NET
-SDK, 10 or later, whose `dotnet` restores GameInput's NuGet package. Visual Studio installs it with
-its .NET desktop development workload. [Library/game-input](Library/game-input/README.md) says how
-programs start it.
+KGames doesn't build without it, and programs don't start without it.
+[Library/game-input](Library/game-input/README.md) says how programs start it.
 
 ## Program
 
-| Program                                                   | What it is                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels                                     |
-| [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput                                   |
-| [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint                         |
-| [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it                                |
-| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint                                |
-| [GuiPrototype](Program/gui-prototype/README.md)           | A much simpler GUI framework, built up a step at a time, that draws with Direct3D 12 every frame |
-| [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`                                  |
-| [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it                                      |
-| [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter                                     |
-| [FrameTimes](Program/frame-times/README.md)               | Measures another process's frame times, like a game's while a build runs                         |
-| [Benchmarks](Program/benchmarks/README.md)                | Times the hot paths: frames on the CPU and GPU, text, meshes, and more                           |
+| Program                                                          | What it is                                                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Veehiicuul](Program/veehiicuul/README.md)                       | A racing game seen from above, and the editors of its levels                                     |
+| [GameInputDemo](Program/game-input-demo/README.md)               | Shows what gamepads, keyboards and mice send through GameInput                                   |
+| [MeshModeler](Program/mesh-modeler/README.md)                    | Models polygon meshes, subdivides them, and paints them with SimplePaint                         |
+| [UiShowcase](Program/ui-showcase/README.md)                      | Shows every widget of the UI framework, and what input does to it                                |
+| [SpinningCarTest2](Program/spinning-car-test-2/README.md)        | A car moving and spinning past a sphere, painted with SimplePaint                                |
+| [GuiPrototype](Program/gui-prototype/README.md)                  | A much simpler GUI framework, built up a step at a time, that draws with Direct3D 12 every frame |
+| [IdentifyDisplays](Program/identify-displays/README.md)          | Prints each display's identifier, for the programs' `--display`                                  |
+| [RunInBackground](Program/RunInBackground/README.md)             | Runs a GUI program without taking focus, and screenshots it                                      |
+| [RunLightly](Program/RunLightly/README.md)                       | Runs a command so that a game you're playing doesn't stutter                                     |
+| [FrameTimes](Program/frame-times/README.md)                      | Measures another process's frame times, like a game's while a build runs                         |
+| [Benchmarks](Program/benchmarks/README.md)                       | Times the hot paths: frames on the CPU and GPU, text, meshes, and more                           |
+| [GenerateWindowsBindings](Program/generate-windows-bindings)     | Generates WindowsBindingsRaw's `src/bindings.rs` with windows-bindgen                            |
+| [GenerateGameInputBindings](Program/generate-gameinput-bindings) | Generates GameInputBindingsRaw's `src/bindings.rs` from its `.rdl` files                         |
 
 ## Library
 
-| Library                                             | What it is                                                                                                  |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [Gui1](Library/gui-1/README.md)                     | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
-| [Gui2](Library/gui-2/README.md)                     | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
-| [Graphics](Library/graphics/README.md)              | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
-| [SimplePaint](Library/simple-paint/README.md)       | The SimplePaint shader: its specification, Rust and HLSL                                                    |
-| [Antialiasing](Library/antialiasing/README.md)      | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
-| [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.1.324's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
-| [GameInput](Library/game-input/README.md)           | Starts GameInput, once it has checked that GameInput 4.1.324's runtime is installed                         |
-| [Displays](Library/displays/README.md)              | Finds the displays, and gives each a lasting identifier                                                     |
-| [PresentTiming](Library/present-timing/README.md)   | When each of a process's presents reached the screen, by PresentMon's rules                                 |
-| [Streamline](Library/streamline/README.md)          | NVIDIA Streamline 2.14.16, hooked by hand, for Reflex and PC Latency: Gui2's frame pacer with Reflex        |
-| [ScanLine](Library/scan-line/README.md)             | When a display's refreshes start, from where its scanout is                                                 |
-| [Math](Library/math/README.md)                      | Vectors and matrices, in DirectXMath's conventions                                                          |
-| [Meshes](Library/meshes/README.md)                  | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
-| [PolygonMesh](Library/polygon-mesh/README.md)       | Polygon meshes: their edits, selections, Catmull-Clark subdivision, and files                               |
-| [PaintSettings](Library/paint-settings/README.md)   | SimplePaint materials in JSON settings files                                                                |
-| [Gltf](Library/gltf/README.md)                      | Reads models from the .glb files that Blender exports                                                       |
-| [Aseprite](Library/aseprite/README.md)              | Reads the first frame of Aseprite's .aseprite files, with its visible layers flattened                      |
-| [Json](Library/json/README.md)                      | A JSON parser and writer                                                                                    |
-| [ShaderCompiler](Library/shader-compiler/README.md) | Compiles HLSL with the Windows SDK's `dxc.exe`, at build time                                               |
-| [WindowsApiRaw](Library/windows-api-raw/README.md)  | The generated Windows API bindings that every crate shares, and nothing else                                |
-| [WindowsApi](Library/windows-api/README.md)         | What KGames adds to the Windows API bindings, like `check_handle`                                           |
+| Library                                                          | What it is                                                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Gui1](Library/gui-1/README.md)                                  | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
+| [Gui2](Library/gui-2/README.md)                                  | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
+| [Graphics](Library/graphics/README.md)                           | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
+| [SimplePaint](Library/simple-paint/README.md)                    | The SimplePaint shader: its specification, Rust and HLSL                                                    |
+| [Antialiasing](Library/antialiasing/README.md)                   | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
+| [GameInputBindingsRaw](Library/gameinput-bindings-raw/README.md) | GameInput 4.1.327's bindings, and `GameInput.lib` from its NuGet package                                    |
+| [GameInput](Library/game-input/README.md)                        | Starts GameInput, once it has checked that GameInput 4.1.327's runtime is installed                         |
+| [Displays](Library/displays/README.md)                           | Finds the displays, and gives each a lasting identifier                                                     |
+| [PresentTiming](Library/present-timing/README.md)                | When each of a process's presents reached the screen, by PresentMon's rules                                 |
+| [Streamline](Library/streamline/README.md)                       | NVIDIA Streamline 2.14.16, hooked by hand, for NVIDIA Reflex and PC Latency                                 |
+| [ScanLine](Library/scan-line/README.md)                          | When a display's refreshes start, from where its scanout is                                                 |
+| [Math](Library/math/README.md)                                   | Vectors and matrices, in DirectXMath's conventions                                                          |
+| [Meshes](Library/meshes/README.md)                               | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
+| [PolygonMesh](Library/polygon-mesh/README.md)                    | Polygon meshes: their edits, selections, Catmull-Clark subdivision, and files                               |
+| [PaintSettings](Library/paint-settings/README.md)                | SimplePaint materials in JSON settings files                                                                |
+| [Gltf](Library/gltf/README.md)                                   | Reads models from the .glb files that Blender exports                                                       |
+| [Aseprite](Library/aseprite/README.md)                           | Reads the first frame of Aseprite's .aseprite files, with its visible layers flattened                      |
+| [Json](Library/json/README.md)                                   | A JSON parser and writer                                                                                    |
+| [ShaderCompiler](Library/shader-compiler/README.md)              | Compiles HLSL with the Windows SDK's `dxc.exe`, at build time                                               |
+| [WindowsBindingsRaw](Library/windows-bindings-raw/README.md)     | The generated Windows API bindings that every crate shares, and nothing else                                |
+| [WindowsApi](Library/windows-api/README.md)                      | What KGames adds to the Windows API bindings, like `check_handle` and `create`                              |
 
 ## Documentation
 
@@ -149,7 +148,7 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program
-on display CVVNY2 unless `--display` names another.
+on display 015JSG unless `--display` names another.
 
 ## Editor setup
 

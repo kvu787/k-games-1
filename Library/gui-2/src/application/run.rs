@@ -13,40 +13,13 @@
 // Programs start with the cursor's mode that their Settings.json says, in
 // borderless fullscreen, the one supported setup.
 //
-// Frames always present with vertical sync: at the screen's refreshes, or
-// with G-SYNC, as soon as the display is ready for them, and never tearing.
-// DXGI's queue has room again only once the last frame has gone to the
-// screen. In a run in the foreground, a frame pacer starts each frame, at
-// NVIDIA's cap for G-SYNC, 115 frames a second at the 119.998 Hz that Windows
-// says the 120 Hz displays here run at (see Documentation/FramePacer.md):
-//
-// - KGames' starts each frame a fixed time after DXGI said that the last got
-//   to the screen: the cap's interval, 8.70 ms, less 0.9 ms, the longest that
-//   a frame takes to get there, and 0.1 ms more, 7.70 ms (see
-//   application/pacer.rs). The loop waits for DXGI's frame latency waitable
-//   object, waking for messages, then sleeps until the frame's time on a
-//   high-resolution waitable timer, and spins its last 1.5 ms, without
-//   handling messages, then waits for DXGI and the GPU too, which are ready
-//   by then unless a frame is late. Each frame gets to NVIDIA's limiter at
-//   the cap a little before it can let it go, and the limiter lets it go at
-//   its interval, so frames come at the cap.
-// - NVIDIA Reflex's waits for DXGI and the GPU, as without a pacer, then has
-//   NVIDIA's driver hold the thread in Streamline's slReflexSleep, without
-//   handling messages, until the frame can start late enough that it doesn't
-//   wait for the limiter after it reads its input, with Reflex's low latency
-//   mode on at the cap (see application/reflex.rs). A run that can pace
-//   starts NVIDIA Streamline, for Reflex, before its swap chain, whose
-//   frames then present through Streamline's proxies (see Library/streamline).
-//
-// Every run starts with KGames' pacer, and Ctrl+Shift+Alt+F9 switches to the
-// next: from KGames' to Reflex's, to none, and back to KGames'. The frame
-// that it's pressed in has started already, so the PerfBar says the new one
-// from that frame, and the new one starts the next. KGames' pacer starts
-// again, with the next frame at once, as after the window was minimized.
-// Without a pacer, or in a scripted or --no-activate run, or on a display
-// whose refresh rate isn't known, the loop waits for DXGI and messages
-// instead, without spinning, at most a frame a refresh, and with G-SYNC,
-// NVIDIA's limiter holds each frame in Present until its cap lets it go.
+// Frames present at once, allowed to tear, without vertical sync of their
+// own: the NVIDIA Control Panel's syncs every flip, with G-SYNC, and
+// NVIDIA's Max Frame Rate holds each frame in Present until its cap lets it
+// go: 224 frames a second on 015JSG, at 240 Hz (see the README's
+// prerequisites). DXGI's queue has room again only once it has let the last
+// frame go, so the loop waits for DXGI and messages, without spinning.
+// Nothing else times the frames.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -69,20 +42,18 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use displays::Display;
-use graphics::{AdapterChoice, Gpu, Image, PresentStep, Presenter, Readback, write_png};
-use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
+use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
+use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole};
 
-use crate::application::pacer::{FramePacer, Pace, Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
-use crate::application::reflex::ReflexPacer;
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
-use crate::platform::clock;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
@@ -166,56 +137,18 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // In the cursor's mode that the Cursor setting says, before the window
     // has focus, so that it keeps the cursor that way from the start.
     window.set_cursor_mode(common.cursor);
-    // In a run in the foreground, the pacers keep frames to NVIDIA's cap for
-    // the display's refresh rate, which changes with the display's mode. The
-    // display must have G-SYNC on, and NVIDIA's settings be the ones that
-    // Documentation/FramePacer.md says, which nothing here checks. Reflex's
-    // pacer needs NVIDIA Streamline, which starts with the GPU, before the
-    // swap chain. Without Reflex, Reflex's pacer paces nothing, and a notice
-    // says why.
-    let can_pace_run = !scripted && !arguments.no_activate;
-    let choice = AdapterChoice::Monitor(window.monitor());
-    let mut no_reflex = None;
-    let gpu = if can_pace_run {
-        Gpu::with_streamline(choice).or_else(|error| {
-            no_reflex = Some(format!("NVIDIA Streamline didn't start: {error}"));
-            Gpu::new(choice)
-        })
-    } else {
-        Gpu::new(choice)
-    };
-    let mut gpu = gpu.map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
+    let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
     let (width, height) = window.client_size();
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
-    // before the renderer's buffers and the program's resources go. The
-    // presenter's frames wait for vertical sync, as it starts.
+    // before the renderer's buffers and the program's resources go.
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
-    let mut refresh_rate = display.refresh_rate;
-    let mut pacer = refresh_rate.filter(|_| can_pace_run).and_then(|rate| Pacer::new(capped_rate(rate)));
-    let wait_timer = can_pace_run
-        .then(WaitTimer::new)
-        .transpose()
-        .map_err(|error| format!("Couldn't make the wait timer: {error}"))?;
-    let mut reflex = None;
-    if can_pace_run {
-        match no_reflex.map_or_else(|| gpu.reflex().and_then(ReflexPacer::new), Err) {
-            Ok(started) => {
-                window.set_ping_message(started.ping_message());
-                reflex = Some(started);
-            }
-            Err(error) => ui.notices.push(reflex_notice(&format!("It didn't start, so its frame pacer paces nothing. {error}"))),
-        }
-    }
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        pacer_rate: pacer.as_ref().map(Pacer::rate),
-        reflex: reflex.is_some(),
-        frame_pacer: FramePacer::default(),
         cursor_mode: common.cursor,
         scripted,
     };
@@ -232,17 +165,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // setup is checked again once the window is restored.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
-            if can_pace_run {
-                let rate = monitor_refresh_rate(window.monitor());
-                if rate != refresh_rate {
-                    refresh_rate = rate;
-                    pacer = rate.and_then(|rate| Pacer::new(capped_rate(rate)));
-                    ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
-                    if let Some(performance) = &mut ui.performance {
-                        performance.clear_late();
-                    }
-                }
-            }
         }
         // Focus, and Windows' cursor with it, on every pass, whatever woke
         // the loop, before it waits while minimized, so that losing focus
@@ -255,90 +177,17 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let (width, height) = window.client_size();
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
-            if let Some(pacer) = &mut pacer {
-                pacer.restart();
-            }
             window.wait();
             continue;
         }
         if (width, height) != presenter.size() {
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
-            if let Some(pacer) = &mut pacer {
-                pacer.restart();
-            }
-        }
-        // The frame pacer that the frame starts with. NVIDIA's driver keeps
-        // the frames' latency low, at the cap, while Reflex's is switched on,
-        // and Reflex is off otherwise, as it starts, so that the driver holds
-        // frames as it does without Reflex.
-        let frame_pacer = ui.frame_pacer();
-        if let Some(reflex) = &mut reflex {
-            reflex.set_rate(ui.environment.pacer_rate.filter(|_| frame_pacer == FramePacer::Reflex));
-        }
-        stop_reflex_on_failure(&mut reflex, &mut ui);
-        // KGames' pacer first. The loop waits until DXGI says that the last
-        // frame is on the screen, waking for messages, and the pacer hears
-        // when, for the next frame's time. That's while the display takes
-        // the frames directly, like with G-SYNC for full screen. While
-        // Windows composes them, at the display's fixed refreshes, a frame
-        // gets to the screen at the next refresh, whenever the driver let it
-        // go, and the next frame is due the cap's interval after the last
-        // one's time instead. Then the loop sleeps until the frame's last
-        // 1.5 ms, waking for messages, spins that on the clock alone, and
-        // starts the frame.
-        let kgames = frame_pacer == FramePacer::KGames;
-        if let Some(pacer) = pacer.as_mut().filter(|_| kgames) {
-            let directly = || {
-                let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
-                takes_frames_directly(mode, window.focused() && problems.is_empty())
-            };
-            match pacer.pace(clock::now(), directly) {
-                Pace::WaitForScreen => {
-                    let shown = presenter.wait_shown(100);
-                    pacer.heard(shown, clock::now());
-                    continue;
-                }
-                Pace::Sleep(until) => {
-                    if let Some(timer) = &wait_timer {
-                        timer.wait_until_or_message(until);
-                    }
-                    continue;
-                }
-                Pace::Spin(until) => spin_until(until),
-                Pace::Start => {}
-            }
         }
         if !presenter.poll_ready(&gpu) {
             // The loop waits for the GPU and DXGI instead of spinning, which
-            // ends as soon as a frame can begin, or a message comes: with
-            // KGames' pacer, that's a late frame.
+            // ends as soon as a frame can begin, or a message comes.
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
-        }
-        // With Reflex's pacer, NVIDIA's driver holds the thread until the
-        // frame should start, once the GPU and DXGI are ready, and the frame
-        // marks where it is from then on. Messages that come meanwhile wait
-        // for the frame.
-        let mut reflex_frame = reflex.as_mut().filter(|reflex| reflex.paces());
-        if let Some(reflex) = &mut reflex_frame {
-            reflex.start();
-        }
-        // PC Latency Stats' ping, which came before the input that the frame
-        // reads next, which most often came during Reflex's sleep: the frame
-        // marks it, as the one that reads the input that came with it. Not
-        // with the other pacers, which mark nothing.
-        if window.take_ping()
-            && let Some(reflex) = &mut reflex_frame
-        {
-            reflex.pinged();
-        }
-        if let Some(pacer) = pacer.as_mut().filter(|_| kgames) {
-            let now = clock::now();
-            if pacer.start(now)
-                && let Some(performance) = &mut ui.performance
-            {
-                performance.late_frame(now);
-            }
         }
 
         // The input, read as late as it can be, all of it in the cursor's
@@ -351,8 +200,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // button switches the mode that it leaves.
         let input = source.read(&mut window, &ui, &mut program)?;
         ui.keeps_cursor = window.keeps_cursor();
+        // The interface lays out in the art's pixels, each SCALE × SCALE of
+        // the screen's.
         let (width, height) = presenter.size();
-        let size = Size::new(width as f32, height as f32);
+        let size = Size::new((width / SCALE) as f32, (height / SCALE) as f32);
         if problems.is_empty() {
             ui.frame(&mut program, &input.frame, Vec::new(), size);
         } else {
@@ -368,15 +219,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             window.set_pointer(at);
         }
         window.set_cursor_mode(ui.cursor_mode());
-        // The frame's Ctrl+Shift+Alt+F9 switches the frame pacer, from the
-        // next frame on. What KGames' knew of the frames before is stale once
-        // it's switched on again, as the loop didn't wait for the screen
-        // without it, so it starts again, with the next frame at once.
-        if ui.frame_pacer() != frame_pacer
-            && let Some(pacer) = &mut pacer
-        {
-            pacer.restart();
-        }
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
@@ -396,15 +238,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
 
         let capture = input.script.as_ref().is_some_and(|script| !script.captures.is_empty());
-        if let Some(reflex) = &mut reflex_frame {
-            reflex.simulated();
-        }
-        let mark = |step| {
-            if let Some(reflex) = &mut reflex_frame {
-                reflex.presenting(step);
-            }
-        };
-        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture, mark)?;
+        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
                 inputs: input.input_times,
@@ -419,34 +253,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
     }
     finish(&mut gpu, source)
-}
-
-// Stops Reflex's frame pacer for the rest of the run once NVIDIA's driver
-// failed it, and says why, in a notice and in the PerfBar, as `no Reflex`.
-// The driver's sleep mode goes off first if it can, so that it holds frames
-// as it does without Reflex.
-fn stop_reflex_on_failure(reflex: &mut Option<ReflexPacer>, ui: &mut Interface) {
-    let Some(error) = reflex.as_mut().and_then(ReflexPacer::take_failure) else {
-        return;
-    };
-    if let Some(mut stopped) = reflex.take() {
-        stopped.set_rate(None);
-    }
-    ui.environment.reflex = false;
-    ui.notices.push(reflex_notice(&format!("It stopped, so its frame pacer paces nothing. {error}")));
-}
-
-fn reflex_notice(message: &str) -> Notice {
-    Notice {
-        title: "NVIDIA Reflex".to_string(),
-        message: message.to_string(),
-    }
-}
-
-// The display's current refresh rate for `monitor`, if known.
-fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
-    let displays = displays::enumerate().ok()?;
-    displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
 }
 
 // The display to open on: --display's, which must be connected, or else the
@@ -471,10 +277,9 @@ fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &
 }
 
 // Draws a frame: white, the program's 3D, unless it's hidden, and the
-// interface over them, and presents it, saying to `mark` where it is as it
-// presents. Returns what the frame shows, if it's captured.
-#[allow(clippy::too_many_arguments)]
-fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool, mark: impl FnMut(PresentStep)) -> Result<Option<Image>, String> {
+// interface over them, and presents it. Returns what the frame shows, if it's
+// captured.
+fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool) -> Result<Option<Image>, String> {
     let target = presenter.begin().map_err(|error| format!("Couldn't begin a frame: {error}"))?;
     unsafe { target.clear([1.0; 4]) };
     if with_program {
@@ -482,7 +287,7 @@ fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Ren
     }
     renderer.draw(gpu, &target, &ui.draw).map_err(|error| format!("Couldn't draw the interface: {error}"))?;
     let readback = if capture { Some(unsafe { Readback::record(&gpu.device, &target) }.map_err(|error| format!("Couldn't capture the frame: {error}"))?) } else { None };
-    let fence = presenter.present_marked(gpu, target, mark).map_err(|error| format!("Couldn't present: {error}"))?;
+    let fence = presenter.present(gpu, target).map_err(|error| format!("Couldn't present: {error}"))?;
     readback.map(|readback| readback.read(gpu, fence).map_err(|error| format!("Couldn't read the frame back: {error}"))).transpose()
 }
 
@@ -536,7 +341,7 @@ struct Input {
 }
 
 impl Source {
-    // Every program needs GameInput 4.1.324 installed, and doesn't start
+    // Every program needs GameInput 4.1.327 installed, and doesn't start
     // without it, even when it doesn't read it (see Library/game-input).
     fn open(arguments: &Arguments, gamepad: bool, folder: &Path) -> Result<Source, String> {
         if let Some(path) = &arguments.script {

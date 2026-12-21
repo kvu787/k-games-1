@@ -11,7 +11,7 @@ pub mod tracker;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use windows_api_raw::QueryPerformanceFrequency;
+use windows_bindings_raw::QueryPerformanceFrequency;
 
 pub use crate::decoder::Decoder;
 pub use crate::session::file_clock;
@@ -234,9 +234,9 @@ impl Corrector {
 pub fn frequency() -> i64 {
     static FREQUENCY: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     *FREQUENCY.get_or_init(|| {
-        let mut value = 0;
+        let mut value = 0i64;
         unsafe {
-            let _ = QueryPerformanceFrequency(&mut value);
+            let _ = QueryPerformanceFrequency((&raw mut value).cast());
         }
         value.max(1)
     })

@@ -37,7 +37,7 @@ a `Readback` of the frame reads after. When Present fails, it waits for the GPU 
 before it returns the error, so that what the frame's commands use, like a `Readback`'s buffer, can
 go with the error, and the presenter waits for the frame before its own buffers go.
 `Presenter::present_marked` does the same, and says where the frame is as it goes, a
-`PresentStep`, for latency markers like [NVIDIA Reflex](../reflex/README.md)'s: its commands are on
+`PresentStep`, for latency markers like [NVIDIA Reflex](../streamline/README.md)'s: its commands are on
 the GPU, and right before and after its `Present` call.
 
 ## Pacing
@@ -46,15 +46,13 @@ The swap chain is a flip model one, with a frame latency waitable object and a m
 of 1, so no frame waits behind another in DXGI's queue, and only one frame is on the GPU at a time.
 `Presenter::poll_ready` says, without blocking, whether the GPU has finished the last frame and DXGI
 can take another, so the main loop can keep handling messages while it waits, and read input only
-once a frame can start. With vertical sync, which a presenter starts with, frames wait for the
-display's refresh, and never tear. Without it, as with `"VerticalSync": false` in a gui-1 program's
-Settings.json, or `--no-vsync`, frames present without waiting, and may tear: a frame can reach the
-screen mid-refresh when Windows flips it straight there. There's no way between the two, of frames
-that don't wait and don't tear either, and `Presenter::new` fails where Windows can't present frames
-that tear. `Presenter::set_vsync` switches between the two from the next frame on, as
-`Ctrl+Shift+Alt+F10` does in programs on [Library/gui-1](../gui-1/README.md). Programs on
-[Library/gui-2](../gui-2/README.md) never switch it. DXGI's Alt+Enter, which would switch the
-display's mode, is off. `Presenter::wait_ready` waits, without spinning, until the GPU finishes the
+once a frame can start. Every frame presents at once, with a sync interval of 0 and
+`DXGI_PRESENT_ALLOW_TEARING`, and no program has vertical sync of its own: the NVIDIA Control
+Panel's Vertical Sync, On, syncs every flip with G-SYNC whatever a program asks, and NVIDIA's Max
+Frame Rate keeps frames under the display's refresh rate, as the
+[README's prerequisites](../../README.md#prerequisites) say, which nothing here checks.
+`Presenter::new` fails where Windows can't present frames that tear. DXGI's Alt+Enter, which would
+switch the display's mode, is off. `Presenter::wait_ready` waits, without spinning, until the GPU finishes the
 last frame or DXGI has room for another, a window message comes, or the time it's given passes,
 whichever is first, in one `MsgWaitForMultipleObjects` on the frame latency waitable object and an
 event that the GPU's fence sets, so that a long frame, like one at the GPU's idle priority behind a
@@ -67,7 +65,7 @@ add a copy between GPUs to every frame, and keep Windows from flipping frames st
 
 `Gpu::with_streamline` starts an NVIDIA Streamline session before it makes the factory and the
 device, for NVIDIA Reflex (see [Library/streamline](../streamline/README.md)), which
-`Gpu::reflex` gives, and which Library/gui-2's frame pacer with Reflex paces frames with. Streamline
+`Gpu::reflex` gives, and which Library/gui-2's `ReflexPacer` paces frames with. Streamline
 is hooked by hand: the Gpu's `factory`, `device` and `queue` are the program's own, and take all
 its work, but the Gpu keeps Streamline's proxies for a factory, a device and a queue, which only
 swap chains are made with, so a `Presenter`'s swap chain is Streamline's proxy, whose `Present`,

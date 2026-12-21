@@ -3,7 +3,7 @@
 // keyboard and mouse: which devices it listens to, what it ignores without
 // focus, its shortcuts, the rumble test, and the log.
 
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use game_input_demo::devices::InputSource;
 use game_input_demo::input::{Input, Listen, key_name};
 use game_input_demo::scripted_source::{ScriptedSource, key_state};
@@ -726,8 +726,8 @@ fn shortcuts_run_once_for_each_press() {
     input.update(true);
     assert!(!input.rumble_enabled);
 
-    // Ctrl+Shift+Alt+F10 is the library's, which reads the same readings, so
-    // to the demo they're only keys, which are logged.
+    // Ctrl+Shift+Alt+F10 switches nothing, so it's only keys, which are
+    // logged.
     step(&mut input, r#"{ "Keyboard": { "Id": 3, "Down": ["Ctrl", "Shift", "Alt", "F10"] } }"#);
     input.update(true);
     assert!(log(&input)[0].starts_with("Keys: Ctrl down, Shift down, Alt down, F10 down"), "{:?}", log(&input));

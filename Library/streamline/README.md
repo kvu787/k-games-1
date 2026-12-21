@@ -4,8 +4,7 @@ NVIDIA Reflex for a Direct3D 12 program through NVIDIA's
 [Streamline](https://github.com/NVIDIA-RTX/Streamline) SDK 2.14.16, NVIDIA's own way into Reflex
 for games, with its Reflex and PC Latency (PCL) plugins, hooked by hand.
 [Library/graphics](../graphics/README.md) starts a session for a `Gpu` that asks for one, and
-[Library/gui-2](../gui-2/README.md)'s frame pacer with Reflex paces its frames with it (see
-[Documentation/FramePacer.md](../../Documentation/FramePacer.md#nvidia-reflex)).
+[Library/gui-2](../gui-2/README.md)'s `ReflexPacer` paces frames with it.
 
 ## What's in `bin`
 
@@ -82,7 +81,7 @@ plugins that they're in are gone then.
 
 `Options::capped(rate)` keeps the latency low, at most `rate` frames a second, with the shortest
 interval between frames that `frame_limit_us` gives: `1 / rate` in whole microseconds, rounded up,
-so that it's never faster, 8,696 µs at 115, without boost or the markers' optimization. A frame's
+so that it's never faster, 4,465 µs at 224, without boost or the markers' optimization. A frame's
 calls come in `Marker`'s order, as with NVAPI (see [Library/gui-2](../gui-2/README.md)).
 
 Streamline has Reflex on every GPU: on one that isn't NVIDIA's, like WARP, `State`'s

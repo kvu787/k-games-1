@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, OnceLock};
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Interface, PCSTR, PCWSTR};
 
 // The folder that has Streamline's DLLs and their licenses, which this crate
@@ -58,8 +58,8 @@ fn load_interposer() -> Result<Interposer, String> {
     let wide = signature::wide_path(&path);
     // Its folder, and System32 for what it imports, like the Visual C++
     // runtime: never the program's folder or the current one.
-    let module = unsafe { LoadLibraryExW(PCWSTR(wide.as_ptr()), None, (LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) as u32) };
-    if module.0.is_null() {
+    let module = unsafe { LoadLibraryExW(PCWSTR(wide.as_ptr()), core::ptr::null_mut(), (LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) as u32) };
+    if module.is_null() {
         return Err(format!("Couldn't load {}: {}", path.display(), windows_core::Error::from_thread()));
     }
     let find = |name: &'static [u8]| -> Result<Farproc, String> {

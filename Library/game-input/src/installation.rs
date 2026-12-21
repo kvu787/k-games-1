@@ -1,4 +1,4 @@
-// The GameInput runtime that KGames needs installed: version 4.1.324, which
+// The GameInput runtime that KGames needs installed: version 4.1.327, which
 // the user installs, once, with INSTALL_COMMAND. GameInputRedist.msi
 // installs it into C:\Program Files\Microsoft GameInput\x64, then runs its
 // service with /serviceconfig, which copies its DLL into System32, where
@@ -17,14 +17,14 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 // What the user runs, from an elevated prompt, to install the runtime.
-pub const INSTALL_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324""#;
+pub const INSTALL_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327""#;
 
 // The installed x64 runtime's DLL, in System32, where GameInput's service
 // copies it.
 pub const RUNTIME: &str = r"C:\Windows\System32\GameInputRedist.dll";
 
 // The runtime's version, as its DLL's file version says it.
-pub const VERSION: [u16; 4] = [4, 1, 324, 0];
+pub const VERSION: [u16; 4] = [4, 1, 327, 0];
 
 // Windows' FILE_SHARE_READ: others may read the file while it's read, but not
 // write it.
@@ -68,7 +68,7 @@ pub fn version_in(bytes: &[u8]) -> Option<[u16; 4]> {
 // What a build or a program says when the runtime's DLL isn't there.
 pub fn not_installed_message(path: &Path) -> String {
     format!(
-        "GameInput 4.1.324 isn't installed: {} isn't there, and KGames needs it. \
+        "GameInput 4.1.327 isn't installed: {} isn't there, and KGames needs it. \
          It never installs it itself. Install it, from an elevated prompt, with: {INSTALL_COMMAND}",
         path.display()
     )

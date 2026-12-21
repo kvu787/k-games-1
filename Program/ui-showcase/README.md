@@ -72,7 +72,7 @@ widget, a press that slides off a button, drags past a slider's ends, the wheel,
 boxes' lists and what closes them, typing and deleting, the search and its clear button, number
 boxes, the menu bar's menus and submenus, the drop-down button's menu, the context menu, the dialog,
 the color picker and its field and palette, the expander, the list's rows, scrolling and a
-double-click, the caution info bar, tooltips above the pointer, `Ctrl+R`, `F9`, vertical sync, and
+double-click, the caution info bar, tooltips above the pointer, `Ctrl+R`, `F9`, and
 the pointer's look on each cursor. They also check that every widget fits the window, in both themes,
 and draw frames offscreen with the GPU to check that the Interface card says what the frame it's
 drawn in has, and that every cursor is drawn in its area.

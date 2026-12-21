@@ -5,7 +5,7 @@
 
 use present_timing::Decoder;
 use present_timing::events::{DXGI, Event, Kind, Runtime, decode};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::GUID;
 
 // The provider of a trace file's metadata events, and their opcode.
@@ -101,7 +101,7 @@ fn a_trace_file_s_layout_whose_properties_go_past_its_end_is_not_taken() {
 fn a_trace_file_s_layout_with_a_struct_inside_itself_is_not_taken() {
     let words = metadata_with(1, |property| {
         property.Flags = PropertyStruct;
-        property.Anonymous.structType = EVENT_PROPERTY_INFO_0_1 {
+        property.Anonymous.structType = EVENT_PROPERTY_INFO_0__structType {
             StructStartIndex: 0,
             NumOfStructMembers: 1,
             padding: 0,

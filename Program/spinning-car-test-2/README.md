@@ -13,16 +13,16 @@ PerfBar and the card of text at the bottom left.
 
 ## Scene
 
-| Part       | What it is                                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at the origin from 5 units away, 45 degrees above the horizon and 45 degrees from +Z toward +X                                                                                                                                                                                                                             |
-| Car        | The car of Library/meshes, at a quarter of its size. It goes from the middle to X = 7, back to -7, and again, at 8 units per second, and turns at 90 degrees per second, by the time since the test started, so it keeps going while the window is minimized. `S` keeps it in the middle, facing +X                                                                                                |
-| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                                                                                                                                                                                                                                                                                                                                                  |
-| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                                                                                                                                                                                                                                                                                                                                                   |
-| Cube       | 1 unit on each side, on the ground at Z = -1.5                                                                                                                                                                                                                                                                                                                                                     |
-| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every face, without lights. SimplePaint's unlit shader draws them                                                                                                                                                                                                                                                             |
-| Background | #4c4c4c                                                                                                                                                                                                                                                                                                                                                                                            |
-| Frames     | Through Library/gui-2's main loop, always with vertical sync. Its frame pacers keep frames to 115 a second on a display that Windows says runs at 119.998 Hz, like a 120 Hz PA278QGV, for the lowest latency (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). KGames' pacer paces them as it starts, and `Ctrl+Shift+Alt+F9` switches to NVIDIA Reflex's, to none, and back |
+| Part       | What it is                                                                                                                                                                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at the origin from 5 units away, 45 degrees above the horizon and 45 degrees from +Z toward +X                                                                                                                              |
+| Car        | The car of Library/meshes, at a quarter of its size. It goes from the middle to X = 7, back to -7, and again, at 8 units per second, and turns at 90 degrees per second, by the time since the test started, so it keeps going while the window is minimized. `S` keeps it in the middle, facing +X |
+| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                                                                                                                                                                                                                                                   |
+| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                                                                                                                                                                                                                                                    |
+| Cube       | 1 unit on each side, on the ground at Z = -1.5                                                                                                                                                                                                                                                      |
+| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every face, without lights. SimplePaint's unlit shader draws them                                                                                                                                                              |
+| Background | #4c4c4c                                                                                                                                                                                                                                                                                             |
+| Frames     | Through Library/gui-2's main loop, without vertical sync or pacing of its own: the NVIDIA Control Panel's Vertical Sync syncs them, and its Max Frame Rate holds them to 224 a second on 015JSG, at 240 Hz (see [Library/gui-2](../../Library/gui-2/README.md#input-latency))                       |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are
@@ -37,10 +37,7 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
 cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle click changes the
-[mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity). `Ctrl+Shift+Alt+F9` switches
-between the [frame pacers](../../Library/gui-2/README.md#input), from KGames' to NVIDIA Reflex's, to
-none, and back, to compare the input latency with each: the PerfBar's `Pacer` says which, with its
-cap, like `KGames 115.0` or `Reflex 115.0`, or `off`, from the frame that it's pressed in.
+[mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity).
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene
@@ -51,7 +48,7 @@ shows, the GPU, the display, whether the car moves, the keys, and what's wrong w
 Spinning Car Test 2
 A car moving at 8 units and turning at 90 degrees per second
 GPU = NVIDIA GeForce RTX 5090 Laptop GPU
-Display = CVVNY2 PA278QV
+Display = 015JSG XG27UQDMS
 Car = Moving
 F2 = Hide this
 S = Stationary car

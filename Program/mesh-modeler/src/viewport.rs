@@ -12,12 +12,13 @@
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer, bytecode};
 use gui_1::Rect;
+use gui_1::tokens::SCALE;
 use math::Matrix;
 use polygon_mesh::Triangles;
 use simple_paint::GpuMaterial;
 use simple_paint::direct3d12::{OBJECT_SIZE, Pipeline, Target, UnlitColor, materials_size, unlit_colors_size};
 use simple_paint::orthographic::ObjectTransforms;
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 use crate::paint::MAXIMUM_PAINTS;
@@ -71,7 +72,7 @@ pub const KIND_TRIANGLE: u32 = 2;
 // What a frame of the view draws, which the program updates as it builds the
 // interface.
 pub struct Scene {
-    // Where the view is in the window.
+    // Where the view is in the window, in logical pixels.
     pub view: Rect,
     // Its background, sRGB.
     pub background: [f32; 4],
@@ -173,9 +174,10 @@ impl Viewport {
         Ok(())
     }
 
-    // Draws the scene into its part of the frame.
+    // Draws the scene into its part of the frame, which is in the screen's
+    // pixels, SCALE of them in each of the view's logical pixels.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, scene: &Scene) -> Result<()> {
-        let view = scene.view.round();
+        let view = scene.view.scale(SCALE).round();
         if view.is_empty() {
             return Ok(());
         }
@@ -218,10 +220,10 @@ impl Viewport {
             MaxDepth: 1.0,
         };
         unsafe {
-            commands.ClearRenderTargetView(frame.view, &scene.background, &[rect]);
-            commands.ClearDepthStencilView(depth, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, &[rect]);
-            commands.RSSetViewports(&[viewport]);
-            commands.RSSetScissorRects(&[rect]);
+            commands.ClearRenderTargetView(frame.view, scene.background.as_ptr(), 1, &rect);
+            commands.ClearDepthStencilView(depth, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, 1, &rect);
+            commands.RSSetViewports(1, &viewport);
+            commands.RSSetScissorRects(1, &rect);
 
             // The mesh.
             if self.index_count > 0
@@ -241,11 +243,12 @@ impl Viewport {
                 let start = geometry.gpu_address(0);
                 commands.IASetVertexBuffers(
                     0,
-                    Some(&[D3D12_VERTEX_BUFFER_VIEW {
+                    1,
+                    Some(&D3D12_VERTEX_BUFFER_VIEW {
                         BufferLocation: start,
                         SizeInBytes: self.vertex_bytes as u32,
                         StrideInBytes: size_of::<simple_paint::Vertex>() as u32,
-                    }]),
+                    }),
                 );
                 commands.IASetIndexBuffer(Some(&D3D12_INDEX_BUFFER_VIEW {
                     BufferLocation: geometry.gpu_address(self.vertex_bytes.next_multiple_of(ALIGNMENT)),
@@ -258,8 +261,10 @@ impl Viewport {
             // The overlay, tested against the mesh's depth, then the X-ray's.
             commands.OMSetRenderTargets(1, Some(&frame.view), false, Some(&depth));
             commands.SetGraphicsRootSignature(&self.overlay.root_signature);
-            commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
-            let constants = [view.width, view.height, 0.0004, 0.0];
+            commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+            // The overlay's widths are in logical pixels, which the shader
+            // draws SCALE times as wide, in the screen's.
+            let constants = [view.width, view.height, 0.0004, SCALE];
             for (state, items, at) in [(&self.overlay.tested, &scene.overlay, overlay_at), (&self.overlay.untested, &scene.xray, xray_at)] {
                 if items.is_empty() {
                     continue;
@@ -277,7 +282,7 @@ impl Viewport {
 
 unsafe fn overlay_pipeline(device: &ID3D12Device) -> Result<OverlayPipeline> {
     unsafe {
-        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, OVERLAY_VERTEX)?;
+        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, OVERLAY_VERTEX.as_ptr().cast(), OVERLAY_VERTEX.len())?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
             BlendEnable: true.into(),
             SrcBlend: D3D12_BLEND_ONE,

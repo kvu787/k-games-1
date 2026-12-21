@@ -2,7 +2,7 @@
 // frame's size changes, which is safe because the GPU has finished the last
 // frame by the time the next one is drawn.
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 use crate::resources::{DescriptorHeap, create_texture};
@@ -55,7 +55,7 @@ impl DepthBuffer {
     // of it.
     pub fn clear(&mut self, gpu: &Gpu, frame: &Frame) -> Result<D3D12_CPU_DESCRIPTOR_HANDLE> {
         let view = self.view(gpu, frame)?;
-        unsafe { frame.list.ClearDepthStencilView(view, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, &[]) };
+        unsafe { frame.list.ClearDepthStencilView(view, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, 0, core::ptr::null()) };
         Ok(view)
     }
 }

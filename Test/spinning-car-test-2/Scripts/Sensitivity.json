@@ -2,17 +2,17 @@
   "Steps": [
     { "Frame": 1, "Expect": { "Interface": { "MouseSensitivity": 0.7777777 } } },
     { "Frame": 2, "Hold": ["Ctrl", "Shift", "Alt"] },
-    { "Frame": 3, "Scroll": { "At": [1280, 720], "Notches": 1 } },
+    { "Frame": 3, "Scroll": { "At": [960, 540], "Notches": 1 } },
     { "Frame": 3, "Expect": { "Interface": { "MouseSensitivity": 1.5555554 } } },
-    { "Frame": 4, "Scroll": { "At": [1280, 720], "Notches": -2 } },
+    { "Frame": 4, "Scroll": { "At": [960, 540], "Notches": -2 } },
     { "Frame": 4, "Expect": { "Interface": { "MouseSensitivity": 0.38888885 } } },
-    { "Frame": 5, "Move": [2000.5, 900.25] },
-    { "Frame": 5, "Expect": { "Interface": { "Pointer": [2000.5, 900.25] } } },
-    { "Frame": 6, "Press": { "At": [1280, 720], "Button": "Middle" } },
-    { "Frame": 6, "Expect": { "Interface": { "MouseSensitivity": 0.7777777, "Pointer": [1280, 720] } } },
+    { "Frame": 5, "Move": [1800.5, 900.25] },
+    { "Frame": 5, "Expect": { "Interface": { "Pointer": [1800.5, 900.25] } } },
+    { "Frame": 6, "Press": { "At": [960, 540], "Button": "Middle" } },
+    { "Frame": 6, "Expect": { "Interface": { "MouseSensitivity": 0.7777777, "Pointer": [960, 540] } } },
     { "Frame": 7, "Release": "Middle" },
     { "Frame": 8, "Hold": [] },
-    { "Frame": 9, "Scroll": { "At": [1280, 720], "Notches": 1 } },
+    { "Frame": 9, "Scroll": { "At": [960, 540], "Notches": 1 } },
     { "Frame": 9, "Expect": { "Interface": { "MouseSensitivity": 0.7777777 } } }
   ]
 }

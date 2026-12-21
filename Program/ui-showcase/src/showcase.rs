@@ -204,7 +204,6 @@ impl Showcase {
             "Reset" => self.reset(ui.time()),
             "Dark theme" => self.toggle_theme(ui),
             "Tooltips" => self.toggle_tooltips(),
-            "VSync" => ui.toggle_vertical_sync(),
             "Ask a question" => self.dialog_open = true,
             "Pinned" => self.pinned = !self.pinned,
             _ => {}

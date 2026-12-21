@@ -1,6 +1,6 @@
 {
   "Steps": [
-    { "Frame": 1, "Expect": { "Interface": { "CursorMode": "GameInput", "Widgets": { "CursorButton": { "Area": [2524, 0, 17, 17] }, "CloseButton": { "Area": [2543, 0, 17, 17] } } } } },
+    { "Frame": 1, "Expect": { "Interface": { "CursorMode": "GameInput", "Widgets": { "CursorButton": { "Area": [1884, 0, 17, 17] }, "CloseButton": { "Area": [1903, 0, 17, 17] } } } } },
     { "Frame": 2, "Press": "CursorButton" },
     { "Frame": 2, "Expect": { "Interface": { "CursorMode": "Windows" } } },
     { "Frame": 3, "Release": true },

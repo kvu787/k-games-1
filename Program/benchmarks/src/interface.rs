@@ -9,10 +9,10 @@
 use std::path::PathBuf;
 
 use graphics::{AdapterChoice, Gpu, GpuTimer, Offscreen};
-use gui_1::game_input_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
+use gui_1::gameinput_bindings_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
 use gui_1::input::reader::{InputReader, WindowState};
 use gui_1::performance::{Frame, Performance};
-use gui_1::tokens::{BODY, CAPTION, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::tokens::{BODY, CAPTION, SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_1::{FocusChange, Font, Fonts, Headless, Point, Program, Reading, Startup, TextStyle, Weight, clock};
 
 use crate::harness::{Budget, Measurement, measure, measure_timed};
@@ -124,10 +124,11 @@ fn first<S: Subject>(subject: &S, budget: Budget) -> Measurement {
 }
 
 // What the GPU takes to draw the last frame into a target the size of the
-// window's client area, and what the CPU takes to record it.
+// window's client area, in the screen's pixels, and what the CPU takes to
+// record it.
 fn draw<S: Subject>(subject: &S, gpu: &mut Gpu, budget: Budget) -> Vec<Measurement> {
     let mut app = subject.make();
-    let mut target = Offscreen::new(gpu, WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, [0.0; 4]).expect("an offscreen target");
+    let mut target = Offscreen::new(gpu, (WINDOW_WIDTH * SCALE) as u32, (WINDOW_HEIGHT * SCALE) as u32, [0.0; 4]).expect("an offscreen target");
     let mut timer = GpuTimer::new(gpu, 1).expect("a GPU timer");
     let background = app.ui.theme().background;
     let clear = [background.r, background.g, background.b, 1.0];

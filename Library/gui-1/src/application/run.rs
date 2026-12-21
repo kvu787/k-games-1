@@ -10,17 +10,17 @@
 // reaches the screen. While the window is minimized, the loop waits for
 // messages instead, which stops it drawing.
 //
-// Programs start in the theme and vertical sync that their Settings.json
-// says, unless the command line says otherwise, and the cursor's mode that
-// it says, in borderless fullscreen, the one supported setup.
+// Programs start in the theme that their Settings.json says, unless the
+// command line says otherwise, and the cursor's mode that it says, in
+// borderless fullscreen, the one supported setup.
 //
-// With vertical sync on, frames present at the screen's refreshes, and
-// DXGI's queue has room again only once the last frame has gone to the
-// screen, so the loop waits for that, and for messages, instead of spinning:
-// a frame couldn't begin any sooner, and the input is still read as soon as
-// one can. Ctrl+Shift+Alt+F10 switches it on and off. Without it, frames
-// present as soon as they're drawn, and may tear, and the loop spins, for the
-// lowest latency.
+// Frames present as soon as they're drawn, without vertical sync of their
+// own: the NVIDIA Control Panel's syncs them, with G-SYNC, and NVIDIA's Max
+// Frame Rate holds each in Present until its cap lets it go (see the
+// README's prerequisites). DXGI's queue has room again only once it has let
+// the last frame go, so the loop waits for that, and for messages, instead
+// of spinning: a frame couldn't begin any sooner, and the input is still
+// read as soon as one can.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -45,6 +45,7 @@ use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::core::tree::Tree;
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
@@ -137,13 +138,11 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // before the renderer's buffers and the program's resources go.
     let mut renderer = Renderer::new(&gpu).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
-    presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        vertical_sync: common.vertical_sync,
         scripted,
     };
     let mut title = program.title();
@@ -180,14 +179,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
         }
         if !presenter.poll_ready(&gpu) {
-            // With vertical sync, the loop waits for the GPU and DXGI
-            // instead of spinning, which ends as soon as a frame can begin,
-            // or a message comes. Without it, the loop spins, so that the
-            // frame begins the moment that it can, without a thread's
-            // wake-up.
-            if presenter.vsync() {
-                presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
-            }
+            // The loop waits for the GPU and DXGI instead of spinning, which
+            // ends as soon as a frame can begin, or a message comes.
+            presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
 
@@ -201,8 +195,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let kept = window.keeps_cursor();
         ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
         ui.set_pointer_away(mice && !kept);
+        // The interface lays out in logical pixels, which the screen has
+        // SCALE of in each.
         let (width, height) = presenter.size();
-        let size = Size::new(width as f32, height as f32);
+        let size = Size::new(width as f32 / SCALE, height as f32 / SCALE);
         if problems.is_empty() {
             ui.frame(&mut program, &mut shown, &input.frame, Vec::new(), size);
         } else {
@@ -224,10 +220,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
-                Request::ToggleVerticalSync => {
-                    presenter.set_vsync(!presenter.vsync());
-                    ui.environment.vertical_sync = presenter.vsync();
-                }
                 Request::Close => closed = true,
             }
         }
@@ -351,7 +343,7 @@ struct Input {
 }
 
 impl Source {
-    // Every program needs GameInput 4.1.324 installed, and doesn't start
+    // Every program needs GameInput 4.1.327 installed, and doesn't start
     // without it, even when it doesn't read it (see Library/game-input).
     fn open(arguments: &Arguments, gamepad: bool, folder: &Path) -> Result<Source, String> {
         if let Some(path) = &arguments.script {

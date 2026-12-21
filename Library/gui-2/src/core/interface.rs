@@ -16,7 +16,6 @@
 use std::collections::VecDeque;
 use std::ops::Deref;
 
-use crate::application::pacer::{FramePacer, Pacing};
 use crate::application::program::{Notice, Program};
 use crate::core::tree::{Draw, Element, Tree};
 use crate::drawing::geometry::{Point, Rect, Size};
@@ -33,22 +32,9 @@ use crate::widgets::pointer::{PointerSprite, cursor_path};
 pub struct Environment {
     // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub gpu: String,
-    // The display's identifier, like "CVVNY2", and its model.
+    // The display's identifier, like "015JSG", and its model.
     pub display: String,
     pub display_name: String,
-    // The rate that the pacers keep frames to, in frames a second, in a run
-    // that can pace them: one in the foreground, not scripted or with
-    // --no-activate, on a display whose refresh rate is known. That's
-    // NVIDIA's cap, 115 at the 119.998 Hz that Windows says the 120 Hz
-    // displays here run at (see application/pacer.rs).
-    pub pacer_rate: Option<f64>,
-    // Whether NVIDIA Reflex started, for its frame pacer, in a run that can
-    // pace: not without NVIDIA's driver or GPU, or once the driver failed a
-    // call (see application/reflex.rs).
-    pub reflex: bool,
-    // Which frame pacer is switched on, KGames' as every run starts, which
-    // Ctrl+Shift+Alt+F9 switches, even in a run that doesn't pace.
-    pub frame_pacer: FramePacer,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
     pub cursor_mode: CursorMode,
@@ -157,8 +143,8 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own shortcuts,
-    // Ctrl+Shift+Alt+F11 and Ctrl+Shift+Alt+F9, and buttons, and then what
+    // steps: each step's input, the interface's own shortcut,
+    // Ctrl+Shift+Alt+F11, and buttons, and then what
     // `step` does. Once a step closes the window, with the PerfBar's button
     // or Context::close, the frame's later steps don't happen: their input
     // came after the program closed, and mustn't change what it closed with.
@@ -184,9 +170,6 @@ impl Interface {
             self.input.delta = if self.last_step { delta } else { 0.0 };
             if self.input.cursor_shortcut() {
                 self.toggle_cursor_mode();
-            }
-            if self.input.pacer_shortcut() {
-                self.next_frame_pacer();
             }
             self.press_bar_button();
             step(self);
@@ -300,18 +283,6 @@ impl Interface {
         self.environment.cursor_mode = self.environment.cursor_mode.other();
     }
 
-    // Switches to the next frame pacer, as Ctrl+Shift+Alt+F9 does: from none
-    // to KGames', to Reflex's, and back to none. The frame's PerfBar says the
-    // new one, but the frame has started already, so the new one starts the
-    // next frame. The PerfBar's late frames start over, so that they count
-    // only those that KGames' pacer paced since.
-    fn next_frame_pacer(&mut self) {
-        self.environment.frame_pacer = self.environment.frame_pacer.next();
-        if let Some(performance) = &mut self.performance {
-            performance.clear_late();
-        }
-    }
-
     // The window's client area.
     pub fn size(&self) -> Size {
         self.size
@@ -328,26 +299,6 @@ impl Interface {
     // the line under it, or at the top without one.
     pub fn content_top(&self) -> f32 {
         if self.performance.is_some() { crate::widgets::shell::content_top(&self.fonts) } else { 0.0 }
-    }
-
-    // What paces the frames: the frame pacer that's switched on, at the cap
-    // that it keeps them to, in a run that can pace them, or nothing.
-    pub fn pacing(&self) -> Pacing {
-        let Some(rate) = self.environment.pacer_rate else {
-            return Pacing::Off;
-        };
-        match self.environment.frame_pacer {
-            FramePacer::Off => Pacing::Off,
-            FramePacer::KGames => Pacing::KGames(rate),
-            FramePacer::Reflex if self.environment.reflex => Pacing::Reflex(rate),
-            FramePacer::Reflex => Pacing::NoReflex,
-        }
-    }
-
-    // Which frame pacer is switched on, which Ctrl+Shift+Alt+F9 switches, even
-    // in a run that doesn't pace.
-    pub fn frame_pacer(&self) -> FramePacer {
-        self.environment.frame_pacer
     }
 
     // Which cursor points.
@@ -457,7 +408,6 @@ impl Interface {
         let pointer = self.input.pointer.map_or(Value::Null, |point| Value::from(vec![point.x as f64, point.y as f64]));
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
-            ("FramePacer".to_string(), Value::from(self.environment.frame_pacer.name())),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),

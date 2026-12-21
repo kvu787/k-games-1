@@ -7,7 +7,7 @@
 // the focus changes and Windows' cursor's moves are made up, with times on
 // the performance counter.
 
-use gui_2::game_input_raw::*;
+use gui_2::gameinput_bindings_raw::*;
 use gui_2::input::events::MOUSE_SENSITIVITY;
 use gui_2::input::reader::{Connections, InputReader, WindowState, connections};
 use gui_2::{CursorMode, CursorMove, FocusChange};

@@ -1,5 +1,5 @@
-// How the interface is laid out, in the screen's pixels, as the library's
-// gui.aseprite draws it:
+// How the interface is laid out, in the art's pixels, as the library's
+// gui.aseprite draws it, each of which is SCALE × SCALE of the screen's:
 //
 // - Text is the pixel font at its own size, with 1 pixel between characters.
 // - What's in a card is 4 pixels inside the card's border.
@@ -14,10 +14,14 @@
 // So every size comes from the font's glyphs and these, and the layout
 // follows the font if its glyphs change size.
 
-// The client area of the one supported setup: borderless fullscreen on a
-// 2560 × 1440 display.
-pub const WINDOW_WIDTH: f32 = 2560.0;
-pub const WINDOW_HEIGHT: f32 = 1440.0;
+// The client area of the one supported setup, in the art's pixels:
+// borderless fullscreen on a 3840 × 2160 display at 150% scale.
+pub const WINDOW_WIDTH: f32 = 1920.0;
+pub const WINDOW_HEIGHT: f32 = 1080.0;
+// The screen's pixels across, and down, each of the art's pixels. Everything
+// in the interface, like its layout, its input and its draw list, is in the
+// art's pixels, which the renderer draws at SCALE.
+pub const SCALE: u32 = 2;
 
 // Between characters, in the font's pixels.
 pub const CHARACTER_SPACING: u32 = 1;

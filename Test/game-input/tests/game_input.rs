@@ -1,6 +1,7 @@
 // Library/game-input: that KGames starts GameInput with GameInputInitialize
-// from the NuGet package's GameInput.lib, whose loader takes GameInput
-// 4.1.324's installed runtime, from System32, unless one is beside the exe,
+// from the NuGet package's GameInput.lib, which Library/gameinput-bindings-raw
+// has a copy of, whose loader takes GameInput 4.1.327's installed runtime,
+// from System32, unless one is beside the exe,
 // and that it says how to install it where it isn't installed. KGames doesn't
 // build without it, so these run where it's installed.
 
@@ -15,17 +16,17 @@ use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
 
 use game_input::installation::{self, INSTALL_COMMAND, RUNTIME, VERSION};
-use game_input_raw::{
+use gameinput_bindings_raw::{
     GameInputCallbackToken, GameInputDeviceEvent, GameInputKindGamepad, GameInputKindKeyboard, GameInputKindMouse,
     IGameInputDevice,
 };
 
 // The command that the user installs GameInput with, which is theirs to run.
-const USERS_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324""#;
+const USERS_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327""#;
 
 #[test]
-fn the_runtime_is_4_1_324_in_system32() {
-    assert_eq!(VERSION, [4, 1, 324, 0]);
+fn the_runtime_is_4_1_327_in_system32() {
+    assert_eq!(VERSION, [4, 1, 327, 0]);
     assert_eq!(RUNTIME, r"C:\Windows\System32\GameInputRedist.dll");
     assert_eq!(installation::installed_runtime().unwrap(), Path::new(RUNTIME));
 
@@ -123,7 +124,7 @@ fn one_copy_of_the_runtime_runs() {
     static REPORTED: AtomicBool = AtomicBool::new(false);
     unsafe extern "system" fn reported(
         _: GameInputCallbackToken,
-        _: *const c_void,
+        _: *mut c_void,
         _: GameInputDeviceEvent,
         _: windows_core::Ref<IGameInputDevice>,
     ) {
@@ -149,7 +150,7 @@ fn one_copy_of_the_runtime_runs() {
 }
 
 // GameInput 4.0.306's runtime crashed the process when one thread released
-// the last IGameInput while another created one, and 4.1.324's hasn't been
+// the last IGameInput while another created one, and 4.1.327's hasn't been
 // checked. create keeps the first one that it creates, so threads can create
 // and release them at once.
 #[test]
@@ -176,15 +177,15 @@ fn threads_can_create_and_release_game_input_at_once() {
 }
 
 #[test]
-fn without_4_1_324_it_says_how_to_install_it() {
+fn without_4_1_327_it_says_how_to_install_it() {
     assert_eq!(INSTALL_COMMAND, USERS_COMMAND);
 
     let runtime = Path::new(RUNTIME);
     let message = installation::not_installed_message(runtime);
-    assert!(message.contains("GameInput 4.1.324 isn't installed") && message.contains(USERS_COMMAND), "{message}");
+    assert!(message.contains("GameInput 4.1.327 isn't installed") && message.contains(USERS_COMMAND), "{message}");
 
     // A newer version, like one that another program's installer put in,
-    // which GameInputRedist.msi 4.1.324 doesn't replace.
+    // which GameInputRedist.msi 4.1.327 doesn't replace.
     let message = installation::wrong_version_message(runtime, Some([4, 2, 0, 0]));
     assert!(message.contains("is GameInput 4.2.0.0") && message.contains("uninstall Microsoft GameInput first"), "{message}");
     assert!(message.contains(USERS_COMMAND), "{message}");
@@ -196,18 +197,17 @@ fn without_4_1_324_it_says_how_to_install_it() {
     assert!(message.contains(USERS_COMMAND), "{message}");
 }
 
-// NuGetPackages.csproj asks for exactly the version of GameInput whose runtime
-// the user installs, and packages.lock.json pins that version.
+// Library/gameinput-bindings-raw's GameInput.lib and .rdl files come from the
+// NuGet package of exactly the version of GameInput whose runtime the user
+// installs, as its README and its license notice say.
 #[test]
 fn the_package_is_the_runtimes_version() {
     let version = VERSION[..3].iter().map(|part| part.to_string()).collect::<Vec<_>>().join(".");
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library/game-input-raw");
-    let project = std::fs::read_to_string(folder.join("NuGetPackages.csproj")).unwrap();
-    let reference = format!(r#"<PackageReference Include="Microsoft.GameInput" Version="[{version}]""#);
-    assert!(project.contains(&reference), "{project}");
-    let lock = std::fs::read_to_string(folder.join("packages.lock.json")).unwrap();
-    assert!(lock.contains(&format!(r#""requested": "[{version}, {version}]""#)), "{lock}");
-    assert!(lock.contains(&format!(r#""resolved": "{version}""#)), "{lock}");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library/gameinput-bindings-raw");
+    for file in ["README.md", "GameInput-LICENSE.txt", "src/lib.rs"] {
+        let text = std::fs::read_to_string(folder.join(file)).unwrap();
+        assert!(text.contains(&format!("Microsoft.GameInput {version}")), "{file} doesn't name Microsoft.GameInput {version}");
+    }
 }
 
 // A file or folder that a test made, removed as the test ends.

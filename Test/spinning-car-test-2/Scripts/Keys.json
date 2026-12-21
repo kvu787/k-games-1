@@ -1,7 +1,7 @@
 {
   "FrameTime": 0.125,
   "Steps": [
-    { "Frame": 1, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "Size": [2560, 1440], "Widgets": { "InfoCard": { "Kind": "Card", "Area": [10, 1315, 431, 115] }, "InfoCard/4": { "Label": "Car = Moving" } } } } },
+    { "Frame": 1, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "Size": [1920, 1080], "Widgets": { "InfoCard": { "Kind": "Card", "Area": [10, 955, 431, 115] }, "InfoCard/4": { "Label": "Car = Moving" } } } } },
     { "Frame": 3, "Key": "S" },
     { "Frame": 3, "Expect": { "Stationary": true, "CarPosition": 0.0, "CarTurn": 1.5707964, "Interface": { "Widgets": { "InfoCard/4": { "Label": "Car = Stationary" } } } } },
     { "Frame": 4, "Capture": "Stationary" },
@@ -11,12 +11,8 @@
     { "Frame": 7, "Expect": { "TextShown": false } },
     { "Frame": 8, "Capture": "TextHidden" },
     { "Frame": 9, "Key": "F2" },
-    { "Frame": 9, "Expect": { "TextShown": true, "Interface": { "FramePacer": "KGames" } } },
+    { "Frame": 9, "Expect": { "TextShown": true } },
     { "Frame": 11, "Key": "Ctrl+Shift+Alt+F9" },
-    { "Frame": 11, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "FramePacer": "Reflex" } } },
-    { "Frame": 13, "Key": "Ctrl+Shift+Alt+F9" },
-    { "Frame": 13, "Expect": { "Interface": { "FramePacer": "Off" } } },
-    { "Frame": 15, "Key": "Ctrl+Shift+Alt+F9" },
-    { "Frame": 15, "Expect": { "Interface": { "FramePacer": "KGames" } } }
+    { "Frame": 11, "Expect": { "TextShown": true, "Stationary": false } }
   ]
 }

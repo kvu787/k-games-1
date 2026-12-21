@@ -1,25 +1,19 @@
-// NVIDIA Reflex's frame pacer, FramePacer::Reflex, through NVIDIA Streamline
-// (see Documentation/FramePacer.md and Library/streamline). On every pass,
-// the main loop has Reflex's options follow Ctrl+Shift+Alt+F9: low latency,
-// at the same cap as KGames' pacer, NVIDIA's for G-SYNC, while Reflex's pacer
-// is switched on, and off otherwise, so that the driver holds frames as it
-// would without Reflex while the other pacers are. While it's on, each frame
-// starts once the GPU and DXGI are ready, as without a pacer, and then the
-// driver holds the thread in slReflexSleep until the frame can start late
-// enough that it doesn't wait for NVIDIA's limiter after it reads its input:
-// the limiter's wait moves from Present to before the input. Then the frame
-// says where it is with PC Latency's markers, which go to the driver and to
-// PC Latency Stats' ETW events: its simulation, the input and what it does,
-// its Direct3D calls, and its Present.
+// NVIDIA Reflex's frame pacer, through NVIDIA Streamline (see
+// Library/streamline), which the main loop doesn't run yet. `set_rate` has
+// Reflex's options be low latency, at a cap, like NVIDIA's for G-SYNC, or
+// off. While it's on, each frame starts once the GPU and DXGI are ready, and
+// then the driver holds the thread in slReflexSleep until the frame can start
+// late enough that it doesn't wait for NVIDIA's limiter after it reads its
+// input: the limiter's wait moves from Present to before the input. Then the
+// frame says where it is with PC Latency's markers, which go to the driver
+// and to PC Latency Stats' ETW events: its simulation, the input and what it
+// does, its Direct3D calls, and its Present.
 //
 // NVIDIA asks programs to sleep and mark every frame, whether Reflex's low
-// latency mode is on or not, for the latency stats. KGames sleeps and marks
-// only the frames that Reflex's pacer paces, so that the frames of no pacer
-// and of KGames' own are as they'd be without Reflex.
+// latency mode is on or not, for the latency stats.
 //
 // Streamline's functions fail only without NVIDIA's driver or GPU, so the
-// first failure stops Reflex for the rest of the run, which the PerfBar says
-// as `no Reflex` (see Pacing::NoReflex).
+// first failure is kept, for the caller to stop Reflex on.
 
 use graphics::PresentStep;
 use streamline::{Frame, Marker, Options, Reflex};

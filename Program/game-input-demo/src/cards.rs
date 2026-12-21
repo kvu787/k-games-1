@@ -3,8 +3,9 @@
 // and between them three columns of cards. The first has the Gamepad card
 // over the Keyboard and Mouse cards, the second the Latest input event card
 // over the Devices card, and the third the Event log. The demo supports one
-// window setup, borderless fullscreen on a 2560 × 1440 display (see
-// Library/gui-1's README), so the cards have fixed places in pixels.
+// window setup, borderless fullscreen on a 3840 × 2160 display at 150% scale,
+// 2560 × 1440 logical pixels (see Library/gui-1's README), so the cards have
+// fixed places in logical pixels.
 // The bottom row of cards and the log get what's left of the height.
 //
 // The combo box and the Devices card's rows are the library's widgets, which
@@ -12,7 +13,7 @@
 // library's own pointer. Everything else that the cards show comes from the
 // devices' readings.
 
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use gui_1::controls::{
     INFO_BADGE_HEIGHT, LIST_ITEM_BACKPLATE_MARGIN, LIST_ITEM_HEIGHT, SCROLL_BAR_SIZE, SELECTION_PILL_LENGTH, SELECTION_PILL_THICKNESS,
 };

@@ -13,7 +13,7 @@
 //     ... close, execute and signal ...
 //     let milliseconds = timer.read(&gpu, fence)?[0];
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 use crate::resources::create_buffer;
@@ -56,7 +56,8 @@ impl GpuTimer {
                 D3D12_HEAP_TYPE_READBACK,
                 D3D12_RESOURCE_STATE_COPY_DEST,
             )?;
-            let frequency = gpu.queue.GetTimestampFrequency()?;
+            let mut frequency = 0;
+            gpu.queue.GetTimestampFrequency(&mut frequency).ok()?;
             Ok(Self {
                 heap,
                 readback,
@@ -119,7 +120,7 @@ impl GpuTimer {
                 Begin: 0,
                 End: stamps.len() * size_of::<u64>(),
             };
-            self.readback.Map(0, Some(&range), &mut mapped).ok()?;
+            self.readback.Map(0, Some(&range), Some(&mut mapped)).ok()?;
             std::ptr::copy_nonoverlapping(mapped as *const u64, stamps.as_mut_ptr(), stamps.len());
             self.readback.Unmap(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }));
         }

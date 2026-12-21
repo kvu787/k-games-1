@@ -12,7 +12,7 @@
 
 use gui_2::graphics::{AdapterChoice, Gpu, PresentStep, Presenter};
 use gui_2::{ReflexPacer, Window, clock};
-use windows_api_raw::{LPARAM, MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint, POINT, PostMessageW, WPARAM};
+use windows_bindings_raw::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint, POINT, PostMessageW};
 
 const CAP: f64 = 60.0;
 
@@ -49,7 +49,7 @@ fn run_frames(count: usize, pings: &[usize]) -> (Vec<Times>, Vec<PresentStep>) {
     while times.len() < count {
         window.pump();
         if pings.contains(&times.len()) {
-            assert!(unsafe { PostMessageW(Some(window.hwnd()), reflex.ping_message(), WPARAM(0), LPARAM(0)) }.as_bool());
+            assert!(unsafe { PostMessageW(window.hwnd(), reflex.ping_message(), 0, 0) }.as_bool());
         }
         if !presenter.poll_ready(&gpu) {
             presenter.wait_ready(&gpu, 100).unwrap();

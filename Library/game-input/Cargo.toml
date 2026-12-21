@@ -10,8 +10,8 @@ test = false
 doctest = false
 
 [dependencies]
-game-input-raw = { path = "../game-input-raw" }
-windows-api-raw = { path = "../windows-api-raw" }
+gameinput-bindings-raw = { path = "../gameinput-bindings-raw" }
+windows-bindings-raw = { path = "../windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

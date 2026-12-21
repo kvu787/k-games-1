@@ -18,14 +18,14 @@ pub use depth::DepthBuffer;
 pub use device::{AdapterChoice, Gpu, GpuPriority, VideoMemory, gpu_priority, set_gpu_priority};
 pub use frame::{Frame, Image, Offscreen, Readback};
 pub use png::write_png;
-pub use presenter::{PresentStep, Presenter, Shown, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
+pub use presenter::{PRESENT_ARGUMENTS, PresentStep, Presenter, frame_can_begin, present_then_signal, wait_for_frame};
 pub use resources::{
     DescriptorHeap, UploadBuffer, bytecode, create_buffer, create_shader_texture, create_texture,
     heap_properties, transition,
 };
 pub use timer::{GpuTimer, Span};
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // The format of every frame's target, swap chain or offscreen. Flip model
 // swap chains can't be sRGB, so frames have two views: this one, which

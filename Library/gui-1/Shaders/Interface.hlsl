@@ -6,6 +6,15 @@
 // The instances are in a structured buffer, laid out like painter.rs'
 // Instance, and the pixel shader gets its instance from the vertex shader,
 // flat, rather than reading the buffer for every pixel.
+//
+// The instances, clips and corners are in the interface's logical pixels,
+// which the screen has `scale` of in each, at the display's 150%. The vertex
+// shader turns them into the screen's pixels, which the pixel shader works
+// in, so that edges are antialiased over a pixel of the screen. A shape's
+// edges and its border's widths, and the clips, are rounded to whole pixels
+// of the screen, as XAML rounds its layout, so that a box's edges are sharp
+// wherever the layout puts them, unless it's UNSNAPPED. A glyph's quad is
+// whole pixels of the screen already, as text.rs places it.
 
 #define ROOT_SIGNATURE \
     "RootConstants(num32BitConstants=4, b0)," \
@@ -19,6 +28,9 @@
 #define KIND_LINE 2
 #define KIND_ARC 3
 #define KIND_POLYGON 4
+// With the kind: a shape that's drawn where it is, in parts of the screen's
+// pixels, like the pointer's, without its edges rounded to them.
+#define UNSNAPPED 0x100
 
 static const float TAU = 6.28318531;
 
@@ -28,8 +40,11 @@ static const float TAU = 6.28318531;
 static const float4 GAMMA_RATIOS = float4(0.148054421, -0.894594550, 1.47590804, -0.324668258);
 
 cbuffer Frame : register(b0) {
+    // The frame's size, in the screen's pixels.
     float2 viewport;
-    float2 unused;
+    // The screen's pixels in each logical pixel.
+    float scale;
+    float unused;
 };
 
 struct Instance {
@@ -64,14 +79,50 @@ struct Varyings {
     nointerpolation float4 clip : CLIP;
 };
 
+// From logical pixels to the screen's, rounded to its pixels' edges.
+float4 snapped(float4 logical) {
+    return floor(logical * scale + 0.5);
+}
+
+// The instance's geometry in the screen's pixels. What isn't geometry stays:
+// a glyph's texel in the atlas, its contrast and its intensity, an arc's
+// angles, and a polygon's first corner and count.
+Instance onScreen(Instance instance, uint kind, bool unsnapped) {
+    if (kind == KIND_SHAPE && unsnapped) {
+        instance.bounds *= scale;
+        instance.radii *= scale;
+        instance.border *= scale;
+        instance.fillLine *= scale;
+        instance.borderLine *= scale;
+    } else if (kind == KIND_SHAPE) {
+        instance.bounds = snapped(instance.bounds);
+        instance.radii *= scale;
+        // A border keeps at least a pixel of the screen: step is 1 for a
+        // side with a border, and 0 for one without.
+        float4 border = instance.border;
+        instance.border = max(floor(border * scale + 0.5), step(1e-6, border));
+        instance.fillLine *= scale;
+        instance.borderLine *= scale;
+    } else if (kind == KIND_LINE) {
+        instance.bounds *= scale;
+        instance.radii.x *= scale;
+    } else {
+        // A glyph's quad, an arc's center, radius and width, and the box
+        // around a polygon.
+        instance.bounds *= scale;
+    }
+    return instance;
+}
+
 float4 unpack(uint color) {
     return float4(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, color >> 24) / 255.0;
 }
 
 [RootSignature(ROOT_SIGNATURE)]
 Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID) {
-    Instance instance = instances[index];
-    uint kind = instance.kind & 0xFFFF;
+    uint flags = instances[index].kind & 0xFFFF;
+    uint kind = flags & 0xFF;
+    Instance instance = onScreen(instances[index], kind, (flags & UNSNAPPED) != 0);
     float2 corner = float2(vertex & 1, vertex >> 1);
     float2 position;
     float2 local = 0;
@@ -99,7 +150,7 @@ Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID) {
         // A pixel around the shape, for its antialiased edge.
         position = lerp(instance.bounds.xy - 1.0, instance.bounds.zw + 1.0, corner);
     }
-    float4 clip = clips[instance.kind >> 16];
+    float4 clip = snapped(clips[instance.kind >> 16]);
     if (alignedToAxes) {
         // Nothing outside the clip draws, so the quad needn't reach past it.
         position = clamp(position, clip.xy, clip.zw);
@@ -225,8 +276,8 @@ float4 PSMain(Varyings input) : SV_Target {
         uint count = (uint)input.radii.y;
         float distance = -1e9;
         for (uint i = 0; i < count; i++) {
-            float2 a = points[first + i];
-            float2 b = points[first + (i + 1) % count];
+            float2 a = points[first + i] * scale;
+            float2 b = points[first + (i + 1) % count] * scale;
             float2 edge = b - a;
             float edgeLength = length(edge);
             if (edgeLength <= 0) {

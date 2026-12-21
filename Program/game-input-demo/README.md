@@ -12,11 +12,11 @@ scroll bars, keycaps, badges, status icons and tooltips, after Microsoft's Fluen
 
 ## Supported window setup
 
-The demo supports exactly the one window setup that every KGames program does: borderless
-fullscreen on a 2560 × 1440 monitor at 100% scaling, with a 2560 × 1440 client area (see
-[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed
-places in pixels, and the bottom row of cards and the event log get what's left of the height. In
-any other setup, the window shows what's wrong instead of the cards.
+The demo supports exactly the one window setup that every KGames program does: borderless fullscreen
+on a 3840 × 2160 monitor at 150% scaling, with a client area of 2560 × 1440 logical pixels (see
+[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed places in logical
+pixels, and the bottom row of cards and the event log get what's left of the height. In any other
+setup, the window shows what's wrong instead of the cards.
 
 ## What it shows
 
@@ -61,15 +61,13 @@ Shortcuts, while the demo's window has focus:
 | `F2`                 | Clear the event log                                                                |
 | `F3`                 | Rumble test on or off. The gamepad's sticks then drive its grip motors             |
 | `F9`                 | Switches between the light and dark themes                                         |
-| `Ctrl+Shift+Alt+F10` | Switches vertical sync on or off, as in every KGames program                       |
 | `Ctrl+Shift+Alt+F11` | Switches between the drawn pointer and Windows' cursor, as in every KGames program |
 | `Ctrl+Shift+Alt+F12` | Quits, as in every KGames program                                                  |
 
-The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` and
-`Ctrl+Shift+Alt+F10` are Library/gui-1's, which reads them from the same readings, as in every
-KGames program, so the demo doesn't also switch on them, which would switch them back.
-`Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are too, and the demo's cards show their keys as
-GameInput read them, like any keys, but do nothing with them.
+The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` is Library/gui-1's,
+which reads it from the same readings, as in every KGames program, so the demo doesn't also switch
+on it, which would switch it back. `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are too, and the
+demo's cards show their keys as GameInput read them, like any keys, but do nothing with them.
 
 ### Rumble test
 
@@ -153,8 +151,8 @@ always inside the window.
 
 - Rust with the `x86_64-pc-windows-msvc` toolchain
 - Windows SDK (provides `dxc.exe` under `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64`)
-- GameInput 4.1.324, installed once, from an elevated prompt, with
-  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"`. The
+- GameInput 4.1.327, installed once, from an elevated prompt, with
+  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327"`. The
   demo doesn't build or start without it (see [Library/game-input](../../Library/game-input/README.md))
 - Optional, for the D3D12 debug layer in debug builds: the "Graphics Tools" optional Windows feature
 - Optional, for [RunInBackground](../RunInBackground/README.md): the .NET 10 SDK
@@ -211,7 +209,6 @@ it doesn't exist, the demo writes it with the defaults:
 ```json
 {
   "Display": "Primary",
-  "VerticalSync": true,
   "Theme": "Light",
   "Cursor": "GameInput",
   "RumbleTestInnerDeadZone": 0.1
@@ -221,7 +218,6 @@ it doesn't exist, the demo writes it with the defaults:
 | Setting                   | Value                                                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Display`                 | `"Primary"`, or the identifier of the display to open on                                                                                         |
-| `VerticalSync`            | Whether frames wait for the screen's refresh, and never tear, or present at once, and may tear. `Ctrl+Shift+Alt+F10` switches it                 |
 | `Theme`                   | `"Light"` or `"Dark"`, the theme that the demo starts in. `F9` switches it                                                                       |
 | `Cursor`                  | `"GameInput"` or `"Windows"`, the cursor that the demo starts with: the pointer that it draws, or Windows' own. `Ctrl+Shift+Alt+F11` switches it |
 | `RumbleTestInnerDeadZone` | The [rumble test](#rumble-test)'s stick dead zone, from 0 to less than 1                                                                         |
@@ -243,10 +239,10 @@ isn't, the demo writes why to standard error and exits, instead of opening on th
 
 ## How it gets GameInput
 
-The [GameInputRaw library](../../Library/game-input-raw/README.md) has the API's bindings, and the
+The [GameInputBindingsRaw library](../../Library/gameinput-bindings-raw/README.md) has the API's bindings, and the
 [GameInput library](../../Library/game-input/README.md) starts GameInput with
 `GameInputInitialize` from Microsoft's `GameInput.lib`, which loads GameInput
-4.1.324's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
+4.1.327's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
 The status bar of the demo's window shows which runtime it loaded. Without it installed, the demo
 doesn't build, and doesn't start. With `--no-input`, it reads no input, and the status bar says
 that GameInput isn't available.
@@ -340,22 +336,19 @@ from a reading reaching GameInput to a frame that shows it reaching the screen. 
 device's own polling, its connection, and the monitor's scanout and response, is outside the demo.
 
 Library/gui-1's main loop does most of it (see its
-[README](../../Library/gui-1/README.md#input-latency)): only one frame is on the GPU at a
-time, the loop waits until the GPU and DXGI can take another, and only then reads GameInput,
-whose readings the demo's `update` takes, so no readings age during the wait. The demo starts with vertical
-sync on, as its settings say, so its frames wait for the screen's refresh, and never tear. With
-`Ctrl+Shift+Alt+F10`, or `"VerticalSync": false` in the [settings](#settings-file), they're
-presented without waiting, and the loop spins instead of waiting, so the demo draws thousands of frames a second, and
-whenever the screen takes a frame, the newest one read its input a fraction of a millisecond
-earlier. The window draws with the GPU that its monitor is an output of, and the process opts out
-of power throttling, so its frames are paced the same in the background. On the development
-machine, an RTX 5090 Laptop GPU and a Core Ultra 9 275HX, a whole frame takes about 0.2 ms.
+[README](../../Library/gui-1/README.md#input-latency)): only one frame is on the GPU at a time, the
+loop waits until the GPU and DXGI can take another, and only then reads GameInput, whose readings
+the demo's `update` takes, so no readings age during the wait. Its frames present at once, without
+vertical sync of their own: the NVIDIA Control Panel's Vertical Sync syncs them, with G-SYNC, so
+they never tear, and NVIDIA's Max Frame Rate holds each in `Present` until its cap lets it go, 224
+frames a second on 015JSG, as the [README's prerequisites](../../README.md#prerequisites) say. The
+window draws with the GPU that its monitor is an output of, and the process opts out of power
+throttling, so its frames are paced the same in the background. On the development machine, an RTX
+5090 Laptop GPU and a Core Ultra 9 275HX, a whole frame takes about 0.2 ms.
 
-Without vertical sync, when Windows flips the demo's frames straight to the screen, a frame can
-replace the one being scanned out mid-refresh, which can show as tearing. Otherwise, the desktop
-compositor shows the newest frame at its next refresh. The window covers its monitor, in
-borderless fullscreen, which lets Windows flip the frames straight to the screen, instead of the
-compositor copying them into its own frame. That saves up to a refresh, and lets frames tear.
+The window covers its monitor, in borderless fullscreen, which lets Windows flip the frames straight
+to the screen, instead of the desktop compositor copying them into its own frame, which saves up to
+a refresh.
 
 What it doesn't do:
 
@@ -363,16 +356,14 @@ What it doesn't do:
   hold off the normal priority threads that deliver its input when every core is busy: GameInput's
   own threads in the process, its raw input proxy, and its service. Windows already favors the
   threads of the window in the foreground.
-- **Cap the frame rate.** Drawing one frame per refresh, timed to finish just before vertical sync,
-  would save power, but the input it shows would be older, and a frame that finishes late waits a
-  whole refresh.
+- **Pace its frames.** NVIDIA's Max Frame Rate caps them, and nothing of the demo's or the
+  library's times them.
 - **Change how GameInput's helper is scheduled.** Keyboards and mice reach GameInput through its
   `GameInputRawInputProxy.exe`. On the development machine, a key injected with `SendInput` took
   about 0.2 ms to reach the demo. Opting the helper out of power throttling too made no difference,
   and forcing it into efficiency mode added about 0.1 ms.
 
-Without vertical sync, the cost is power: the main thread keeps a CPU core busy, and the GPU draws
-thousands of frames a second, even when nothing changes. Minimizing the window stops both.
+Minimizing the window stops it drawing.
 
 ## Testing
 
@@ -427,8 +418,7 @@ readings are at the time of its frame.
 | `Focus`      | `true` or `false`: gives the window focus or takes it away, which it has from the start, at the frame's time                                                                                                                                                                                    |
 
 The window's own keys and mouse are the script's `Key`, `Click`, `Move` and other steps, which the
-combo box, the Devices card's rows and the library's `F9` and `Ctrl+Shift+Alt+F10` read, like
-`{ "Frame": 2, "Key": "F9" }`.
+combo box, the Devices card's rows and the library's `F9` read, like `{ "Frame": 2, "Key": "F9" }`.
 
 The state that scripts save and check has what the cards show, the log's 10 newest lines, and the
 rumble that the demo sends each gamepad. The main loop adds the interface's, as `Interface`. Its
@@ -447,7 +437,7 @@ nothing on it.
 | --------------- | ---------------------------------------------------------------------------- |
 | `DeviceTooltip` | Rests the pointer on two devices' rows, and shows their tooltips             |
 | `Gamepad`       | Presses buttons and moves sticks and triggers, lets go, and disconnects      |
-| `Keyboard`      | Holds keys, clears the log with `F2`, and logs the library's VSync shortcut  |
+| `Keyboard`      | Holds keys, clears the log with `F2`, and logs `Ctrl+Shift+Alt+F10` as keys  |
 | `Mouse`         | Moves a mouse, presses its buttons, and turns its wheel                      |
 | `Overview`      | Gives every card something to show, for a look at the whole window           |
 | `Picker`        | Picks gamepads with the combo box, with clicks and keys, and closes its list |
@@ -474,10 +464,10 @@ GameInput.
 ## Using more APIs
 
 For Windows APIs, which `windows-bindgen` generates, see
-[Library/windows-api-raw](../../Library/windows-api-raw/README.md).
+[Library/windows-bindings-raw](../../Library/windows-bindings-raw/README.md).
 
-For GameInput's API, [Library/game-input-raw](../../Library/game-input-raw/README.md) binds what reads keyboards, mice and gamepads.
-Its README says how to bind more.
+For GameInput's API, [Library/gameinput-bindings-raw](../../Library/gameinput-bindings-raw/README.md) binds all of
+it, from a description of GameInput's headers. Its README says how to regenerate the bindings.
 
 ## Layout
 

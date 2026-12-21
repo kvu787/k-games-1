@@ -13,7 +13,7 @@
 // Library/gui-2 draws its pointer with it.
 
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_SRGB_FORMAT, bytecode, create_shader_texture};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::Result;
 
 const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SpriteVertex.cso"));
@@ -77,8 +77,8 @@ impl AntialiasedSprite {
         ];
         unsafe {
             let commands = &frame.list;
-            commands.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
-            commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
+            commands.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
+            commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
             frame.bind(true, None);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetPipelineState(&self.pipeline);
@@ -100,7 +100,7 @@ fn texels(pixels: &[Option<[u8; 3]>]) -> Vec<u8> {
 // frame's sRGB view, over what it has, with premultiplied alpha.
 unsafe fn make_pipeline(device: &ID3D12Device) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
-        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER)?;
+        let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER.as_ptr().cast(), VERTEX_SHADER.len())?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
             BlendEnable: true.into(),
             SrcBlend: D3D12_BLEND_ONE,

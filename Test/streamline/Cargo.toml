@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 graphics = { path = "../../Library/graphics" }
 streamline = { path = "../../Library/streamline" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

@@ -11,7 +11,7 @@ aseprite = { path = "../../Library/aseprite" }
 displays = { path = "../../Library/displays" }
 gui-2 = { path = "../../Library/gui-2" }
 present-timing = { path = "../../Library/present-timing" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

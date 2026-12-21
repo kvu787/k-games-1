@@ -20,7 +20,7 @@ test = false
 displays = { path = "../../Library/displays" }
 present-timing = { path = "../../Library/present-timing" }
 scan-line = { path = "../../Library/scan-line" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [lints]
 workspace = true

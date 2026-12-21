@@ -229,10 +229,6 @@ pub struct Shortcut {
 }
 
 impl Shortcut {
-    // The interface's, which switches vertical sync (see input/events.rs):
-    // F10's press while Ctrl, Shift and Alt are held. No program gets it.
-    pub const TOGGLE_VERTICAL_SYNC: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-
     // The platform's, which quits (see input/reader.rs): F12's press while
     // Ctrl, Shift and Alt are held. It never reaches the interface.
     pub const QUIT: Shortcut = Shortcut::new(Modifiers::new(true, true, true), Key::F12);

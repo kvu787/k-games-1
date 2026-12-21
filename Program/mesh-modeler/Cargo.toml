@@ -23,7 +23,7 @@ math = { path = "../../Library/math" }
 paint-settings = { path = "../../Library/paint-settings" }
 polygon-mesh = { path = "../../Library/polygon-mesh" }
 simple-paint = { path = "../../Library/simple-paint" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

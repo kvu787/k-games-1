@@ -1,4 +1,4 @@
-// Fails the build unless GameInput 4.1.324's installed runtime DLL is in
+// Fails the build unless GameInput 4.1.327's installed runtime DLL is in
 // System32, which every program needs to start (see src/installation.rs).
 // The user installs it, once. The build never does.
 
