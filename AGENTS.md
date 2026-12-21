@@ -44,9 +44,8 @@ don't have the resources to do that development and validation.
 
 # Display restriction
 
-Only use display HDEXPT.
-
-The repo supports only HDEXPT's setup: 3840 x 2160 at 150% Windows display scaling.
+- Only use display HDEXPT.
+- If HDEXPT isn't connected, stop and tell the user.
 
 # Power and locking
 
