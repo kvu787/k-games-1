@@ -409,10 +409,8 @@ change it, in every program:
 
 ## Window setup
 
-Programs support exactly one window setup: borderless fullscreen, a window without a frame that
-covers a 3840 × 2160 display at 150% scale. Its client area is the whole display, 3840 × 2160 of
-the screen's pixels, which is 1920 × 1080 of the art's, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
-`design/tokens.rs`.
+The client area of the [one window setup](../../agents/development_rules.md#supported-window-setup),
+1920 × 1080 of the art's pixels, is `WINDOW_WIDTH` × `WINDOW_HEIGHT` in `design/tokens.rs`.
 
 Everything in the interface is in the art's pixels, each `SCALE` × `SCALE`, 2 × 2, of the
 screen's: its layout, its widgets' rectangles, the pointer, the mice's motion, tests and scripts.
@@ -480,8 +478,7 @@ it is. Text is laid out by counting its characters. Minimizing the window stops 
 Frames present at once, allowed to tear, and programs have no vertical sync of their own, no
 setting, argument, shortcut or button for it: the NVIDIA Control Panel's Vertical Sync, On, syncs
 every flip with G-SYNC whatever a program asks, so frames reach the screen as soon as the display is
-ready for them, and never tear. A run needs G-SYNC, and NVIDIA's settings that the
-[README](../../README.md#prerequisites) says, which nothing checks.
+ready for them, and never tear.
 
 NVIDIA Reflex, through NVIDIA Streamline (see [Library/streamline](../streamline/README.md)), paces
 every frame of every run, whether its input is the user's, a script's or none. There's no other

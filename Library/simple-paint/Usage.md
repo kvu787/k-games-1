@@ -4,7 +4,7 @@ SimplePaint makes it easy to color 3D models in a way that looks good from any a
 
 SimplePaint is an opaque, orthographic-only surface shader, without lights. It colors a surface from its normal relative to the camera. Lights, shadows, distance from the camera, and world position do not enter the paint calculation. Rotating a model changes which surfaces face the camera; moving it sideways does not change its paint.
 
-This guide describes the module in this folder. [Specification.md](Specification.md) defines its contract; [README.md](README.md) provides a short integration checklist. The supported development and target platform is Windows 11 x64.
+This guide describes the module in this folder. [Specification.md](Specification.md) defines its contract; [README.md](README.md) provides a short integration checklist.
 
 ## Controls
 
@@ -139,7 +139,7 @@ The tests are in [Test/simple-paint](../../Test/simple-paint), apart from the mo
 cargo test -p simple-paint-tests
 ```
 
-They require Windows 11 x64, DXC from the Windows SDK, and Shader Model 6.0 runtimes for the preferred hardware adapter and WARP. They check D3D12 debug-layer warnings and errors when the debug layer, the "Graphics Tools" optional Windows feature, is installed.
+They require DXC from the Windows SDK, and Shader Model 6.0 runtimes for the preferred hardware adapter and WARP. They check D3D12 debug-layer warnings and errors when the debug layer, the "Graphics Tools" optional Windows feature, is installed.
 
 The tests include 81,940 curve comparisons, 20,000 comparisons between the specification's slice/Schlick and rational facing equations, parameter, transform and mesh validation checks, and 30,208 production VS/PS samples on each of the preferred adapter and WARP. The GPU tests include 4,096 interpolated-normal cases and check both linear and sRGB error against an independent binary64 evaluation of the specification. [Specification.md](Specification.md#verification) defines the coverage and acceptance criteria.
 

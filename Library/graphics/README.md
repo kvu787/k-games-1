@@ -81,9 +81,9 @@ session to end.
 
 Windows' job objects can't limit the GPU, so a process that must stay out of a game's way lowers
 its own GPU scheduling priority. `Gpu::new` reads `KGAMES_GPU_PRIORITY`, which
-[RunLightly](../../Program/RunLightly/README.md) sets to `Idle` for coding agents' tests and test
-runs, and sets the process's priority before it creates the device, so the GPU's scheduler puts
-the process's frames after other processes', like a game's. The other values are `BelowNormal`,
+[RunLightly](../../Program/RunLightly/README.md) sets to `Idle`, and sets the process's priority
+before it creates the device, so the GPU's scheduler puts the process's frames after other
+processes', like a game's. The other values are `BelowNormal`,
 `Normal`, which is the default, `AboveNormal` and `High`; raising it above `Normal` needs a
 privilege that only administrators have. A frame that's on the GPU runs to its end either way, so
 test runs also draw small frames, at most one a refresh.

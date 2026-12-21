@@ -403,10 +403,8 @@ before, but reports gamepads' whole state, their held buttons too.
 
 ## Window setup
 
-Programs support exactly one window setup: borderless fullscreen, a window without a frame that
-covers a 3840 × 2160 display at 150% scale. Its client area is the whole display, 3840 × 2160 of
-the screen's pixels, which is 2560 × 1440 logical pixels, `WINDOW_WIDTH` × `WINDOW_HEIGHT` in
-`design/tokens.rs`.
+The client area of the [one window setup](../../agents/development_rules.md#supported-window-setup),
+2560 × 1440 logical pixels, is `WINDOW_WIDTH` × `WINDOW_HEIGHT` in `design/tokens.rs`.
 
 Everything in the interface is in logical pixels, each `SCALE`, 1.5, of the screen's: its layout,
 its widgets' rectangles, the pointer, the mice's motion, tests and scripts. The renderer draws in
