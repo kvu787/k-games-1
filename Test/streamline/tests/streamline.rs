@@ -29,12 +29,12 @@ fn rates_that_aren_t_above_0_have_no_limit() {
 }
 
 #[test]
-fn a_cap_keeps_the_latency_low_without_boost() {
+fn a_cap_keeps_the_latency_low_with_boost() {
     assert_eq!(
         Options::capped(115.0),
         Options {
             low_latency: true,
-            boost: false,
+            boost: true,
             frame_limit_us: 8696,
             use_markers_to_optimize: false,
         }

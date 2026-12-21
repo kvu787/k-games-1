@@ -335,14 +335,19 @@ impl Options {
     };
 
     // Low latency at no more than the rate, in frames per second, like
-    // NVIDIA's cap for G-SYNC, without boost, which only keeps a GPU that the
-    // CPU holds back from slowing down, at the cost of power, and without the
-    // markers' optimization, which is for programs whose frames' CPU work
-    // swings a lot.
+    // NVIDIA's cap for G-SYNC, with boost, and without the markers'
+    // optimization, which is for programs whose frames' CPU work swings a
+    // lot. Boost keeps the GPU's clocks up while low latency holds frames
+    // back, at the cost of power. Without it, a GPU with little to draw
+    // slows down in the waits between frames, and its frames now and then
+    // take longer than the cap, which, unlike a queue of frames, Reflex
+    // doesn't make up: on 015JSG, at a cap of 224, SpinningCarTest2 came
+    // about 220 frames a second without it, and 224 with it, for about 5.5 W
+    // more on the RTX 5090 Laptop GPU.
     pub fn capped(rate: f64) -> Options {
         Options {
             low_latency: true,
-            boost: false,
+            boost: true,
             frame_limit_us: frame_limit_us(rate),
             use_markers_to_optimize: false,
         }

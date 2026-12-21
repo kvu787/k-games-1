@@ -492,9 +492,19 @@ marks it too.
 Without NVIDIA's driver or GPU, Streamline, Reflex's low latency mode, or a known refresh rate for
 the display, a program doesn't start, and says why, and a run ends once Streamline fails a call.
 
-With NVIDIA's Max Frame Rate alone, before Reflex paced them, SpinningCarTest2's frames on 015JSG
-came 224 a second, with an input latency of about 6.7 ms. Its latency with Reflex hasn't been
-measured yet.
+Reflex's boost is on too, which keeps the GPU's clocks up while the low latency mode holds frames
+back, for about 5.5 W more on the RTX 5090 Laptop GPU that KGames is developed on. Without it, a GPU
+with little to draw, like SpinningCarTest2's, drops to a low power state in the waits between
+frames, and every few frames one takes longer than the cap, which Reflex doesn't make up, as a queue
+of frames would. SpinningCarTest2 on 015JSG, at 240 Hz, as PresentMon 2.6.1 timed its frames and its
+PerfBar its input latency, with the mouse moving, but for Reflex without boost, whose frames were
+timed with the mouse still:
+
+| Pacing                                     | Frames a second | Frame times, 1st to 99th percentile | Input latency  |
+| ------------------------------------------ | --------------- | ----------------------------------- | -------------- |
+| NVIDIA's Max Frame Rate alone, before this | 221.8           | 1.16 to 9.62 ms                     | 6.6 to 6.8 ms  |
+| Reflex, without boost                      | 220.0           | 4.40 to 5.88 ms                     | 3.4 to 4.4 ms  |
+| Reflex, with boost                         | 224.0           | 4.34 to 4.59 ms                     | 2.5 to 3.1 ms  |
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
