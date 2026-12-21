@@ -1,7 +1,6 @@
 # GameInputDemo
 
-- The demo is a `Program` of [Library/gui-1](../../Library/gui-1/README.md), in `src/demo.rs`, which `gui_1::run` runs. `src/cards.rs` describes the cards with the library's app bar, status bar, cards, combo box, list view, scroll areas, keycaps, badges, status icons and tooltips, in the theme's roles and with the tokens, and draws the rest, like the stick graphs, the trigger bars and the button chips, with `Canvas`.
-- The demo reads every device's readings from the library's `startup.devices`, which the library reads with GameInput once a frame, and it drops those that came without focus, putting the window's focus changes, which the library's devices give on the readings' clock, among them by their times. It reads its shortcuts `F2` and `F3` from those readings. `F9` is the library's, from the same readings, so the demo must not also switch the theme on it. The demo has no text field, the only widget that takes keyboard focus, so the keys stay the user's, to try the Keyboard card with.
-- `src/cards.rs` has the layout's constants. The bottom row of cards and the event log get what's left of the window's height.
-- Scripts connect gamepads, keyboards and mice, and give their readings, with `Program` steps, which `Demo`'s `Program::script` hands to `src/scripted_source.rs`. The state that scripts save has the interface's, as `Interface`: the combo box, `Gamepad`, its choices, `Gamepad/0` and on, the Devices card's list, `Devices`, and its rows in sight, `Devices/0` and on, with their devices' labels, as `Targets`, whether the combo box's list is open, as `Popup`, and which row's tooltip shows, as `Tooltip`.
-- Keep what the demo takes from the library's devices in `src/game_input_source.rs`, so that the rest of the demo runs on scripted input too. Ask the user to try what only real devices show, like GameInput's own readings and the motors.
+- `F9` is the library's, so the demo must not also switch the theme on it.
+- Don't give the demo a text field, the only widget that takes keyboard focus: the keys stay the user's, to try the Keyboard card with.
+- Keep what the demo takes from the library's devices in `src/game_input_source.rs`, so that the rest of the demo runs on scripted input too.
+- Ask the user to try what only real devices show, like GameInput's own readings and the motors.
