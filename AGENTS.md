@@ -43,6 +43,7 @@ Frame pacing and input latency minimization can be done with other hardware and 
 # Display restriction
 
 - Only use display HDEXPT.
+- Only launch programs on HDEXPT.
 - If HDEXPT isn't connected, stop and tell the user.
 
 # Power and locking
