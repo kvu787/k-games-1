@@ -1,8 +1,8 @@
 // KGames' second user interface library, for Win32 and Direct3D 12, in the
 // exact pixel style that its gui.aseprite draws, in which everything is whole
-// pixels of the screen, in one pixel font, black and white, with nothing
-// antialiased, filtered or blended across pixels' edges, but for the pointer,
-// which is anywhere between them. See README.md.
+// pixels of the art, each 2 × 2 of the screen's, in one pixel font, black and
+// white, with nothing antialiased, filtered or blended across pixels' edges,
+// but for the pointer, which is anywhere between them. See README.md.
 //
 // - application: what a program is, its settings, the main loop, and its
 //   PerfBar's stats.
@@ -20,7 +20,6 @@
 // - testing: scripts, and running a program without a window.
 
 mod application {
-    pub mod pacer;
     pub mod performance;
     pub mod program;
     pub mod run;
@@ -77,7 +76,6 @@ pub mod testing {
 pub use design::tokens;
 // The clock that input, frames and the screen's flips are timed on, and the
 // stats with the input latency that every program's PerfBar shows.
-pub use application::pacer::{GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 pub use application::performance;
 pub use platform::clock;
 
@@ -104,6 +102,6 @@ pub use widgets::text::Text;
 
 // The crates that programs use with the interface, so that they share them.
 pub use game_input;
-pub use game_input_raw;
+pub use gameinput_bindings_raw;
 pub use graphics;
 pub use json;

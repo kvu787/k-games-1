@@ -1,8 +1,8 @@
 // What the mouse and the window do to GameInputDemo's cards: the combo box
 // that picks which gamepad to listen to, what its list offers, the Devices
-// card's list, its rows and their tooltips, focus and vertical sync's
-// shortcut, through the cards' real layout, which Library/gui-1's Headless draws without a
-// window. And one frame drawn with the GPU, offscreen.
+// card's list, its rows and their tooltips, and focus, through the cards'
+// real layout, which Library/gui-1's Headless draws without a window. And one
+// frame drawn with the GPU, offscreen.
 
 use game_input_demo::cards::{DEVICE_ROWS, GAMEPAD_COLUMN, GAMEPAD_COMBO_BOX, STICK_GRAPH};
 use game_input_demo::demo::Demo;
@@ -14,7 +14,7 @@ use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, SPACE_S, STATUS_BAR_HEIGHT,
     WINDOW_HEIGHT, WINDOW_WIDTH,
 };
-use gui_1::{Event, Headless, Key, Modifiers, Point, Program, Rect, Theme, ThemeKind};
+use gui_1::{Event, Headless, Key, Point, Program, Rect, Theme, ThemeKind, logical_pixel};
 use json::Value;
 
 // The demo, drawn once, with gamepads of these names connected, so that the
@@ -197,19 +197,6 @@ fn without_game_input_there_is_nothing_to_point_at() {
     let app = Headless::new(Demo::with_input(Err("GameInput isn't installed".to_string())));
     assert!(names(&app).is_empty());
     assert_eq!(app.state(), Value::Object(vec![("Interface".to_string(), app.ui.state())]));
-}
-
-#[test]
-fn ctrl_shift_alt_f10_switches_vertical_sync_from_the_window_and_not_through_game_input() {
-    let mut app = demo(&[]);
-    step(&mut app, r#"{ "Connect": { "Id": 9, "Name": "Keys", "Input": ["Keyboard"] } }"#);
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(!app.vertical_sync());
-    // GameInput reads the same keys, which mustn't switch it back.
-    step(&mut app, r#"{ "Keyboard": { "Id": 9, "Down": ["Ctrl", "Shift", "Alt", "F10"] } }"#);
-    step(&mut app, r#"{ "Keyboard": { "Id": 9, "Down": [] } }"#);
-    assert!(!app.vertical_sync());
-    assert_eq!(input(&app).log[1].text, "Keys: Ctrl down, Shift down, Alt down, F10 down");
 }
 
 #[test]
@@ -451,13 +438,13 @@ fn the_stick_graphs_draw_where_the_sticks_are() {
     let radius = STICK_GRAPH / 2.0 - SPACE_S;
     let center = Point::new(left + STICK_GRAPH / 2.0, top + STICK_GRAPH / 2.0);
     // Left stick right, in the left stick's color.
-    let dot = image.pixel((center.x + radius) as u32, center.y as u32);
+    let dot = logical_pixel(&image, (center.x + radius) as u32, center.y as u32);
     assert!(close(dot, theme.data.blue.to_bytes()), "{dot:?}");
     // Right stick up: stick y is up, and screen y down.
     let right = Point::new(center.x + STICK_GRAPH + 24.0, center.y - radius);
-    let dot = image.pixel(right.x as u32, right.y as u32);
+    let dot = logical_pixel(&image, right.x as u32, right.y as u32);
     assert!(close(dot, theme.data.orange.to_bytes()), "{dot:?}");
     // Nothing at the left graph's center but its axes and its dead zone.
-    let middle = image.pixel(center.x as u32 + 3, center.y as u32 + 3);
+    let middle = logical_pixel(&image, center.x as u32 + 3, center.y as u32 + 3);
     assert!(!close(middle, theme.data.blue.to_bytes()), "{middle:?}");
 }

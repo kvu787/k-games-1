@@ -5,7 +5,7 @@
 // gamepad's, without one.
 
 use game_input::Runtime;
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use windows_core::GUID;
 
 use crate::device_tree::Tree;

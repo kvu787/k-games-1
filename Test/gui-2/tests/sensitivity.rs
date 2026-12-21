@@ -110,8 +110,8 @@ fn motion_moves_the_pointer_by_the_sensitivity_at_its_point_in_the_frame() {
     events.extend([moved(100.0), wheel(1.0), moved(100.0), wheel(-1.0), wheel(-1.0), moved(100.0), PRESS, moved(100.0)]);
     app.send(&events);
     let sensitivities = [MOUSE_SENSITIVITY, MOUSE_SENSITIVITY * 2.0, MOUSE_SENSITIVITY / 2.0, MOUSE_SENSITIVITY];
-    let x = sensitivities.iter().fold(1280.0_f32, |x, sensitivity| (x as f64 + 100.0 * sensitivity) as f32);
-    assert_eq!(app.pointer(), Point::new(x, 720.0));
+    let x = sensitivities.iter().fold(960.0_f32, |x, sensitivity| (x as f64 + 100.0 * sensitivity) as f32);
+    assert_eq!(app.pointer(), Point::new(x, 540.0));
     assert_eq!(sensitivity(&app), MOUSE_SENSITIVITY);
 }
 
@@ -227,7 +227,7 @@ fn parts_of_a_notch_add_up_while_the_modifiers_stay_held() {
 #[test]
 fn made_up_moves_land_exactly_whatever_the_sensitivity() {
     let there = Point::new(123.25, 456.75);
-    let away = Point::new(2000.5, 900.25);
+    let away = Point::new(1800.5, 900.25);
     let mut app = Headless::new(Watching::default());
     app.queue(&HOLD).queue(&[wheel(1.0)]).queue_move(there).frame();
     assert_eq!((app.pointer(), sensitivity(&app)), (there, MOUSE_SENSITIVITY * 2.0));
@@ -238,7 +238,7 @@ fn made_up_moves_land_exactly_whatever_the_sensitivity() {
         r#"{ "Steps": [
             { "Frame": 1, "Hold": ["Ctrl", "Shift", "Alt"] },
             { "Frame": 1, "Scroll": { "At": [100, 300], "Notches": -1 } },
-            { "Frame": 1, "Move": [2000.5, 900.25] }
+            { "Frame": 1, "Move": [1800.5, 900.25] }
         ] }"#,
     )
     .unwrap();

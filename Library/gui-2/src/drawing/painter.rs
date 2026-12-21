@@ -8,7 +8,7 @@
 // between pixels (see widgets/pointer.rs). It isn't quads: the list only has
 // where it is, and the renderer draws it with Library/antialiasing.
 //
-// Widgets draw with a Painter. What they draw is in the window's pixels: a
+// Widgets draw with a Painter. What they draw is in the art's pixels: a
 // rectangle's edges are rounded to whole pixels, and so is where text starts,
 // and everything is cut to the clip that it's drawn in, as its quads are
 // made, so that the renderer draws each quad as it is.

@@ -1,4 +1,5 @@
-// Points, sizes, rectangles and colors, in the window's pixels, with +y down.
+// Points, sizes, rectangles and colors, in the art's pixels, each SCALE ×
+// SCALE of the screen's, with +y down.
 
 use std::ops::{Add, AddAssign, Sub};
 

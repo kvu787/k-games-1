@@ -184,11 +184,11 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
     let mut settings = Settings::load(&path);
-    settings.boolean("VerticalSync", true);
+    settings.boolean("Grid", true);
     settings.number("DeadZone", 0.1, |_| Ok(()));
     settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    assert!(written.contains("\"VerticalSync\": true") && written.contains("\"DeadZone\": 0.1"), "{written}");
+    assert!(written.contains("\"Grid\": true") && written.contains("\"DeadZone\": 0.1"), "{written}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
@@ -215,7 +215,7 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_theme_vertical_sync_and_cursor() {
+fn the_settings_every_program_has_start_its_display_theme_and_cursor() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
@@ -223,18 +223,16 @@ fn the_settings_every_program_has_start_its_display_theme_vertical_sync_and_curs
     let (defaults, problems) = read("{}");
     let light = CommonSettings {
         display: "Primary".to_string(),
-        vertical_sync: true,
         theme: ThemeKind::Light,
         cursor: CursorMode::GameInput,
     };
     assert_eq!((defaults, problems.len()), (light.clone(), 0));
     // Words ignore case.
-    let (dark, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Theme": "dark", "Cursor": "windows" }"#);
+    let (dark, problems) = read(r#"{ "Display": "015JSG", "Theme": "dark", "Cursor": "windows" }"#);
     assert_eq!(
         dark,
         CommonSettings {
-            display: "CVVNY2".to_string(),
-            vertical_sync: false,
+            display: "015JSG".to_string(),
             theme: ThemeKind::Dark,
             cursor: CursorMode::Windows,
         }
@@ -266,7 +264,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Display\": \"Primary\",\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -295,41 +293,43 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "VerticalSync", "Theme", "Cursor"] {
+        for name in ["Display", "Theme", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
+        // Vertical sync is the NVIDIA Control Panel's, which no program sets.
+        assert!(!members.iter().any(|(member, _)| member == "VerticalSync"), "{} has VerticalSync", path.display());
     }
     assert!(files >= 4, "found only {files} programs' Settings.json in {}", programs.display());
 }
 
+// Vertical sync is the NVIDIA Control Panel's, so the command line has no
+// say in it: --vsync and --no-vsync are unknown arguments.
 #[test]
-fn vsync_arguments_override_the_setting_only_when_given() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]).unwrap().vsync;
-    assert_eq!(parse(&[]), None);
-    assert_eq!(parse(&["--vsync"]), Some(true));
-    assert_eq!(parse(&["--no-vsync"]), Some(false));
-    assert_eq!(parse(&["--no-vsync", "--vsync"]), Some(true));
+fn there_are_no_vsync_arguments() {
+    for argument in ["--vsync", "--no-vsync"] {
+        let error = Arguments::parse([argument.to_string()], &[]).unwrap_err();
+        assert!(error.starts_with(&format!("Unknown argument {argument}. ")), "{error}");
+        assert!(!error.contains("vsync "), "{error}");
+    }
 }
 
-// RunInBackground starts every program with --vsync and --theme Light, so
-// that its scripts and screenshots start the same way whatever the
+// RunInBackground starts every program on Library/gui-1 with --theme Light,
+// so that its scripts and screenshots start the same way whatever the
 // program's Settings.json says.
 #[test]
-fn the_command_line_overrides_the_theme_and_vertical_sync_settings() {
+fn the_command_line_overrides_the_theme_setting() {
     let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
     let started = |arguments: &[&str]| {
-        let settings = r#"{ "Theme": "Dark", "VerticalSync": false }"#;
+        let settings = r#"{ "Theme": "Dark" }"#;
         let mut startup = Startup::for_tests(settings, &std::env::temp_dir());
         parse(arguments).unwrap().override_settings(&mut startup.common);
-        let common = startup.common;
-        (common.theme, common.vertical_sync)
+        startup.common.theme
     };
-    assert_eq!(started(&[]), (ThemeKind::Dark, false));
-    let run_in_background = ["--vsync", "--theme", "Light"];
-    assert_eq!(started(&run_in_background), (ThemeKind::Light, true));
+    assert_eq!(started(&[]), ThemeKind::Dark);
+    assert_eq!(started(&["--theme", "Light"]), ThemeKind::Light);
     // Words ignore case, and the last one says, so RunInBackground's
     // --arguments, after its own, can say otherwise.
-    assert_eq!(started(&["--theme", "light", "--theme", "DARK"]), (ThemeKind::Dark, false));
+    assert_eq!(started(&["--theme", "light", "--theme", "DARK"]), ThemeKind::Dark);
     assert_eq!(parse(&["--theme", "Blue"]).unwrap_err(), "--theme takes Light or Dark, not Blue.");
     assert_eq!(parse(&["--theme"]).unwrap_err(), "--theme needs a value after it.");
     assert!(parse(&["--light"]).unwrap_err().contains("--theme <Light or Dark>, and --script <path> with --output <folder>"));

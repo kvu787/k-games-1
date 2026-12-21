@@ -12,18 +12,17 @@
 use std::collections::VecDeque;
 
 use game_input::Runtime;
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use json::Value;
-use windows_api_raw::GetKeyNameTextW;
+use windows_bindings_raw::GetKeyNameTextW;
 
 use crate::devices::{Device, InputSource, Reading};
 use crate::scripted_source::ScriptedSource;
 
 const LOG_CAPACITY: usize = 200;
 // Virtual-key codes of the demo's own shortcuts. F9, which switches the
-// theme, and Ctrl+Shift+Alt+F10, which switches vertical sync, are
-// Library/gui-1's, which reads them from the same readings, and so are
-// Ctrl+Shift+Alt+F11, which switches the cursor, and Ctrl+Shift+Alt+F12,
+// theme, is Library/gui-1's, which reads it from the same readings, and so
+// are Ctrl+Shift+Alt+F11, which switches the cursor, and Ctrl+Shift+Alt+F12,
 // which quits.
 const KEY_TOGGLE_RUMBLE: u8 = 0x72; // F3
 const KEY_CLEAR_LOG: u8 = 0x71; // F2

@@ -1,0 +1,1467 @@
+//
+// This file describes the API that `GameInput.h` of Microsoft.GameInput declares.
+//
+// This file is the source of `src/bindings.rs`. After you change it, run:
+//
+//     cargo run -p generate-gameinput-bindings
+//
+// It was transcribed by hand from `native/include/v4/GameInput.h` of the NuGet package.
+// It keeps the order of that header so that the two are easy to compare.
+//
+// The copyright and MIT license notice of that header, in `GameInput-LICENSE.txt`, also applies to
+// this file.
+//
+// How the header maps to RDL:
+//
+// - For GameInput, we assume that an unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`.
+//   `#[flags]` marks the enums that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
+// - SAL annotations map to `#[in]`, `#[out]`, `#[opt]` and `#[buffer]`. `#[read_only]` marks a
+//   pointer to `const`. By Microsoft's convention, the `void* context` parameters would have it
+//   too, but bindgen would then make them `*const` instead of `*mut`, so we leave it out there.
+//   A parameter that has no annotation in the header has none here.
+// - RDL has no built-in attribute for these parts of the SAL annotations, so they are left out:
+//   - The `return` in `_Out_writes_to_opt_(count, return)`: if the caller passes a buffer, the
+//     return value is how many entries were written.
+//   - `_Result_zeroonfailure_` and `_Outptr_result_nullonfailure_`: if the method fails, the
+//     output is zero or null.
+// - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
+//   method returns `Result<Interface>`.
+// - RDL only takes literals for array lengths and constant values. Where the header uses a named
+//   constant or an expression instead, a comment gives it.
+//
+
+//
+// Currently, RDL only supports wildcard imports, so we have to use `Windows::Win32::*` instead
+// of a more precise form like `use Windows::Win32::{APP_LOCAL_DEVICE_ID, HANDLE, ...};`.
+//
+// We need `use Windows::Win32::*` for these things:
+// - APP_LOCAL_DEVICE_ID
+// - HANDLE
+// - IID
+// - IUnknown
+// - LPCWSTR
+//
+use Windows::Win32::*;
+
+#[win32]
+mod GameInput {
+    mod v4 {
+        const GAMEINPUT_API_VERSION: i32 = 4;
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputKind {
+            GameInputKindUnknown = 0x00000000,
+            GameInputKindRawDeviceReport = 0x00000001,
+            GameInputKindControllerAxis = 0x00000002,
+            GameInputKindControllerButton = 0x00000004,
+            GameInputKindControllerSwitch = 0x00000008,
+            GameInputKindController = 0x0000000E,
+            GameInputKindKeyboard = 0x00000010,
+            GameInputKindMouse = 0x00000020,
+            GameInputKindSensors = 0x00000040,
+            GameInputKindArcadeStick = 0x00010000,
+            GameInputKindFlightStick = 0x00020000,
+            GameInputKindGamepad = 0x00040000,
+            GameInputKindRacingWheel = 0x00080000,
+            GameInputKindLighting = 0x00100000,
+            GameInputKindSystemButton = 0x00200000,
+            GameInputKindTouch = 0x00400000,
+        }
+
+        #[repr(i32)]
+        enum GameInputDeviceEvent {
+            GameInputDeviceEventConnected = 0,
+            GameInputDeviceEventDisconnected = 1,
+            GameInputDeviceEventKeyboardLayoutUpdated = 2,
+            GameInputDeviceEventHapticInfoUpdated = 3,
+            GameInputDeviceEventXInputIndexUpdated = 4,
+        }
+
+        #[repr(i32)]
+        enum GameInputSwitchKind {
+            GameInputUnknownSwitchKind = -1,
+            GameInput2WaySwitch = 0,
+            GameInput4WaySwitch = 1,
+            GameInput8WaySwitch = 2,
+        }
+
+        #[repr(i32)]
+        enum GameInputSwitchPosition {
+            GameInputSwitchCenter = 0,
+            GameInputSwitchUp = 1,
+            GameInputSwitchUpRight = 2,
+            GameInputSwitchRight = 3,
+            GameInputSwitchDownRight = 4,
+            GameInputSwitchDown = 5,
+            GameInputSwitchDownLeft = 6,
+            GameInputSwitchLeft = 7,
+            GameInputSwitchUpLeft = 8,
+        }
+
+        #[repr(i32)]
+        enum GameInputKeyboardKind {
+            GameInputUnknownKeyboard = -1,
+            GameInputAnsiKeyboard = 0,
+            GameInputIsoKeyboard = 1,
+            GameInputKsKeyboard = 2,
+            GameInputAbntKeyboard = 3,
+            GameInputJisKeyboard = 4,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputMouseButtons {
+            GameInputMouseNone = 0x00000000,
+            GameInputMouseLeftButton = 0x00000001,
+            GameInputMouseRightButton = 0x00000002,
+            GameInputMouseMiddleButton = 0x00000004,
+            GameInputMouseButton4 = 0x00000008,
+            GameInputMouseButton5 = 0x00000010,
+            GameInputMouseWheelTiltLeft = 0x00000020,
+            GameInputMouseWheelTiltRight = 0x00000040,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputMousePositions {
+            GameInputMouseNoPosition = 0x00000000,
+            GameInputMouseAbsolutePosition = 0x00000001,
+            GameInputMouseRelativePosition = 0x00000002,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputSensorsKind {
+            GameInputSensorsNone = 0x00000000,
+            GameInputSensorsAccelerometer = 0x00000001,
+            GameInputSensorsGyrometer = 0x00000002,
+            GameInputSensorsCompass = 0x00000004,
+            GameInputSensorsOrientation = 0x00000008,
+        }
+
+        #[repr(i32)]
+        enum GameInputSensorAccuracy {
+            GameInputSensorAccuracyUnknown = 0x00000000,
+            GameInputSensorAccuracyUnreliable = 0x00000001,
+            GameInputSensorAccuracyApproximate = 0x00000002,
+            GameInputSensorAccuracyHigh = 0x00000003,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputArcadeStickButtons {
+            GameInputArcadeStickNone = 0x00000000,
+            GameInputArcadeStickMenu = 0x00000001,
+            GameInputArcadeStickView = 0x00000002,
+            GameInputArcadeStickUp = 0x00000004,
+            GameInputArcadeStickDown = 0x00000008,
+            GameInputArcadeStickLeft = 0x00000010,
+            GameInputArcadeStickRight = 0x00000020,
+            GameInputArcadeStickAction1 = 0x00000040,
+            GameInputArcadeStickAction2 = 0x00000080,
+            GameInputArcadeStickAction3 = 0x00000100,
+            GameInputArcadeStickAction4 = 0x00000200,
+            GameInputArcadeStickAction5 = 0x00000400,
+            GameInputArcadeStickAction6 = 0x00000800,
+            GameInputArcadeStickSpecial1 = 0x00001000,
+            GameInputArcadeStickSpecial2 = 0x00002000,
+            GameInputArcadeStickLeftThumbstick = 0x00004000,
+            GameInputArcadeStickRightThumbstick = 0x00008000,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputFlightStickButtons {
+            GameInputFlightStickNone = 0x00000000,
+            GameInputFlightStickMenu = 0x00000001,
+            GameInputFlightStickView = 0x00000002,
+            GameInputFlightStickFirePrimary = 0x00000004,
+            GameInputFlightStickFireSecondary = 0x00000008,
+            GameInputFlightStickHatSwitchUp = 0x00000010,
+            GameInputFlightStickHatSwitchDown = 0x00000020,
+            GameInputFlightStickHatSwitchLeft = 0x00000040,
+            GameInputFlightStickHatSwitchRight = 0x00000080,
+            GameInputFlightStickA = 0x00000100,
+            GameInputFlightStickB = 0x00000200,
+            GameInputFlightStickX = 0x00000400,
+            GameInputFlightStickY = 0x00000800,
+            GameInputFlightStickLeftShoulder = 0x00001000,
+            GameInputFlightStickRightShoulder = 0x00002000,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputGamepadButtons {
+            GameInputGamepadNone = 0x00000000,
+            GameInputGamepadMenu = 0x00000001,
+            GameInputGamepadView = 0x00000002,
+            GameInputGamepadA = 0x00000004,
+            GameInputGamepadB = 0x00000008,
+            GameInputGamepadC = 0x00004000,
+            GameInputGamepadX = 0x00000010,
+            GameInputGamepadY = 0x00000020,
+            GameInputGamepadZ = 0x00008000,
+            GameInputGamepadDPadUp = 0x00000040,
+            GameInputGamepadDPadDown = 0x00000080,
+            GameInputGamepadDPadLeft = 0x00000100,
+            GameInputGamepadDPadRight = 0x00000200,
+            GameInputGamepadLeftShoulder = 0x00000400,
+            GameInputGamepadRightShoulder = 0x00000800,
+            GameInputGamepadLeftTriggerButton = 0x00010000,
+            GameInputGamepadRightTriggerButton = 0x00020000,
+            GameInputGamepadLeftThumbstick = 0x00001000,
+            GameInputGamepadLeftThumbstickUp = 0x00040000,
+            GameInputGamepadLeftThumbstickDown = 0x00080000,
+            GameInputGamepadLeftThumbstickLeft = 0x00100000,
+            GameInputGamepadLeftThumbstickRight = 0x00200000,
+            GameInputGamepadRightThumbstick = 0x00002000,
+            GameInputGamepadRightThumbstickUp = 0x00400000,
+            GameInputGamepadRightThumbstickDown = 0x00800000,
+            GameInputGamepadRightThumbstickLeft = 0x01000000,
+            GameInputGamepadRightThumbstickRight = 0x02000000,
+            GameInputGamepadPaddleLeft1 = 0x04000000,
+            GameInputGamepadPaddleLeft2 = 0x08000000,
+            GameInputGamepadPaddleRight1 = 0x10000000,
+            GameInputGamepadPaddleRight2 = 0x20000000,
+        }
+
+        #[repr(i32)]
+        enum GameInputRawDeviceReportKind {
+            GameInputRawInputReport = 0,
+            GameInputRawOutputReport = 1,
+            GameInputRawFeatureReport = 2,
+        }
+
+        // Gamepad modules (Groupings of gamepad elements commonly found together)
+
+        // GameInputGamepadMenu | GameInputGamepadView
+        const GameInputGamepadModuleSystemDuo: GameInputGamepadButtons = 0x00000003;
+
+        // GameInputGamepadDPadUp | GameInputGamepadDPadDown | GameInputGamepadDPadLeft |
+        // GameInputGamepadDPadRight
+        const GameInputGamepadModuleDpad: GameInputGamepadButtons = 0x000003C0;
+
+        // GameInputGamepadLeftShoulder | GameInputGamepadRightShoulder
+        const GameInputGamepadModuleShoulders: GameInputGamepadButtons = 0x00000C00;
+
+        // GameInputGamepadLeftTriggerButton | GameInputGamepadRightTriggerButton
+        const GameInputGamepadModuleTriggers: GameInputGamepadButtons = 0x00030000;
+
+        // GameInputGamepadLeftThumbstickUp | GameInputGamepadLeftThumbstickDown |
+        // GameInputGamepadLeftThumbstickLeft | GameInputGamepadLeftThumbstickRight |
+        // GameInputGamepadRightThumbstickUp | GameInputGamepadRightThumbstickDown |
+        // GameInputGamepadRightThumbstickLeft | GameInputGamepadRightThumbstickRight
+        const GameInputGamepadModuleThumbsticks: GameInputGamepadButtons = 0x03FC0000;
+
+        // GameInputGamepadPaddleLeft1 | GameInputGamepadPaddleRight1
+        const GameInputGamepadModulePaddles2: GameInputGamepadButtons = 0x14000000;
+
+        // GameInputGamepadPaddleLeft1 | GameInputGamepadPaddleLeft2 | GameInputGamepadPaddleRight1 |
+        // GameInputGamepadPaddleRight2
+        const GameInputGamepadModulePaddles4: GameInputGamepadButtons = 0x3C000000;
+
+        // Commonly found gamepad layouts. Custom layouts are possible and encouraged.
+
+        // GameInputGamepadModuleSystemDuo | GameInputGamepadModuleDpad | GameInputGamepadA |
+        // GameInputGamepadB
+        const GameInputGamepadLayoutBasic: GameInputGamepadButtons = 0x000003CF;
+
+        // GameInputGamepadLayoutBasic | GameInputGamepadX | GameInputGamepadY |
+        // GameInputGamepadModuleShoulders
+        const GameInputGamepadLayoutButtons: GameInputGamepadButtons = 0x00000FFF;
+
+        // GameInputGamepadLayoutButtons | GameInputGamepadModuleTriggers |
+        // GameInputGamepadModuleThumbsticks | GameInputGamepadLeftThumbstick |
+        // GameInputGamepadRightThumbstick
+        const GameInputGamepadLayoutStandard: GameInputGamepadButtons = 0x03FF3FFF;
+
+        // GameInputGamepadLayoutStandard | GameInputGamepadModulePaddles4
+        const GameInputGamepadLayoutElite: GameInputGamepadButtons = 0x3FFF3FFF;
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputRacingWheelButtons {
+            GameInputRacingWheelNone = 0x00000000,
+            GameInputRacingWheelMenu = 0x00000001,
+            GameInputRacingWheelView = 0x00000002,
+            GameInputRacingWheelPreviousGear = 0x00000004,
+            GameInputRacingWheelNextGear = 0x00000008,
+            GameInputRacingWheelA = 0x00000100,
+            GameInputRacingWheelB = 0x00000200,
+            GameInputRacingWheelX = 0x00000400,
+            GameInputRacingWheelY = 0x00000800,
+            GameInputRacingWheelDpadUp = 0x00000010,
+            GameInputRacingWheelDpadDown = 0x00000020,
+            GameInputRacingWheelDpadLeft = 0x00000040,
+            GameInputRacingWheelDpadRight = 0x00000080,
+            GameInputRacingWheelLeftThumbstick = 0x00001000,
+            GameInputRacingWheelRightThumbstick = 0x00002000,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputSystemButtons {
+            GameInputSystemButtonNone = 0x00000000,
+            GameInputSystemButtonGuide = 0x00000001,
+            GameInputSystemButtonShare = 0x00000002,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputFlightStickAxes {
+            GameInputFlightStickAxesNone = 0x00000000,
+            GameInputFlightStickRoll = 0x00000010,
+            GameInputFlightStickPitch = 0x00000020,
+            GameInputFlightStickYaw = 0x00000040,
+            GameInputFlightStickThrottle = 0x00000080,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputGamepadAxes {
+            GameInputGamepadAxesNone = 0x00000000,
+            GameInputGamepadLeftTrigger = 0x00000001,
+            GameInputGamepadRightTrigger = 0x00000002,
+            GameInputGamepadLeftThumbstickX = 0x00000004,
+            GameInputGamepadLeftThumbstickY = 0x00000008,
+            GameInputGamepadRightThumbstickX = 0x00000010,
+            GameInputGamepadRightThumbstickY = 0x00000020,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputRacingWheelAxes {
+            GameInputRacingWheelAxesNone = 0x00000000,
+            GameInputRacingWheelSteering = 0x00000100,
+            GameInputRacingWheelThrottle = 0x00000200,
+            GameInputRacingWheelBrake = 0x00000400,
+            GameInputRacingWheelClutch = 0x00000800,
+            GameInputRacingWheelHandbrake = 0x00001000,
+            GameInputRacingWheelPatternShifter = 0x00002000,
+        }
+
+        #[repr(i32)]
+        enum GameInputDeviceFamily {
+            GameInputFamilyVirtual = -1,
+            GameInputFamilyUnknown = 0,
+            GameInputFamilyXboxOne = 1,
+            GameInputFamilyXbox360 = 2,
+            GameInputFamilyHid = 3,
+            GameInputFamilyI8042 = 4,
+            GameInputFamilyAggregate = 5,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputLightingGroups {
+            GameInputLightingGroupUnknown = 0x00000000,
+            GameInputLightingGroupLeftThumbstick = 0x00000001,
+            GameInputLightingGroupRightThumbstick = 0x00000002,
+            GameInputLightingGroupDPad = 0x00000004,
+            GameInputLightingGroupFaceButtons = 0x00000008,
+            GameInputLightingGroupCenterLight = 0x00000010,
+            GameInputLightingGroupKeyboardKey = 0x00000020,
+            GameInputLightingGroupLeftHeadset = 0x00000040,
+            GameInputLightingGroupRightHeadset = 0x00000080,
+            GameInputLightingGroupAll = 0xFFFFFFFF,
+        }
+
+        #[repr(i32)]
+        enum GameInputLabel {
+            GameInputLabelUnknown = -1,
+            GameInputLabelNone = 0,
+            GameInputLabelXboxGuide = 1,
+            GameInputLabelXboxBack = 2,
+            GameInputLabelXboxStart = 3,
+            GameInputLabelXboxMenu = 4,
+            GameInputLabelXboxView = 5,
+            GameInputLabelXboxA = 7,
+            GameInputLabelXboxB = 8,
+            GameInputLabelXboxX = 9,
+            GameInputLabelXboxY = 10,
+            GameInputLabelXboxDPadUp = 11,
+            GameInputLabelXboxDPadDown = 12,
+            GameInputLabelXboxDPadLeft = 13,
+            GameInputLabelXboxDPadRight = 14,
+            GameInputLabelXboxLeftShoulder = 15,
+            GameInputLabelXboxLeftTrigger = 16,
+            GameInputLabelXboxLeftStickButton = 17,
+            GameInputLabelXboxRightShoulder = 18,
+            GameInputLabelXboxRightTrigger = 19,
+            GameInputLabelXboxRightStickButton = 20,
+            GameInputLabelXboxPaddle1 = 21,
+            GameInputLabelXboxPaddle2 = 22,
+            GameInputLabelXboxPaddle3 = 23,
+            GameInputLabelXboxPaddle4 = 24,
+            GameInputLabelLetterA = 25,
+            GameInputLabelLetterB = 26,
+            GameInputLabelLetterC = 27,
+            GameInputLabelLetterD = 28,
+            GameInputLabelLetterE = 29,
+            GameInputLabelLetterF = 30,
+            GameInputLabelLetterG = 31,
+            GameInputLabelLetterH = 32,
+            GameInputLabelLetterI = 33,
+            GameInputLabelLetterJ = 34,
+            GameInputLabelLetterK = 35,
+            GameInputLabelLetterL = 36,
+            GameInputLabelLetterM = 37,
+            GameInputLabelLetterN = 38,
+            GameInputLabelLetterO = 39,
+            GameInputLabelLetterP = 40,
+            GameInputLabelLetterQ = 41,
+            GameInputLabelLetterR = 42,
+            GameInputLabelLetterS = 43,
+            GameInputLabelLetterT = 44,
+            GameInputLabelLetterU = 45,
+            GameInputLabelLetterV = 46,
+            GameInputLabelLetterW = 47,
+            GameInputLabelLetterX = 48,
+            GameInputLabelLetterY = 49,
+            GameInputLabelLetterZ = 50,
+            GameInputLabelNumber0 = 51,
+            GameInputLabelNumber1 = 52,
+            GameInputLabelNumber2 = 53,
+            GameInputLabelNumber3 = 54,
+            GameInputLabelNumber4 = 55,
+            GameInputLabelNumber5 = 56,
+            GameInputLabelNumber6 = 57,
+            GameInputLabelNumber7 = 58,
+            GameInputLabelNumber8 = 59,
+            GameInputLabelNumber9 = 60,
+            GameInputLabelArrowUp = 61,
+            GameInputLabelArrowUpRight = 62,
+            GameInputLabelArrowRight = 63,
+            GameInputLabelArrowDownRight = 64,
+            GameInputLabelArrowDown = 65,
+            GameInputLabelArrowDownLLeft = 66,
+            GameInputLabelArrowLeft = 67,
+            GameInputLabelArrowUpLeft = 68,
+            GameInputLabelArrowUpDown = 69,
+            GameInputLabelArrowLeftRight = 70,
+            GameInputLabelArrowUpDownLeftRight = 71,
+            GameInputLabelArrowClockwise = 72,
+            GameInputLabelArrowCounterClockwise = 73,
+            GameInputLabelArrowReturn = 74,
+            GameInputLabelIconBranding = 75,
+            GameInputLabelIconHome = 76,
+            GameInputLabelIconMenu = 77,
+            GameInputLabelIconCross = 78,
+            GameInputLabelIconCircle = 79,
+            GameInputLabelIconSquare = 80,
+            GameInputLabelIconTriangle = 81,
+            GameInputLabelIconStar = 82,
+            GameInputLabelIconDPadUp = 83,
+            GameInputLabelIconDPadDown = 84,
+            GameInputLabelIconDPadLeft = 85,
+            GameInputLabelIconDPadRight = 86,
+            GameInputLabelIconDialClockwise = 87,
+            GameInputLabelIconDialCounterClockwise = 88,
+            GameInputLabelIconSliderLeftRight = 89,
+            GameInputLabelIconSliderUpDown = 90,
+            GameInputLabelIconWheelUpDown = 91,
+            GameInputLabelIconPlus = 92,
+            GameInputLabelIconMinus = 93,
+            GameInputLabelIconSuspension = 94,
+            GameInputLabelHome = 95,
+            GameInputLabelGuide = 96,
+            GameInputLabelMode = 97,
+            GameInputLabelSelect = 98,
+            GameInputLabelMenu = 99,
+            GameInputLabelView = 100,
+            GameInputLabelBack = 101,
+            GameInputLabelStart = 102,
+            GameInputLabelOptions = 103,
+            GameInputLabelShare = 104,
+            GameInputLabelUp = 105,
+            GameInputLabelDown = 106,
+            GameInputLabelLeft = 107,
+            GameInputLabelRight = 108,
+            GameInputLabelLB = 109,
+            GameInputLabelLT = 110,
+            GameInputLabelLSB = 111,
+            GameInputLabelL1 = 112,
+            GameInputLabelL2 = 113,
+            GameInputLabelL3 = 114,
+            GameInputLabelRB = 115,
+            GameInputLabelRT = 116,
+            GameInputLabelRSB = 117,
+            GameInputLabelR1 = 118,
+            GameInputLabelR2 = 119,
+            GameInputLabelR3 = 120,
+            GameInputLabelPaddleLeft1 = 121,
+            GameInputLabelPaddleLeft2 = 122,
+            GameInputLabelPaddleRight1 = 123,
+            GameInputLabelPaddleRight2 = 124,
+            GameInputLabelTouchpadButton = 125,
+            GameInputLabelLeftThumbstickX = 126,
+            GameInputLabelLeftThumbstickY = 127,
+            GameInputLabelRightThumbstickX = 128,
+            GameInputLabelRightThumbstickY = 129,
+            GameInputLabelRoll = 130,
+            GameInputLabelPitch = 131,
+            GameInputLabelYaw = 132,
+            GameInputLabelThrottle = 133,
+            GameInputLabelSteering = 134,
+            GameInputLabelBrake = 135,
+            GameInputLabelClutch = 136,
+            GameInputLabelHandbrake = 137,
+            GameInputLabelPatternShifter = 138,
+            GameInputLabelFirePrimary = 139,
+            GameInputLabelFireSecondary = 140,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputFeedbackAxes {
+            GameInputFeedbackAxisNone = 0x00000000,
+            GameInputFeedbackAxisLinearX = 0x00000001,
+            GameInputFeedbackAxisLinearY = 0x00000002,
+            GameInputFeedbackAxisLinearZ = 0x00000004,
+            GameInputFeedbackAxisAngularX = 0x00000008,
+            GameInputFeedbackAxisAngularY = 0x00000010,
+            GameInputFeedbackAxisAngularZ = 0x00000020,
+            GameInputFeedbackAxisNormal = 0x00000040,
+        }
+
+        #[repr(i32)]
+        enum GameInputFeedbackEffectState {
+            GameInputFeedbackStopped = 0,
+            GameInputFeedbackRunning = 1,
+            GameInputFeedbackPaused = 2,
+        }
+
+        #[repr(i32)]
+        enum GameInputForceFeedbackEffectKind {
+            GameInputForceFeedbackConstant = 0,
+            GameInputForceFeedbackRamp = 1,
+            GameInputForceFeedbackSineWave = 2,
+            GameInputForceFeedbackSquareWave = 3,
+            GameInputForceFeedbackTriangleWave = 4,
+            GameInputForceFeedbackSawtoothUpWave = 5,
+            GameInputForceFeedbackSawtoothDownWave = 6,
+            GameInputForceFeedbackSpring = 7,
+            GameInputForceFeedbackFriction = 8,
+            GameInputForceFeedbackDamper = 9,
+            GameInputForceFeedbackInertia = 10,
+        }
+
+        #[flags]
+        #[repr(i32)]
+        enum GameInputRumbleMotors {
+            GameInputRumbleNone = 0x00000000,
+            GameInputRumbleLowFrequency = 0x00000001,
+            GameInputRumbleHighFrequency = 0x00000002,
+            GameInputRumbleLeftTrigger = 0x00000004,
+            GameInputRumbleRightTrigger = 0x00000008,
+        }
+
+        type GameInputCallbackToken = u64;
+
+        const GAMEINPUT_HAPTIC_LOCATION_NONE: GUID = 0x00000000_0000_0000_0000_000000000000;
+        const GAMEINPUT_HAPTIC_LOCATION_GRIP_LEFT: GUID = 0x08c707c2_66bb_406c_a84a_dfe085120a92;
+        const GAMEINPUT_HAPTIC_LOCATION_GRIP_RIGHT: GUID = 0x155a0b77_8bb2_40db_8690_b6d41126dfc1;
+        const GAMEINPUT_HAPTIC_LOCATION_TRIGGER_LEFT: GUID = 0x8de4d896_5559_4081_86e5_1724cc07c6bc;
+        const GAMEINPUT_HAPTIC_LOCATION_TRIGGER_RIGHT: GUID = 0xff0cb557_3af5_406b_8b0f_555a2d92a220;
+
+        const GAMEINPUT_HAPTIC_MAX_LOCATIONS: u32 = 8;
+        const GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE: u32 = 256;
+
+        const GAMEINPUT_LIGHTING_GROUP_ORDER_INDEX_ALL: u32 = 0xFFFFFFFF;
+
+        extern fn GameInputReadingCallback(
+            #[in] callbackToken: GameInputCallbackToken,
+            #[in] context: *mut void,
+            #[in] reading: IGameInputReading,
+        );
+
+        extern fn GameInputDeviceCallback(
+            #[in] callbackToken: GameInputCallbackToken,
+            #[in] context: *mut void,
+            #[in] deviceEvent: GameInputDeviceEvent,
+            #[in] device: IGameInputDevice,
+        );
+
+        struct GameInputKeyState {
+            scanCode: u32,
+            codePoint: u32,
+            virtualKey: u8,
+            isDeadKey: bool,
+        }
+
+        struct GameInputMouseState {
+            buttons: GameInputMouseButtons,
+            positions: GameInputMousePositions,
+            positionX: i64,
+            positionY: i64,
+            absolutePositionX: i64,
+            absolutePositionY: i64,
+            wheelX: i64,
+            wheelY: i64,
+        }
+
+        struct GameInputVersion {
+            major: u16,
+            minor: u16,
+            build: u16,
+            revision: u16,
+        }
+
+        struct GameInputSensorsState {
+            // GameInputSensorsAccelerometer
+            accelerationInGX: f32,
+            accelerationInGY: f32,
+            accelerationInGZ: f32,
+
+            // GameInputSensorsGyrometer
+            angularVelocityInRadPerSecX: f32,
+            angularVelocityInRadPerSecY: f32,
+            angularVelocityInRadPerSecZ: f32,
+
+            // GameInputSensorsCompass
+            headingInDegreesFromMagneticNorth: f32,
+            headingAccuracy: GameInputSensorAccuracy,
+
+            // GameInputSensorsOrientation
+            orientationW: f32,
+            orientationX: f32,
+            orientationY: f32,
+            orientationZ: f32,
+        }
+
+        struct GameInputTouchContact {
+            contactId: u64,
+            screenX: i32,
+            screenY: i32,
+            padX: u32,
+            padY: u32,
+        }
+
+        struct GameInputArcadeStickState {
+            buttons: GameInputArcadeStickButtons,
+        }
+
+        struct GameInputFlightStickState {
+            buttons: GameInputFlightStickButtons,
+            hatSwitch: GameInputSwitchPosition,
+            roll: f32,
+            pitch: f32,
+            yaw: f32,
+            throttle: f32,
+        }
+
+        struct GameInputGamepadState {
+            buttons: GameInputGamepadButtons,
+            leftTrigger: f32,
+            rightTrigger: f32,
+            leftThumbstickX: f32,
+            leftThumbstickY: f32,
+            rightThumbstickX: f32,
+            rightThumbstickY: f32,
+        }
+
+        struct GameInputRacingWheelState {
+            buttons: GameInputRacingWheelButtons,
+            patternShifterGear: i32,
+            wheel: f32,
+            throttle: f32,
+            brake: f32,
+            clutch: f32,
+            handbrake: f32,
+        }
+
+        struct GameInputUsage {
+            page: u16,
+            id: u16,
+        }
+
+        const GAMEINPUT_MAX_SWITCH_STATES: u32 = 8;
+
+        struct GameInputControllerSwitchInfo {
+            // GAMEINPUT_MAX_SWITCH_STATES
+            labels: [GameInputLabel; 8],
+            kind: GameInputSwitchKind,
+        }
+
+        struct GameInputKeyboardInfo {
+            kind: GameInputKeyboardKind,
+            layout: u32,
+            keyCount: u32,
+            functionKeyCount: u32,
+            maxSimultaneousKeys: u32,
+            platformType: u32,
+            platformSubtype: u32,
+        }
+
+        struct GameInputMouseInfo {
+            supportedButtons: GameInputMouseButtons,
+            sampleRate: u32,
+            hasWheelX: bool,
+            hasWheelY: bool,
+        }
+
+        struct GameInputSensorsInfo {
+            supportedSensors: GameInputSensorsKind,
+        }
+
+        #[repr(i32)]
+        enum GameInputTouchSurfaceType {
+            GameInputTouchSurfaceTypeUnknown = 0,
+            GameInputTouchSurfaceTypeTouchscreen = 1,
+            GameInputTouchSurfaceTypeTouchpad = 2,
+        }
+
+        struct GameInputTouchSurfaceInfo {
+            maxContactCount: u32,
+            padWidth: u32,
+            padHeight: u32,
+            r#type: GameInputTouchSurfaceType,
+        }
+
+        struct GameInputArcadeStickInfo {
+            menuButtonLabel: GameInputLabel,
+            viewButtonLabel: GameInputLabel,
+            stickUpLabel: GameInputLabel,
+            stickDownLabel: GameInputLabel,
+            stickLeftLabel: GameInputLabel,
+            stickRightLabel: GameInputLabel,
+            actionButton1Label: GameInputLabel,
+            actionButton2Label: GameInputLabel,
+            actionButton3Label: GameInputLabel,
+            actionButton4Label: GameInputLabel,
+            actionButton5Label: GameInputLabel,
+            actionButton6Label: GameInputLabel,
+            specialButton1Label: GameInputLabel,
+            specialButton2Label: GameInputLabel,
+            leftThumbstickButtonLabel: GameInputLabel,
+            rightThumbstickButtonLabel: GameInputLabel,
+            extraButtonCount: u32,
+            extraAxisCount: u32,
+        }
+
+        struct GameInputFlightStickInfo {
+            menuButtonLabel: GameInputLabel,
+            viewButtonLabel: GameInputLabel,
+            firePrimaryButtonLabel: GameInputLabel,
+            fireSecondaryButtonLabel: GameInputLabel,
+            hatSwitchUpLabel: GameInputLabel,
+            hatSwitchDownLabel: GameInputLabel,
+            hatSwitchLeftLabel: GameInputLabel,
+            hatSwitchRightLabel: GameInputLabel,
+            aButtonLabel: GameInputLabel,
+            bButtonLabel: GameInputLabel,
+            xButtonLabel: GameInputLabel,
+            yButtonLabel: GameInputLabel,
+            leftShoulderButtonLabel: GameInputLabel,
+            rightShoulderButtonLabel: GameInputLabel,
+            rollLabel: GameInputLabel,
+            pitchLabel: GameInputLabel,
+            yawLabel: GameInputLabel,
+            throttleLabel: GameInputLabel,
+            extraButtonCount: u32,
+            extraAxisCount: u32,
+        }
+
+        struct GameInputGamepadInfo {
+            supportedLayout: GameInputGamepadButtons,
+            menuButtonLabel: GameInputLabel,
+            viewButtonLabel: GameInputLabel,
+            aButtonLabel: GameInputLabel,
+            bButtonLabel: GameInputLabel,
+            cButtonLabel: GameInputLabel,
+            xButtonLabel: GameInputLabel,
+            yButtonLabel: GameInputLabel,
+            zButtonLabel: GameInputLabel,
+            dpadUpLabel: GameInputLabel,
+            dpadDownLabel: GameInputLabel,
+            dpadLeftLabel: GameInputLabel,
+            dpadRightLabel: GameInputLabel,
+            leftShoulderButtonLabel: GameInputLabel,
+            rightShoulderButtonLabel: GameInputLabel,
+            leftThumbstickButtonLabel: GameInputLabel,
+            rightThumbstickButtonLabel: GameInputLabel,
+            paddleLeft1Label: GameInputLabel,
+            paddleLeft2Label: GameInputLabel,
+            paddleRight1Label: GameInputLabel,
+            paddleRight2Label: GameInputLabel,
+            leftTriggerLabel: GameInputLabel,
+            rightTriggerLabel: GameInputLabel,
+            leftThumbstickXLabel: GameInputLabel,
+            leftThumbstickYLabel: GameInputLabel,
+            rightThumbstickXLabel: GameInputLabel,
+            rightThumbstickYLabel: GameInputLabel,
+            extraButtonCount: u32,
+            extraAxisCount: u32,
+        }
+
+        struct GameInputRacingWheelInfo {
+            menuButtonLabel: GameInputLabel,
+            viewButtonLabel: GameInputLabel,
+            previousGearButtonLabel: GameInputLabel,
+            nextGearButtonLabel: GameInputLabel,
+            dpadUpLabel: GameInputLabel,
+            dpadDownLabel: GameInputLabel,
+            dpadLeftLabel: GameInputLabel,
+            dpadRightLabel: GameInputLabel,
+            aButtonLabel: GameInputLabel,
+            bButtonLabel: GameInputLabel,
+            xButtonLabel: GameInputLabel,
+            yButtonLabel: GameInputLabel,
+            leftThumbstickButtonLabel: GameInputLabel,
+            rightThumbstickButtonLabel: GameInputLabel,
+            steeringLabel: GameInputLabel,
+            throttleLabel: GameInputLabel,
+            brakeLabel: GameInputLabel,
+            clutchLabel: GameInputLabel,
+            handbrakeLabel: GameInputLabel,
+            hasClutch: bool,
+            hasHandbrake: bool,
+            hasPatternShifter: bool,
+            minPatternShifterGear: i32,
+            maxPatternShifterGear: i32,
+            maxWheelAngle: f32,
+            extraButtonCount: u32,
+            extraAxisCount: u32,
+        }
+
+        struct GameInputForceFeedbackMotorInfo {
+            supportedAxes: GameInputFeedbackAxes,
+            isConstantEffectSupported: bool,
+            isRampEffectSupported: bool,
+            isSineWaveEffectSupported: bool,
+            isSquareWaveEffectSupported: bool,
+            isTriangleWaveEffectSupported: bool,
+            isSawtoothUpWaveEffectSupported: bool,
+            isSawtoothDownWaveEffectSupported: bool,
+            isSpringEffectSupported: bool,
+            isFrictionEffectSupported: bool,
+            isDamperEffectSupported: bool,
+            isInertiaEffectSupported: bool,
+        }
+
+        struct GameInputRawDeviceReportInfo {
+            kind: GameInputRawDeviceReportKind,
+            id: u32,
+            size: u32,
+        }
+
+        struct GameInputHapticInfo {
+            // Null-terminated. The length is GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE.
+            audioEndpointId: [u16; 256],
+            // From 1 to GAMEINPUT_HAPTIC_MAX_LOCATIONS.
+            locationCount: u32,
+            // Only the first `locationCount` entries are valid. The length is
+            // GAMEINPUT_HAPTIC_MAX_LOCATIONS.
+            locations: [GUID; 8],
+        }
+
+        struct GameInputForceFeedbackEnvelope {
+            attackDuration: u64,
+            sustainDuration: u64,
+            releaseDuration: u64,
+            attackGain: f32,
+            sustainGain: f32,
+            releaseGain: f32,
+            playCount: u32,
+            repeatDelay: u64,
+        }
+
+        struct GameInputForceFeedbackMagnitude {
+            linearX: f32,
+            linearY: f32,
+            linearZ: f32,
+            angularX: f32,
+            angularY: f32,
+            angularZ: f32,
+            normal: f32,
+        }
+
+        struct GameInputForceFeedbackConditionParams {
+            magnitude: GameInputForceFeedbackMagnitude,
+            positiveCoefficient: f32,
+            negativeCoefficient: f32,
+            maxPositiveMagnitude: f32,
+            maxNegativeMagnitude: f32,
+            deadZone: f32,
+            bias: f32,
+        }
+
+        struct GameInputForceFeedbackConstantParams {
+            envelope: GameInputForceFeedbackEnvelope,
+            magnitude: GameInputForceFeedbackMagnitude,
+        }
+
+        struct GameInputForceFeedbackPeriodicParams {
+            envelope: GameInputForceFeedbackEnvelope,
+            magnitude: GameInputForceFeedbackMagnitude,
+            frequency: f32,
+            phase: f32,
+            bias: f32,
+        }
+
+        struct GameInputForceFeedbackRampParams {
+            envelope: GameInputForceFeedbackEnvelope,
+            startMagnitude: GameInputForceFeedbackMagnitude,
+            endMagnitude: GameInputForceFeedbackMagnitude,
+        }
+
+        struct GameInputForceFeedbackParams {
+            kind: GameInputForceFeedbackEffectKind,
+            data: union {
+                constant: GameInputForceFeedbackConstantParams,
+                ramp: GameInputForceFeedbackRampParams,
+                sineWave: GameInputForceFeedbackPeriodicParams,
+                squareWave: GameInputForceFeedbackPeriodicParams,
+                triangleWave: GameInputForceFeedbackPeriodicParams,
+                sawtoothUpWave: GameInputForceFeedbackPeriodicParams,
+                sawtoothDownWave: GameInputForceFeedbackPeriodicParams,
+                spring: GameInputForceFeedbackConditionParams,
+                friction: GameInputForceFeedbackConditionParams,
+                damper: GameInputForceFeedbackConditionParams,
+                inertia: GameInputForceFeedbackConditionParams,
+            },
+        }
+
+        struct GameInputRumbleParams {
+            lowFrequency: f32,
+            highFrequency: f32,
+            leftTrigger: f32,
+            rightTrigger: f32,
+        }
+
+        struct GameInputColor {
+            r: u8,
+            g: u8,
+            b: u8,
+        }
+
+        #[repr(i32)]
+        enum GameInputElementKind {
+            GameInputElementKindNone = 0,
+            GameInputElementKindAxis = 1,
+            GameInputElementKindButton = 2,
+            GameInputElementKindSwitch = 3,
+        }
+
+        struct GameInputAxisMapping {
+            controllerElementKind: GameInputElementKind,
+            controllerIndex: u32,
+
+            // When axis is mapped from a axis
+            isInverted: bool,
+
+            // When the axis is mapped from a button
+            fromTwoButtons: bool,
+            buttonMinIndexValue: u32,
+
+            // When the axis is mapped from a switch
+            referenceDirection: GameInputSwitchPosition,
+        }
+
+        struct GameInputButtonMapping {
+            controllerElementKind: GameInputElementKind,
+            controllerIndex: u32,
+
+            // When the button is mapped from an axis
+            isInverted: bool,
+
+            // Button mapped from button only needs the index
+
+            // When the button is mapped from a switch
+            switchPosition: GameInputSwitchPosition,
+        }
+
+        const IID_IGameInput: GUID = 0xf2daae4c_4d21_4250_8953_4f791e6279ab;
+
+        #[guid(0xf2daae4c_4d21_4250_8953_4f791e6279ab)]
+        interface IGameInput: IUnknown {
+            fn GetCurrentTimestamp(&self) -> u64;
+
+            fn GetCurrentReading(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[in] #[opt] device: IGameInputDevice,
+                #[out] #[retval] reading: *mut IGameInputReading,
+            ) -> HRESULT;
+
+            fn GetNextReading(
+                &self,
+                #[in] referenceReading: IGameInputReading,
+                #[in] inputKind: GameInputKind,
+                #[in] #[opt] device: IGameInputDevice,
+                #[out] #[retval] reading: *mut IGameInputReading,
+            ) -> HRESULT;
+
+            fn GetPreviousReading(
+                &self,
+                #[in] referenceReading: IGameInputReading,
+                #[in] inputKind: GameInputKind,
+                #[in] #[opt] device: IGameInputDevice,
+                #[out] #[retval] reading: *mut IGameInputReading,
+            ) -> HRESULT;
+
+            fn RegisterReadingCallback(
+                &self,
+                #[in] #[opt] device: IGameInputDevice,
+                #[in] inputKind: GameInputKind,
+                #[in] #[opt] context: *mut void,
+                #[in] callbackFunc: GameInputReadingCallback,
+                #[opt] #[out] callbackToken: *mut GameInputCallbackToken,
+            ) -> HRESULT;
+
+            fn RegisterDeviceCallback(
+                &self,
+                #[in] #[opt] device: IGameInputDevice,
+                #[in] inputKind: GameInputKind,
+                #[in] #[opt] context: *mut void,
+                #[in] callbackFunc: GameInputDeviceCallback,
+                #[opt] #[out] callbackToken: *mut GameInputCallbackToken,
+            ) -> HRESULT;
+
+            fn UnregisterCallback(&self, #[in] callbackToken: GameInputCallbackToken) -> bool;
+
+            fn CreateDispatcher(&self, #[out] #[retval] dispatcher: *mut IGameInputDispatcher) -> HRESULT;
+
+            fn FindDeviceFromId(
+                &self,
+                #[in] #[read_only] value: *const APP_LOCAL_DEVICE_ID,
+                #[out] #[retval] device: *mut IGameInputDevice,
+            ) -> HRESULT;
+
+            fn FindDeviceFromPlatformString(
+                &self,
+                #[in] #[read_only] value: LPCWSTR,
+                #[out] #[retval] device: *mut IGameInputDevice,
+            ) -> HRESULT;
+
+            fn EnableBackgroundInput(&self, enable: bool);
+
+            fn CreateAggregateDevice(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[out] deviceId: *mut APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+
+            fn DisableAggregateDevice(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+        }
+
+        #[guid(0xe35550a9_8507_404b_823c_2035958a6936)]
+        interface IGameInputRawDeviceReport: IUnknown {
+            fn GetDevice(&self, #[out] device: *mut IGameInputDevice);
+
+            fn GetReportInfo(&self, #[out] reportInfo: *mut GameInputRawDeviceReportInfo);
+
+            fn GetRawDataSize(&self) -> usize;
+
+            //
+            // The header says `_Out_writes_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_Out_writes_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // GetRawData: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdata
+            // GetRawDataSize: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
+            //
+            fn GetRawData(
+                &self,
+                #[in] bufferSize: usize,
+                #[buffer(bytes(bufferSize))] #[out] buffer: *mut void,
+            ) -> usize;
+
+            //
+            // The header says `_In_reads_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_In_reads_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // SetRawData: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_setrawdata
+            // GetRawDataSize: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
+            //
+            fn SetRawData(
+                &self,
+                #[in] bufferSize: usize,
+                #[buffer(bytes(bufferSize))] #[in] #[read_only] buffer: *const void,
+            ) -> bool;
+        }
+
+        #[guid(0x0dfaa2a2_688b_4a9c_a3a9_0feb4f90ee12)]
+        interface IGameInputReading: IUnknown {
+            fn GetInputKind(&self) -> GameInputKind;
+
+            fn GetTimestamp(&self) -> u64;
+
+            fn GetDevice(&self, #[out] device: *mut IGameInputDevice);
+
+            fn GetControllerAxisCount(&self) -> u32;
+
+            fn GetControllerAxisState(
+                &self,
+                #[in] stateArrayCount: u32,
+                #[buffer(stateArrayCount)] #[out] stateArray: *mut f32,
+            ) -> u32;
+
+            fn GetControllerButtonCount(&self) -> u32;
+
+            fn GetControllerButtonState(
+                &self,
+                #[in] stateArrayCount: u32,
+                #[buffer(stateArrayCount)] #[out] stateArray: *mut bool,
+            ) -> u32;
+
+            fn GetControllerSwitchCount(&self) -> u32;
+
+            fn GetControllerSwitchState(
+                &self,
+                #[in] stateArrayCount: u32,
+                #[buffer(stateArrayCount)] #[out] stateArray: *mut GameInputSwitchPosition,
+            ) -> u32;
+
+            fn GetKeyCount(&self) -> u32;
+
+            fn GetKeyState(
+                &self,
+                #[in] stateArrayCount: u32,
+                #[buffer(stateArrayCount)] #[out] stateArray: *mut GameInputKeyState,
+            ) -> u32;
+
+            fn GetMouseState(&self, #[out] state: *mut GameInputMouseState) -> bool;
+
+            fn GetSensorsState(&self, #[out] state: *mut GameInputSensorsState) -> bool;
+
+            fn GetArcadeStickState(&self, #[out] state: *mut GameInputArcadeStickState) -> bool;
+
+            fn GetFlightStickState(&self, #[out] state: *mut GameInputFlightStickState) -> bool;
+
+            fn GetGamepadState(&self, #[out] state: *mut GameInputGamepadState) -> bool;
+
+            fn GetRacingWheelState(&self, #[out] state: *mut GameInputRacingWheelState) -> bool;
+
+            // The header says `_Outptr_result_maybenull_`: `report` is required, but can receive null.
+            fn GetRawReport(&self, #[out] report: *mut IGameInputRawDeviceReport) -> bool;
+
+            fn GetSystemButtonState(&self, #[out] buttons: *mut GameInputSystemButtons) -> bool;
+
+            fn GetTouchContactCount(&self, surfaceIndex: u32) -> u32;
+
+            // If `contactArray` is null, this returns how many contacts there are, without writing
+            // any. The other `_Out_writes_to_opt_` methods return 0 in that case.
+            //
+            // GetTouchSurfaceState: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputreading/methods/igameinputreading_gettouchsurfacestate
+            fn GetTouchSurfaceState(
+                &self,
+                surfaceIndex: u32,
+                contactArrayCount: u32,
+                #[buffer(contactArrayCount)] #[opt] #[out] contactArray: *mut GameInputTouchContact,
+            ) -> u32;
+        }
+
+        #[guid(0x4420f01d_8918_49d4_b302_dbead986105f)]
+        interface IGameInputDevice: IUnknown {
+            fn GetVendorId(&self) -> u16;
+
+            fn GetProductId(&self) -> u16;
+
+            fn GetRevisionNumber(&self) -> u16;
+
+            fn GetUsage(&self, #[out] usage: *mut GameInputUsage);
+
+            fn GetHardwareVersion(&self, #[out] version: *mut GameInputVersion);
+
+            fn GetFirmwareVersion(&self, #[out] version: *mut GameInputVersion);
+
+            fn GetDeviceId(&self, #[out] deviceId: *mut APP_LOCAL_DEVICE_ID);
+
+            fn GetDeviceRootId(&self, #[out] deviceRootId: *mut APP_LOCAL_DEVICE_ID);
+
+            fn GetDeviceFamily(&self) -> GameInputDeviceFamily;
+
+            fn GetSupportedInput(&self) -> GameInputKind;
+
+            fn GetSupportedRumbleMotors(&self) -> GameInputRumbleMotors;
+
+            fn GetSupportedSystemButtons(&self) -> GameInputSystemButtons;
+
+            fn GetSupportedLightingGroups(&self) -> GameInputLightingGroups;
+
+            fn GetSupportedLightingGroupSize(&self, group: GameInputLightingGroups) -> u32;
+
+            fn GetContainerId(&self, #[out] containerId: *mut GUID);
+
+            fn GetDisplayName(
+                &self,
+                #[in] bufferByteCount: u32,
+                #[buffer(bytes(bufferByteCount))] #[opt] #[out] buffer: *mut i8,
+            ) -> u32;
+
+            fn GetPnpPath(
+                &self,
+                #[in] bufferByteCount: u32,
+                #[buffer(bytes(bufferByteCount))] #[opt] #[out] buffer: *mut i8,
+            ) -> u32;
+
+            fn GetXInputDeviceIndex(&self, #[out] index: *mut u32) -> bool;
+
+            fn GetKeyboardInfo(&self, #[out] info: *mut GameInputKeyboardInfo) -> bool;
+
+            fn GetMouseInfo(&self, #[out] info: *mut GameInputMouseInfo) -> bool;
+
+            fn GetSensorsInfo(&self, #[out] info: *mut GameInputSensorsInfo) -> bool;
+
+            fn GetControllerAxisCount(&self) -> u32;
+
+            fn GetControllerAxisLabels(
+                &self,
+                #[in] labelArrayCount: u32,
+                #[buffer(labelArrayCount)] #[opt] #[out] labelArray: *mut GameInputLabel,
+            ) -> u32;
+
+            fn GetControllerButtonCount(&self) -> u32;
+
+            fn GetControllerButtonLabels(
+                &self,
+                #[in] labelArrayCount: u32,
+                #[buffer(labelArrayCount)] #[opt] #[out] labelArray: *mut GameInputLabel,
+            ) -> u32;
+
+            fn GetControllerSwitchCount(&self) -> u32;
+
+            fn GetControllerSwitchInfo(
+                &self,
+                #[in] infoArrayCount: u32,
+                #[buffer(infoArrayCount)] #[opt] #[out] infoArray: *mut GameInputControllerSwitchInfo,
+            ) -> u32;
+
+            fn GetArcadeStickInfo(&self, #[out] info: *mut GameInputArcadeStickInfo) -> bool;
+
+            fn GetFlightStickInfo(&self, #[out] info: *mut GameInputFlightStickInfo) -> bool;
+
+            fn GetGamepadInfo(&self, #[out] info: *mut GameInputGamepadInfo) -> bool;
+
+            fn GetRacingWheelInfo(&self, #[out] info: *mut GameInputRacingWheelInfo) -> bool;
+
+            fn GetForceFeedbackMotorCount(&self) -> u32;
+
+            fn GetForceFeedbackMotorInfo(
+                &self,
+                #[in] infoArrayCount: u32,
+                #[buffer(infoArrayCount)] #[opt] #[out] infoArray: *mut GameInputForceFeedbackMotorInfo,
+            ) -> u32;
+
+            fn GetInputReportCount(&self) -> u32;
+
+            fn GetInputReportInfo(
+                &self,
+                #[in] infoArrayCount: u32,
+                #[buffer(infoArrayCount)] #[opt] #[out] infoArray: *mut GameInputRawDeviceReportInfo,
+            ) -> u32;
+
+            fn GetOutputReportCount(&self) -> u32;
+
+            fn GetOutputReportInfo(
+                &self,
+                #[in] infoArrayCount: u32,
+                #[buffer(infoArrayCount)] #[opt] #[out] infoArray: *mut GameInputRawDeviceReportInfo,
+            ) -> u32;
+
+            fn GetFeatureReportCount(&self) -> u32;
+
+            fn GetFeatureReportInfo(
+                &self,
+                #[in] infoArrayCount: u32,
+                #[buffer(infoArrayCount)] #[opt] #[out] infoArray: *mut GameInputRawDeviceReportInfo,
+            ) -> u32;
+
+            fn GetHapticInfo(&self, #[out] info: *mut GameInputHapticInfo) -> HRESULT;
+
+            fn IsConnected(&self) -> bool;
+
+            fn CreateForceFeedbackEffect(
+                &self,
+                #[in] motorIndex: u32,
+                #[in] #[read_only] params: *const GameInputForceFeedbackParams,
+                #[out] #[retval] effect: *mut IGameInputForceFeedbackEffect,
+            ) -> HRESULT;
+
+            fn IsForceFeedbackMotorPoweredOn(&self, #[in] motorIndex: u32) -> bool;
+
+            fn SetForceFeedbackMotorGain(&self, #[in] motorIndex: u32, #[in] masterGain: f32);
+
+            fn SetRumbleState(&self, #[in] #[opt] #[read_only] params: *const GameInputRumbleParams);
+
+            fn DirectInputEscape(
+                &self,
+                #[in] command: u32,
+                #[buffer(bytes(bufferInSize))] #[in] #[read_only] bufferIn: *const void,
+                #[in] bufferInSize: u32,
+                #[buffer(bytes(bufferOutSize))] #[out] bufferOut: *mut void,
+                #[in] bufferOutSize: u32,
+                #[opt] #[out] bufferOutSizeWritten: *mut u32,
+            ) -> HRESULT;
+
+            fn CreateInputMapper(&self, #[out] #[retval] inputMapper: *mut IGameInputMapper) -> HRESULT;
+
+            fn GetExtraAxisCount(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[out] extraAxisCount: *mut u32,
+            ) -> HRESULT;
+
+            fn GetExtraButtonCount(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[out] extraButtonCount: *mut u32,
+            ) -> HRESULT;
+
+            fn GetExtraAxisIndexes(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[in] extraAxisCount: u32,
+                #[buffer(extraAxisCount)] #[out] extraAxisIndexes: *mut u8,
+            ) -> HRESULT;
+
+            fn GetExtraButtonIndexes(
+                &self,
+                #[in] inputKind: GameInputKind,
+                #[in] extraButtonCount: u32,
+                #[buffer(extraButtonCount)] #[out] extraButtonIndexes: *mut u8,
+            ) -> HRESULT;
+
+            fn CreateRawDeviceReport(
+                &self,
+                #[in] reportId: u32,
+                #[in] reportKind: GameInputRawDeviceReportKind,
+                #[out] #[retval] report: *mut IGameInputRawDeviceReport,
+            ) -> HRESULT;
+
+            fn GetRawDeviceFeature(
+                &self,
+                #[in] reportId: u32,
+                #[out] #[retval] report: *mut IGameInputRawDeviceReport,
+            ) -> HRESULT;
+
+            fn SetRawDeviceFeature(&self, #[in] report: IGameInputRawDeviceReport) -> HRESULT;
+
+            fn SendRawDeviceOutput(&self, #[in] report: IGameInputRawDeviceReport) -> HRESULT;
+
+            // The header says `_In_opt_` for `groupOrderIndex`, and defaults it to
+            // `GAMEINPUT_LIGHTING_GROUP_ORDER_INDEX_ALL`. It is not `#[opt]` here, because bindgen would
+            // pass 0 for `None`, which is a valid index instead of that default.
+            fn SetLightingColor(
+                &self,
+                color: GameInputColor,
+                group: GameInputLightingGroups,
+                #[in] groupOrderIndex: u32,
+            );
+
+            fn ApplyLightingColors(&self);
+
+            fn ApplyLightingSystemDefault(&self);
+
+            fn GetTouchSurfaceCount(&self) -> u32;
+
+            fn GetTouchSurfaceInfo(
+                &self,
+                surfaceIndex: u32,
+                #[out] info: *mut GameInputTouchSurfaceInfo,
+            ) -> HRESULT;
+        }
+
+        #[guid(0x415eed2e_98cb_42c2_8f28_b94601074e31)]
+        interface IGameInputDispatcher: IUnknown {
+            fn Dispatch(&self, #[in] quotaInMicroseconds: u64) -> bool;
+
+            fn OpenWaitHandle(&self, #[out] waitHandle: *mut HANDLE) -> HRESULT;
+        }
+
+        #[guid(0xbb3500c0_4b43_44ca_81a2_382fc63ae0e9)]
+        interface IGameInputForceFeedbackEffect: IUnknown {
+            fn GetDevice(&self, #[out] device: *mut IGameInputDevice);
+
+            fn GetMotorIndex(&self) -> u32;
+
+            fn GetGain(&self) -> f32;
+
+            fn SetGain(&self, #[in] gain: f32);
+
+            fn GetParams(&self, #[out] params: *mut GameInputForceFeedbackParams);
+
+            fn SetParams(&self, #[in] #[read_only] params: *const GameInputForceFeedbackParams) -> bool;
+
+            fn GetState(&self) -> GameInputFeedbackEffectState;
+
+            fn SetState(&self, #[in] state: GameInputFeedbackEffectState);
+        }
+
+        #[guid(0x3c600700_f16c_49ce_9be6_6a2ef752ed5e)]
+        interface IGameInputMapper: IUnknown {
+            fn GetArcadeStickButtonMappingInfo(
+                &self,
+                #[in] buttonElement: GameInputArcadeStickButtons,
+                #[out] mapping: *mut GameInputButtonMapping,
+            ) -> bool;
+
+            fn GetFlightStickAxisMappingInfo(
+                &self,
+                #[in] axisElement: GameInputFlightStickAxes,
+                #[out] mapping: *mut GameInputAxisMapping,
+            ) -> bool;
+
+            fn GetFlightStickButtonMappingInfo(
+                &self,
+                #[in] buttonElement: GameInputFlightStickButtons,
+                #[out] mapping: *mut GameInputButtonMapping,
+            ) -> bool;
+
+            fn GetGamepadAxisMappingInfo(
+                &self,
+                #[in] axisElement: GameInputGamepadAxes,
+                #[out] mapping: *mut GameInputAxisMapping,
+            ) -> bool;
+
+            fn GetGamepadButtonMappingInfo(
+                &self,
+                #[in] buttonElement: GameInputGamepadButtons,
+                #[out] mapping: *mut GameInputButtonMapping,
+            ) -> bool;
+
+            fn GetRacingWheelAxisMappingInfo(
+                &self,
+                #[in] axisElement: GameInputRacingWheelAxes,
+                #[out] mapping: *mut GameInputAxisMapping,
+            ) -> bool;
+
+            fn GetRacingWheelButtonMappingInfo(
+                &self,
+                #[in] buttonElement: GameInputRacingWheelButtons,
+                #[out] mapping: *mut GameInputButtonMapping,
+            ) -> bool;
+        }
+
+        // `GameInput.lib` defines this function, and the build script of this package links that library.
+        // The generator makes bindgen emit an `extern` declaration for it, so the name given here only
+        // marks this as a function instead of a callback type.
+        #[library("GameInput.lib")]
+        extern fn GameInputInitialize(#[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+
+        // The header also defines an inline `GameInputCreate`. `src/lib.rs` has its counterpart.
+
+        const GAMEINPUT_FACILITY: i32 = 0x38A;
+
+        const GAMEINPUT_E_DEVICE_DISCONNECTED: HRESULT = 0x838A0001;
+        const GAMEINPUT_E_DEVICE_NOT_FOUND: HRESULT = 0x838A0002;
+        const GAMEINPUT_E_READING_NOT_FOUND: HRESULT = 0x838A0003;
+        const GAMEINPUT_E_REFERENCE_READING_TOO_OLD: HRESULT = 0x838A0004;
+        const GAMEINPUT_E_FEEDBACK_NOT_SUPPORTED: HRESULT = 0x838A0007;
+        const GAMEINPUT_E_OBJECT_NO_LONGER_EXISTS: HRESULT = 0x838A0008;
+        const GAMEINPUT_E_CALLBACK_NOT_FOUND: HRESULT = 0x838A0009;
+        const GAMEINPUT_E_HAPTIC_INFO_NOT_FOUND: HRESULT = 0x838A000A;
+        const GAMEINPUT_E_AGGREGATE_OPERATION_NOT_SUPPORTED: HRESULT = 0x838A000B;
+        const GAMEINPUT_E_INPUT_KIND_NOT_PRESENT: HRESULT = 0x838A000C;
+    }
+}

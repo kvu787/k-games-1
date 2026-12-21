@@ -37,7 +37,7 @@ meshes = { path = "../../Library/meshes" }
 shader-compiler = { path = "../../Library/shader-compiler" }
 simple-paint = { path = "../../Library/simple-paint" }
 windows-api = { path = "../../Library/windows-api" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

@@ -7,7 +7,7 @@
 // size, the focus changes and Windows' cursor's moves are made up, with times
 // on the performance counter.
 
-use gui_1::game_input_raw::*;
+use gui_1::gameinput_bindings_raw::*;
 use gui_1::input::reader::{Connections, InputReader, WindowState, connections};
 use gui_1::{CursorMode, CursorMove, FocusChange};
 use gui_1::{Event, GamepadButtons, Input, Key, MouseButton, Point, Reading};

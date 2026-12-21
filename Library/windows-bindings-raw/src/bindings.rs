@@ -1,954 +1,121 @@
-#[inline]
-pub unsafe fn AttachConsole(dwprocessid: u32) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn AttachConsole(dwprocessid : u32) -> windows_core::BOOL);
-    unsafe { AttachConsole(dwprocessid) }
-}
-#[inline]
-pub unsafe fn BeginPaint(hwnd: HWND, lppaint: *mut PAINTSTRUCT) -> HDC {
-    windows_core::link!("user32.dll" "system" fn BeginPaint(hwnd : HWND, lppaint : *mut PAINTSTRUCT) -> HDC);
-    unsafe { BeginPaint(hwnd, lppaint as _) }
-}
-#[inline]
-pub unsafe fn CM_Get_DevNode_PropertyW(
-    dndevinst: DEVINST,
-    propertykey: *const DEVPROPKEY,
-    propertytype: *mut DEVPROPTYPE,
-    propertybuffer: Option<*mut u8>,
-    propertybuffersize: *mut u32,
-    ulflags: u32,
-) -> CONFIGRET {
-    windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_DevNode_PropertyW(dndevinst : DEVINST, propertykey : *const DEVPROPKEY, propertytype : *mut DEVPROPTYPE, propertybuffer : *mut u8, propertybuffersize : *mut u32, ulflags : u32) -> CONFIGRET);
-    unsafe {
-        CM_Get_DevNode_PropertyW(
-            dndevinst,
-            propertykey,
-            propertytype as _,
-            propertybuffer.unwrap_or(core::mem::zeroed()) as _,
-            propertybuffersize as _,
-            ulflags,
-        )
-    }
-}
-#[inline]
-pub unsafe fn CM_Get_Device_Interface_PropertyW<P0>(
-    pszdeviceinterface: P0,
-    propertykey: *const DEVPROPKEY,
-    propertytype: *mut DEVPROPTYPE,
-    propertybuffer: Option<*mut u8>,
-    propertybuffersize: *mut u32,
-    ulflags: u32,
-) -> CONFIGRET
-where
-    P0: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_Device_Interface_PropertyW(pszdeviceinterface : windows_core::PCWSTR, propertykey : *const DEVPROPKEY, propertytype : *mut DEVPROPTYPE, propertybuffer : *mut u8, propertybuffersize : *mut u32, ulflags : u32) -> CONFIGRET);
-    unsafe {
-        CM_Get_Device_Interface_PropertyW(
-            pszdeviceinterface.param().abi(),
-            propertykey,
-            propertytype as _,
-            propertybuffer.unwrap_or(core::mem::zeroed()) as _,
-            propertybuffersize as _,
-            ulflags,
-        )
-    }
-}
-#[inline]
-pub unsafe fn CM_Get_Parent(
-    pdndevinst: *mut DEVNODE,
-    dndevinst: DEVINST,
-    ulflags: u32,
-) -> CONFIGRET {
-    windows_core::link!("setupapi.dll" "system" fn CM_Get_Parent(pdndevinst : *mut DEVNODE, dndevinst : DEVINST, ulflags : u32) -> CONFIGRET);
-    unsafe { CM_Get_Parent(pdndevinst as _, dndevinst, ulflags) }
-}
-#[inline]
-pub unsafe fn CM_Locate_DevNodeW(
-    pdndevinst: *mut DEVNODE,
-    pdeviceid: Option<*const u16>,
-    ulflags: u32,
-) -> CONFIGRET {
-    windows_core::link!("setupapi.dll" "system" fn CM_Locate_DevNodeW(pdndevinst : *mut DEVNODE, pdeviceid : *const u16, ulflags : u32) -> CONFIGRET);
-    unsafe {
-        CM_Locate_DevNodeW(
-            pdndevinst as _,
-            pdeviceid.unwrap_or(core::mem::zeroed()) as _,
-            ulflags,
-        )
-    }
-}
-#[inline]
-pub unsafe fn ClientToScreen(hwnd: HWND, lppoint: *mut POINT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn ClientToScreen(hwnd : HWND, lppoint : *mut POINT) -> windows_core::BOOL);
-    unsafe { ClientToScreen(hwnd, lppoint as _) }
-}
-#[inline]
-pub unsafe fn ClipCursor(lprect: Option<*const RECT>) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn ClipCursor(lprect : *const RECT) -> windows_core::BOOL);
-    unsafe { ClipCursor(lprect.unwrap_or(core::mem::zeroed()) as _) }
-}
-#[inline]
-pub unsafe fn CloseHandle(hobject: HANDLE) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
-    unsafe { CloseHandle(hobject) }
-}
-#[inline]
-pub unsafe fn CloseTrace(tracehandle: PROCESSTRACE_HANDLE) -> u32 {
-    windows_core::link!("advapi32.dll" "system" fn CloseTrace(tracehandle : PROCESSTRACE_HANDLE) -> u32);
-    unsafe { CloseTrace(tracehandle) }
-}
-#[inline]
-pub unsafe fn CoCreateInstance<P1, T>(
-    rclsid: *const windows_core::GUID,
-    punkouter: P1,
-    dwclscontext: u32,
-) -> windows_core::Result<T>
-where
-    P1: windows_core::Param<windows_core::IUnknown>,
-    T: windows_core::Interface,
-{
-    windows_core::link!("ole32.dll" "system" fn CoCreateInstance(rclsid : *const windows_core::GUID, punkouter : *mut core::ffi::c_void, dwclscontext : u32, riid : *const windows_core::GUID, ppv : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-    let mut result__ = core::ptr::null_mut();
-    unsafe {
-        CoCreateInstance(
-            rclsid,
-            punkouter.param().abi(),
-            dwclscontext,
-            &T::IID,
-            &mut result__,
-        )
-        .and_then(|| windows_core::imp::Type::from_abi(result__))
-    }
-}
-#[inline]
-pub unsafe fn CoInitializeEx(
-    pvreserved: Option<*const core::ffi::c_void>,
-    dwcoinit: u32,
-) -> windows_core::HRESULT {
-    windows_core::link!("ole32.dll" "system" fn CoInitializeEx(pvreserved : *const core::ffi::c_void, dwcoinit : u32) -> windows_core::HRESULT);
-    unsafe { CoInitializeEx(pvreserved.unwrap_or(core::mem::zeroed()) as _, dwcoinit) }
-}
-#[inline]
-pub unsafe fn ControlTraceW<P1>(
-    traceid: CONTROLTRACE_ID,
-    instancename: P1,
-    properties: *mut EVENT_TRACE_PROPERTIES,
-    controlcode: u32,
-) -> u32
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("advapi32.dll" "system" fn ControlTraceW(traceid : CONTROLTRACE_ID, instancename : windows_core::PCWSTR, properties : *mut EVENT_TRACE_PROPERTIES, controlcode : u32) -> u32);
-    unsafe {
-        ControlTraceW(
-            traceid,
-            instancename.param().abi(),
-            properties as _,
-            controlcode,
-        )
-    }
-}
-#[inline]
-pub unsafe fn CreateCompatibleBitmap(hdc: HDC, cx: i32, cy: i32) -> HBITMAP {
-    windows_core::link!("gdi32.dll" "system" fn CreateCompatibleBitmap(hdc : HDC, cx : i32, cy : i32) -> HBITMAP);
-    unsafe { CreateCompatibleBitmap(hdc, cx, cy) }
-}
-#[inline]
-pub unsafe fn CreateCompatibleDC(hdc: Option<HDC>) -> HDC {
-    windows_core::link!("gdi32.dll" "system" fn CreateCompatibleDC(hdc : HDC) -> HDC);
-    unsafe { CreateCompatibleDC(hdc.unwrap_or(core::mem::zeroed()) as _) }
-}
-#[inline]
-pub unsafe fn CreateDXGIFactory2<T>(flags: u32) -> windows_core::Result<T>
-where
-    T: windows_core::Interface,
-{
-    windows_core::link!("dxgi.dll" "system" fn CreateDXGIFactory2(flags : u32, riid : *const windows_core::GUID, ppfactory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-    let mut result__ = core::ptr::null_mut();
-    unsafe {
-        CreateDXGIFactory2(flags, &T::IID, &mut result__)
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
-    }
-}
-#[inline]
-pub unsafe fn CreateEventW<P3>(
-    lpeventattributes: Option<*const SECURITY_ATTRIBUTES>,
-    bmanualreset: bool,
-    binitialstate: bool,
-    lpname: P3,
-) -> HANDLE
-where
-    P3: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("kernel32.dll" "system" fn CreateEventW(lpeventattributes : *const SECURITY_ATTRIBUTES, bmanualreset : windows_core::BOOL, binitialstate : windows_core::BOOL, lpname : windows_core::PCWSTR) -> HANDLE);
-    unsafe {
-        CreateEventW(
-            lpeventattributes.unwrap_or(core::mem::zeroed()) as _,
-            bmanualreset.into(),
-            binitialstate.into(),
-            lpname.param().abi(),
-        )
-    }
-}
-#[inline]
-pub unsafe fn CreateToolhelp32Snapshot(dwflags: u32, th32processid: u32) -> HANDLE {
-    windows_core::link!("kernel32.dll" "system" fn CreateToolhelp32Snapshot(dwflags : u32, th32processid : u32) -> HANDLE);
-    unsafe { CreateToolhelp32Snapshot(dwflags, th32processid) }
-}
-#[inline]
-pub unsafe fn CreateWaitableTimerExW<P1>(
-    lptimerattributes: Option<*const SECURITY_ATTRIBUTES>,
-    lptimername: P1,
-    dwflags: u32,
-    dwdesiredaccess: u32,
-) -> HANDLE
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : *const SECURITY_ATTRIBUTES, lptimername : windows_core::PCWSTR, dwflags : u32, dwdesiredaccess : u32) -> HANDLE);
-    unsafe {
-        CreateWaitableTimerExW(
-            lptimerattributes.unwrap_or(core::mem::zeroed()) as _,
-            lptimername.param().abi(),
-            dwflags,
-            dwdesiredaccess,
-        )
-    }
-}
-#[inline]
-pub unsafe fn CreateWindowExW<P1, P2>(
-    dwexstyle: u32,
-    lpclassname: P1,
-    lpwindowname: P2,
-    dwstyle: u32,
-    x: i32,
-    y: i32,
-    nwidth: i32,
-    nheight: i32,
-    hwndparent: Option<HWND>,
-    hmenu: Option<HMENU>,
-    hinstance: Option<HINSTANCE>,
-    lpparam: Option<*const core::ffi::c_void>,
-) -> HWND
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-    P2: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : u32, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : u32, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : *const core::ffi::c_void) -> HWND);
-    unsafe {
-        CreateWindowExW(
-            dwexstyle,
-            lpclassname.param().abi(),
-            lpwindowname.param().abi(),
-            dwstyle,
-            x,
-            y,
-            nwidth,
-            nheight,
-            hwndparent.unwrap_or(core::mem::zeroed()) as _,
-            hmenu.unwrap_or(core::mem::zeroed()) as _,
-            hinstance.unwrap_or(core::mem::zeroed()) as _,
-            lpparam.unwrap_or(core::mem::zeroed()) as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn D3D12CreateDevice<P0, T>(
-    padapter: P0,
-    minimumfeaturelevel: D3D_FEATURE_LEVEL,
-    result__: *mut Option<T>,
-) -> windows_core::Result<()>
-where
-    P0: windows_core::Param<windows_core::IUnknown>,
-    T: windows_core::Interface,
-{
-    windows_core::link!("d3d12.dll" "system" fn D3D12CreateDevice(padapter : *mut core::ffi::c_void, minimumfeaturelevel : D3D_FEATURE_LEVEL, riid : *const windows_core::GUID, ppdevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-    unsafe {
-        D3D12CreateDevice(
-            padapter.param().abi(),
-            minimumfeaturelevel,
-            &T::IID,
-            result__ as *mut _ as *mut _,
-        )
-        .ok()
-    }
-}
-#[inline]
-pub unsafe fn D3D12GetDebugInterface<T>(result__: *mut Option<T>) -> windows_core::Result<()>
-where
-    T: windows_core::Interface,
-{
-    windows_core::link!("d3d12.dll" "system" fn D3D12GetDebugInterface(riid : *const windows_core::GUID, ppvdebug : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-    unsafe { D3D12GetDebugInterface(&T::IID, result__ as *mut _ as *mut _).ok() }
-}
-#[inline]
-pub unsafe fn D3DKMTCloseAdapter(param0: *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS {
-    windows_core::link!("gdi32.dll" "system" fn D3DKMTCloseAdapter(param0 : *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS);
-    unsafe { D3DKMTCloseAdapter(param0) }
-}
-#[inline]
-pub unsafe fn D3DKMTGetProcessSchedulingPriorityClass(
-    param0: HANDLE,
-    param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS,
-) -> windows_core::NTSTATUS {
-    windows_core::link!("gdi32.dll" "system" fn D3DKMTGetProcessSchedulingPriorityClass(param0 : HANDLE, param1 : *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> windows_core::NTSTATUS);
-    unsafe { D3DKMTGetProcessSchedulingPriorityClass(param0, param1 as _) }
-}
-#[inline]
-pub unsafe fn D3DKMTGetScanLine(param0: *mut D3DKMT_GETSCANLINE) -> windows_core::NTSTATUS {
-    windows_core::link!("gdi32.dll" "system" fn D3DKMTGetScanLine(param0 : *mut D3DKMT_GETSCANLINE) -> windows_core::NTSTATUS);
-    unsafe { D3DKMTGetScanLine(param0 as _) }
-}
-#[inline]
-pub unsafe fn D3DKMTOpenAdapterFromGdiDisplayName(
-    param0: *mut D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME,
-) -> windows_core::NTSTATUS {
-    windows_core::link!("gdi32.dll" "system" fn D3DKMTOpenAdapterFromGdiDisplayName(param0 : *mut D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME) -> windows_core::NTSTATUS);
-    unsafe { D3DKMTOpenAdapterFromGdiDisplayName(param0 as _) }
-}
-#[inline]
-pub unsafe fn D3DKMTSetProcessSchedulingPriorityClass(
-    param0: HANDLE,
-    param1: D3DKMT_SCHEDULINGPRIORITYCLASS,
-) -> windows_core::NTSTATUS {
-    windows_core::link!("gdi32.dll" "system" fn D3DKMTSetProcessSchedulingPriorityClass(param0 : HANDLE, param1 : D3DKMT_SCHEDULINGPRIORITYCLASS) -> windows_core::NTSTATUS);
-    unsafe { D3DKMTSetProcessSchedulingPriorityClass(param0, param1) }
-}
-#[inline]
-pub unsafe fn DWriteCreateFactory<T>(factorytype: DWRITE_FACTORY_TYPE) -> windows_core::Result<T>
-where
-    T: windows_core::Interface,
-{
-    windows_core::link!("dwrite.dll" "system" fn DWriteCreateFactory(factorytype : DWRITE_FACTORY_TYPE, iid : *const windows_core::GUID, factory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-    let mut result__ = core::ptr::null_mut();
-    unsafe {
-        DWriteCreateFactory(factorytype, &T::IID, &mut result__)
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
-    }
-}
-#[inline]
-pub unsafe fn DefWindowProcW(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : u32, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
-    unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
-}
-#[inline]
-pub unsafe fn DeleteDC(hdc: HDC) -> windows_core::BOOL {
-    windows_core::link!("gdi32.dll" "system" fn DeleteDC(hdc : HDC) -> windows_core::BOOL);
-    unsafe { DeleteDC(hdc) }
-}
-#[inline]
-pub unsafe fn DeleteObject(ho: HGDIOBJ) -> windows_core::BOOL {
-    windows_core::link!("gdi32.dll" "system" fn DeleteObject(ho : HGDIOBJ) -> windows_core::BOOL);
-    unsafe { DeleteObject(ho) }
-}
-#[inline]
-pub unsafe fn DestroyWindow(hwnd: HWND) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windows_core::BOOL);
-    unsafe { DestroyWindow(hwnd) }
-}
-#[inline]
-pub unsafe fn DispatchMessageW(lpmsg: *const MSG) -> LRESULT {
-    windows_core::link!("user32.dll" "system" fn DispatchMessageW(lpmsg : *const MSG) -> LRESULT);
-    unsafe { DispatchMessageW(lpmsg) }
-}
-#[inline]
-pub unsafe fn DisplayConfigGetDeviceInfo(
-    requestpacket: *mut DISPLAYCONFIG_DEVICE_INFO_HEADER,
-) -> i32 {
-    windows_core::link!("user32.dll" "system" fn DisplayConfigGetDeviceInfo(requestpacket : *mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> i32);
-    unsafe { DisplayConfigGetDeviceInfo(requestpacket as _) }
-}
-#[inline]
-pub unsafe fn EnableTraceEx2(
-    traceid: CONTROLTRACE_ID,
-    providerid: *const windows_core::GUID,
-    controlcode: u32,
-    level: u8,
-    matchanykeyword: u64,
-    matchallkeyword: u64,
-    timeout: u32,
-    enableparameters: Option<*const ENABLE_TRACE_PARAMETERS>,
-) -> u32 {
-    windows_core::link!("advapi32.dll" "system" fn EnableTraceEx2(traceid : CONTROLTRACE_ID, providerid : *const windows_core::GUID, controlcode : u32, level : u8, matchanykeyword : u64, matchallkeyword : u64, timeout : u32, enableparameters : *const ENABLE_TRACE_PARAMETERS) -> u32);
-    unsafe {
-        EnableTraceEx2(
-            traceid,
-            providerid,
-            controlcode,
-            level,
-            matchanykeyword,
-            matchallkeyword,
-            timeout,
-            enableparameters.unwrap_or(core::mem::zeroed()) as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn EndPaint(hwnd: HWND, lppaint: *const PAINTSTRUCT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn EndPaint(hwnd : HWND, lppaint : *const PAINTSTRUCT) -> windows_core::BOOL);
-    unsafe { EndPaint(hwnd, lppaint) }
-}
-#[inline]
-pub unsafe fn EnumDisplayMonitors(
-    hdc: Option<HDC>,
-    lprcclip: Option<*const RECT>,
-    lpfnenum: MONITORENUMPROC,
-    dwdata: LPARAM,
-) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn EnumDisplayMonitors(hdc : HDC, lprcclip : *const RECT, lpfnenum : MONITORENUMPROC, dwdata : LPARAM) -> windows_core::BOOL);
-    unsafe {
-        EnumDisplayMonitors(
-            hdc.unwrap_or(core::mem::zeroed()) as _,
-            lprcclip.unwrap_or(core::mem::zeroed()) as _,
-            lpfnenum,
-            dwdata,
-        )
-    }
-}
-#[inline]
-pub unsafe fn FillRect(hdc: HDC, lprc: *const RECT, hbr: HBRUSH) -> i32 {
-    windows_core::link!("user32.dll" "system" fn FillRect(hdc : HDC, lprc : *const RECT, hbr : HBRUSH) -> i32);
-    unsafe { FillRect(hdc, lprc, hbr) }
-}
-#[inline]
-pub unsafe fn GetAsyncKeyState(vkey: i32) -> i16 {
-    windows_core::link!("user32.dll" "system" fn GetAsyncKeyState(vkey : i32) -> i16);
-    unsafe { GetAsyncKeyState(vkey) }
-}
-#[inline]
-pub unsafe fn GetClientRect(hwnd: HWND, lprect: *mut RECT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : *mut RECT) -> windows_core::BOOL);
-    unsafe { GetClientRect(hwnd, lprect as _) }
-}
-#[inline]
-pub unsafe fn GetClipCursor(lprect: *mut RECT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn GetClipCursor(lprect : *mut RECT) -> windows_core::BOOL);
-    unsafe { GetClipCursor(lprect as _) }
-}
-#[inline]
-pub unsafe fn GetCurrentProcess() -> HANDLE {
-    windows_core::link!("kernel32.dll" "system" fn GetCurrentProcess() -> HANDLE);
-    unsafe { GetCurrentProcess() }
-}
-#[inline]
-pub unsafe fn GetCurrentProcessId() -> u32 {
-    windows_core::link!("kernel32.dll" "system" fn GetCurrentProcessId() -> u32);
-    unsafe { GetCurrentProcessId() }
-}
-#[inline]
-pub unsafe fn GetCurrentThread() -> HANDLE {
-    windows_core::link!("kernel32.dll" "system" fn GetCurrentThread() -> HANDLE);
-    unsafe { GetCurrentThread() }
-}
-#[inline]
-pub unsafe fn GetCursorPos(lppoint: *mut POINT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn GetCursorPos(lppoint : *mut POINT) -> windows_core::BOOL);
-    unsafe { GetCursorPos(lppoint as _) }
-}
-#[inline]
-pub unsafe fn GetDC(hwnd: Option<HWND>) -> HDC {
-    windows_core::link!("user32.dll" "system" fn GetDC(hwnd : HWND) -> HDC);
-    unsafe { GetDC(hwnd.unwrap_or(core::mem::zeroed()) as _) }
-}
-#[inline]
-pub unsafe fn GetDisplayConfigBufferSizes(
-    flags: u32,
-    numpatharrayelements: *mut u32,
-    nummodeinfoarrayelements: *mut u32,
-) -> i32 {
-    windows_core::link!("user32.dll" "system" fn GetDisplayConfigBufferSizes(flags : u32, numpatharrayelements : *mut u32, nummodeinfoarrayelements : *mut u32) -> i32);
-    unsafe {
-        GetDisplayConfigBufferSizes(
-            flags,
-            numpatharrayelements as _,
-            nummodeinfoarrayelements as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn GetDpiForMonitor(
-    hmonitor: HMONITOR,
-    dpitype: MONITOR_DPI_TYPE,
-    dpix: *mut u32,
-    dpiy: *mut u32,
-) -> windows_core::HRESULT {
-    windows_core::link!("api-ms-win-shcore-scaling-l1-1-1.dll" "system" fn GetDpiForMonitor(hmonitor : HMONITOR, dpitype : MONITOR_DPI_TYPE, dpix : *mut u32, dpiy : *mut u32) -> windows_core::HRESULT);
-    unsafe { GetDpiForMonitor(hmonitor, dpitype, dpix as _, dpiy as _) }
-}
-#[inline]
-pub unsafe fn GetDpiForWindow(hwnd: HWND) -> u32 {
-    windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> u32);
-    unsafe { GetDpiForWindow(hwnd) }
-}
-#[inline]
-pub unsafe fn GetExitCodeProcess(hprocess: HANDLE, lpexitcode: *mut u32) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn GetExitCodeProcess(hprocess : HANDLE, lpexitcode : *mut u32) -> windows_core::BOOL);
-    unsafe { GetExitCodeProcess(hprocess, lpexitcode as _) }
-}
-#[inline]
-pub unsafe fn GetForegroundWindow() -> HWND {
-    windows_core::link!("user32.dll" "system" fn GetForegroundWindow() -> HWND);
-    unsafe { GetForegroundWindow() }
-}
-#[inline]
-pub unsafe fn GetKeyNameTextW(lparam: i32, lpstring: windows_core::PWSTR, cchsize: i32) -> i32 {
-    windows_core::link!("user32.dll" "system" fn GetKeyNameTextW(lparam : i32, lpstring : windows_core::PWSTR, cchsize : i32) -> i32);
-    unsafe { GetKeyNameTextW(lparam, lpstring, cchsize) }
-}
-#[inline]
-pub unsafe fn GetModuleFileNameW(
-    hmodule: Option<HMODULE>,
-    lpfilename: windows_core::PWSTR,
-    nsize: u32,
-) -> u32 {
-    windows_core::link!("kernel32.dll" "system" fn GetModuleFileNameW(hmodule : HMODULE, lpfilename : windows_core::PWSTR, nsize : u32) -> u32);
-    unsafe {
-        GetModuleFileNameW(
-            hmodule.unwrap_or(core::mem::zeroed()) as _,
-            lpfilename,
-            nsize,
-        )
-    }
-}
-#[inline]
-pub unsafe fn GetModuleHandleExW<P1>(
-    dwflags: u32,
-    lpmodulename: P1,
-    phmodule: *mut HMODULE,
-) -> windows_core::BOOL
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("kernel32.dll" "system" fn GetModuleHandleExW(dwflags : u32, lpmodulename : windows_core::PCWSTR, phmodule : *mut HMODULE) -> windows_core::BOOL);
-    unsafe { GetModuleHandleExW(dwflags, lpmodulename.param().abi(), phmodule as _) }
-}
-#[inline]
-pub unsafe fn GetModuleHandleW<P0>(lpmodulename: P0) -> HMODULE
-where
-    P0: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("kernel32.dll" "system" fn GetModuleHandleW(lpmodulename : windows_core::PCWSTR) -> HMODULE);
-    unsafe { GetModuleHandleW(lpmodulename.param().abi()) }
-}
-#[inline]
-pub unsafe fn GetMonitorInfoW(hmonitor: HMONITOR, lpmi: *mut MONITORINFO) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn GetMonitorInfoW(hmonitor : HMONITOR, lpmi : *mut MONITORINFO) -> windows_core::BOOL);
-    unsafe { GetMonitorInfoW(hmonitor, lpmi as _) }
-}
-#[inline]
-pub unsafe fn GetPixel(hdc: HDC, x: i32, y: i32) -> COLORREF {
-    windows_core::link!("gdi32.dll" "system" fn GetPixel(hdc : HDC, x : i32, y : i32) -> COLORREF);
-    unsafe { GetPixel(hdc, x, y) }
-}
-#[inline]
-pub unsafe fn GetProcessMemoryInfo(
-    process: HANDLE,
-    ppsmemcounters: *mut PROCESS_MEMORY_COUNTERS,
-    cb: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" "K32GetProcessMemoryInfo" fn GetProcessMemoryInfo(process : HANDLE, ppsmemcounters : *mut PROCESS_MEMORY_COUNTERS, cb : u32) -> windows_core::BOOL);
-    unsafe { GetProcessMemoryInfo(process, ppsmemcounters as _, cb) }
-}
-#[inline]
-pub unsafe fn GetStockObject(i: i32) -> HGDIOBJ {
-    windows_core::link!("gdi32.dll" "system" fn GetStockObject(i : i32) -> HGDIOBJ);
-    unsafe { GetStockObject(i) }
-}
-#[inline]
-pub unsafe fn GetSystemMetrics(nindex: i32) -> i32 {
-    windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
-    unsafe { GetSystemMetrics(nindex) }
-}
+windows_core::link!("kernel32.dll" "system" fn AttachConsole(dwprocessid : DWORD) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn BeginPaint(hwnd : HWND, lppaint : LPPAINTSTRUCT) -> HDC);
+windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_DevNode_PropertyW(dndevinst : DEVINST, propertykey : *const DEVPROPKEY, propertytype : *mut DEVPROPTYPE, propertybuffer : PBYTE, propertybuffersize : PULONG, ulflags : ULONG) -> CONFIGRET);
+windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_Device_Interface_PropertyW(pszdeviceinterface : windows_core::PCWSTR, propertykey : *const DEVPROPKEY, propertytype : *mut DEVPROPTYPE, propertybuffer : PBYTE, propertybuffersize : PULONG, ulflags : ULONG) -> CONFIGRET);
+windows_core::link!("setupapi.dll" "system" fn CM_Get_Parent(pdndevinst : PDEVINST, dndevinst : DEVINST, ulflags : ULONG) -> CONFIGRET);
+windows_core::link!("setupapi.dll" "system" fn CM_Locate_DevNodeW(pdndevinst : PDEVINST, pdeviceid : DEVINSTID_W, ulflags : ULONG) -> CONFIGRET);
+windows_core::link!("user32.dll" "system" fn ClientToScreen(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn ClipCursor(lprect : *const RECT) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
+windows_core::link!("advapi32.dll" "system" fn CloseTrace(tracehandle : PROCESSTRACE_HANDLE) -> ULONG);
+windows_core::link!("ole32.dll" "system" fn CoCreateInstance(rclsid : *const IID, punkouter : *mut core::ffi::c_void, dwclscontext : DWORD, riid : *const IID, ppv : *mut LPVOID) -> windows_core::HRESULT);
+windows_core::link!("ole32.dll" "system" fn CoInitializeEx(pvreserved : LPVOID, dwcoinit : DWORD) -> windows_core::HRESULT);
+windows_core::link!("advapi32.dll" "system" fn ControlTraceW(traceid : CONTROLTRACE_ID, instancename : windows_core::PCWSTR, properties : PEVENT_TRACE_PROPERTIES, controlcode : ULONG) -> ULONG);
+windows_core::link!("gdi32.dll" "system" fn CreateCompatibleBitmap(hdc : HDC, cx : i32, cy : i32) -> HBITMAP);
+windows_core::link!("gdi32.dll" "system" fn CreateCompatibleDC(hdc : HDC) -> HDC);
+windows_core::link!("dxgi.dll" "system" fn CreateDXGIFactory2(flags : UINT, riid : *const IID, ppfactory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("kernel32.dll" "system" fn CreateEventW(lpeventattributes : LPSECURITY_ATTRIBUTES, bmanualreset : windows_core::BOOL, binitialstate : windows_core::BOOL, lpname : windows_core::PCWSTR) -> HANDLE);
+windows_core::link!("kernel32.dll" "system" fn CreateToolhelp32Snapshot(dwflags : DWORD, th32processid : DWORD) -> HANDLE);
+windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
+windows_core::link!("d3d12.dll" "system" fn D3D12CreateDevice(padapter : *mut core::ffi::c_void, minimumfeaturelevel : D3D_FEATURE_LEVEL, riid : *const IID, ppdevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("d3d12.dll" "system" fn D3D12GetDebugInterface(riid : *const IID, ppvdebug : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("gdi32.dll" "system" fn D3DKMTCloseAdapter(param0 : *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS);
+windows_core::link!("gdi32.dll" "system" fn D3DKMTGetProcessSchedulingPriorityClass(param0 : HANDLE, param1 : *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> windows_core::NTSTATUS);
+windows_core::link!("gdi32.dll" "system" fn D3DKMTGetScanLine(param0 : *mut D3DKMT_GETSCANLINE) -> windows_core::NTSTATUS);
+windows_core::link!("gdi32.dll" "system" fn D3DKMTOpenAdapterFromGdiDisplayName(param0 : *mut D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME) -> windows_core::NTSTATUS);
+windows_core::link!("gdi32.dll" "system" fn D3DKMTSetProcessSchedulingPriorityClass(param0 : HANDLE, param1 : D3DKMT_SCHEDULINGPRIORITYCLASS) -> windows_core::NTSTATUS);
+windows_core::link!("dwrite.dll" "system" fn DWriteCreateFactory(factorytype : DWRITE_FACTORY_TYPE, iid : *const IID, factory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
+windows_core::link!("gdi32.dll" "system" fn DeleteDC(hdc : HDC) -> windows_core::BOOL);
+windows_core::link!("gdi32.dll" "system" fn DeleteObject(ho : HGDIOBJ) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn DispatchMessageW(lpmsg : *const MSG) -> LRESULT);
+windows_core::link!("user32.dll" "system" fn DisplayConfigGetDeviceInfo(requestpacket : *mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> LONG);
+windows_core::link!("advapi32.dll" "system" fn EnableTraceEx2(traceid : CONTROLTRACE_ID, providerid : LPCGUID, controlcode : ULONG, level : UCHAR, matchanykeyword : ULONGLONG, matchallkeyword : ULONGLONG, timeout : ULONG, enableparameters : PENABLE_TRACE_PARAMETERS) -> ULONG);
+windows_core::link!("user32.dll" "system" fn EndPaint(hwnd : HWND, lppaint : *const PAINTSTRUCT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn EnumDisplayMonitors(hdc : HDC, lprcclip : LPCRECT, lpfnenum : MONITORENUMPROC, dwdata : LPARAM) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn FillRect(hdc : HDC, lprc : *const RECT, hbr : HBRUSH) -> i32);
+windows_core::link!("user32.dll" "system" fn GetAsyncKeyState(vkey : i32) -> SHORT);
+windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn GetClipCursor(lprect : LPRECT) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn GetCurrentProcess() -> HANDLE);
+windows_core::link!("kernel32.dll" "system" fn GetCurrentProcessId() -> DWORD);
+windows_core::link!("kernel32.dll" "system" fn GetCurrentThread() -> HANDLE);
+windows_core::link!("user32.dll" "system" fn GetCursorPos(lppoint : LPPOINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn GetDC(hwnd : HWND) -> HDC);
+windows_core::link!("user32.dll" "system" fn GetDisplayConfigBufferSizes(flags : UINT32, numpatharrayelements : *mut UINT32, nummodeinfoarrayelements : *mut UINT32) -> LONG);
+windows_core::link!("api-ms-win-shcore-scaling-l1-1-1.dll" "system" fn GetDpiForMonitor(hmonitor : HMONITOR, dpitype : MONITOR_DPI_TYPE, dpix : *mut UINT, dpiy : *mut UINT) -> windows_core::HRESULT);
+windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UINT);
+windows_core::link!("kernel32.dll" "system" fn GetExitCodeProcess(hprocess : HANDLE, lpexitcode : LPDWORD) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn GetForegroundWindow() -> HWND);
+windows_core::link!("user32.dll" "system" fn GetKeyNameTextW(lparam : LONG, lpstring : windows_core::PWSTR, cchsize : i32) -> i32);
+windows_core::link!("kernel32.dll" "system" fn GetModuleFileNameW(hmodule : HMODULE, lpfilename : windows_core::PWSTR, nsize : DWORD) -> DWORD);
+windows_core::link!("kernel32.dll" "system" fn GetModuleHandleExW(dwflags : DWORD, lpmodulename : windows_core::PCWSTR, phmodule : *mut HMODULE) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn GetModuleHandleW(lpmodulename : windows_core::PCWSTR) -> HMODULE);
+windows_core::link!("user32.dll" "system" fn GetMonitorInfoW(hmonitor : HMONITOR, lpmi : LPMONITORINFO) -> windows_core::BOOL);
+windows_core::link!("gdi32.dll" "system" fn GetPixel(hdc : HDC, x : i32, y : i32) -> COLORREF);
+windows_core::link!("kernel32.dll" "system" "K32GetProcessMemoryInfo" fn GetProcessMemoryInfo(process : HANDLE, ppsmemcounters : PPROCESS_MEMORY_COUNTERS, cb : DWORD) -> windows_core::BOOL);
+windows_core::link!("gdi32.dll" "system" fn GetStockObject(i : i32) -> HGDIOBJ);
+windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
+#[cfg(target_arch = "x86")]
+windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG);
 #[cfg(any(
     target_arch = "aarch64",
     target_arch = "arm64ec",
     target_arch = "x86_64"
 ))]
-#[inline]
-pub unsafe fn GetWindowLongPtrW(hwnd: HWND, nindex: i32) -> isize {
-    windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> isize);
-    unsafe { GetWindowLongPtrW(hwnd, nindex) }
-}
-#[cfg(target_pointer_width = "32")]
-pub use GetWindowLongW as GetWindowLongPtrW;
-#[inline]
-pub unsafe fn GetWindowLongW(hwnd: HWND, nindex: i32) -> i32 {
-    windows_core::link!("user32.dll" "system" fn GetWindowLongW(hwnd : HWND, nindex : i32) -> i32);
-    unsafe { GetWindowLongW(hwnd, nindex) }
-}
-#[inline]
-pub unsafe fn IsIconic(hwnd: HWND) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
-    unsafe { IsIconic(hwnd) }
-}
-#[inline]
-pub unsafe fn LoadCursorW<P1>(hinstance: Option<HINSTANCE>, lpcursorname: P1) -> HCURSOR
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
-    unsafe {
-        LoadCursorW(
-            hinstance.unwrap_or(core::mem::zeroed()) as _,
-            lpcursorname.param().abi(),
-        )
-    }
-}
-#[inline]
-pub unsafe fn MapVirtualKeyW(ucode: u32, umaptype: u32) -> u32 {
-    windows_core::link!("user32.dll" "system" fn MapVirtualKeyW(ucode : u32, umaptype : u32) -> u32);
-    unsafe { MapVirtualKeyW(ucode, umaptype) }
-}
-#[inline]
-pub unsafe fn Module32FirstW(hsnapshot: HANDLE, lpme: *mut MODULEENTRY32W) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn Module32FirstW(hsnapshot : HANDLE, lpme : *mut MODULEENTRY32W) -> windows_core::BOOL);
-    unsafe { Module32FirstW(hsnapshot, lpme as _) }
-}
-#[inline]
-pub unsafe fn Module32NextW(hsnapshot: HANDLE, lpme: *mut MODULEENTRY32W) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn Module32NextW(hsnapshot : HANDLE, lpme : *mut MODULEENTRY32W) -> windows_core::BOOL);
-    unsafe { Module32NextW(hsnapshot, lpme as _) }
-}
-#[inline]
-pub unsafe fn MonitorFromPoint(pt: POINT, dwflags: u32) -> HMONITOR {
-    windows_core::link!("user32.dll" "system" fn MonitorFromPoint(pt : POINT, dwflags : u32) -> HMONITOR);
-    unsafe { MonitorFromPoint(pt, dwflags) }
-}
-#[inline]
-pub unsafe fn MonitorFromWindow(hwnd: HWND, dwflags: u32) -> HMONITOR {
-    windows_core::link!("user32.dll" "system" fn MonitorFromWindow(hwnd : HWND, dwflags : u32) -> HMONITOR);
-    unsafe { MonitorFromWindow(hwnd, dwflags) }
-}
-#[inline]
-pub unsafe fn MsgWaitForMultipleObjects(
-    phandles: Option<&[HANDLE]>,
-    fwaitall: bool,
-    dwmilliseconds: u32,
-    dwwakemask: u32,
-) -> u32 {
-    windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjects(ncount : u32, phandles : *const HANDLE, fwaitall : windows_core::BOOL, dwmilliseconds : u32, dwwakemask : u32) -> u32);
-    unsafe {
-        MsgWaitForMultipleObjects(
-            phandles.map_or(0, |slice| slice.len().try_into().unwrap()),
-            phandles.map_or(core::ptr::null(), |slice| slice.as_ptr()),
-            fwaitall.into(),
-            dwmilliseconds,
-            dwwakemask,
-        )
-    }
-}
-#[inline]
-pub unsafe fn OpenProcess(dwdesiredaccess: u32, binherithandle: bool, dwprocessid: u32) -> HANDLE {
-    windows_core::link!("kernel32.dll" "system" fn OpenProcess(dwdesiredaccess : u32, binherithandle : windows_core::BOOL, dwprocessid : u32) -> HANDLE);
-    unsafe { OpenProcess(dwdesiredaccess, binherithandle.into(), dwprocessid) }
-}
-#[inline]
-pub unsafe fn OpenTraceW(logfile: *mut EVENT_TRACE_LOGFILEW) -> PROCESSTRACE_HANDLE {
-    windows_core::link!("advapi32.dll" "system" fn OpenTraceW(logfile : *mut EVENT_TRACE_LOGFILEW) -> PROCESSTRACE_HANDLE);
-    unsafe { OpenTraceW(logfile as _) }
-}
-#[inline]
-pub unsafe fn PeekMessageW(
-    lpmsg: *mut MSG,
-    hwnd: Option<HWND>,
-    wmsgfiltermin: u32,
-    wmsgfiltermax: u32,
-    wremovemsg: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : *mut MSG, hwnd : HWND, wmsgfiltermin : u32, wmsgfiltermax : u32, wremovemsg : u32) -> windows_core::BOOL);
-    unsafe {
-        PeekMessageW(
-            lpmsg as _,
-            hwnd.unwrap_or(core::mem::zeroed()) as _,
-            wmsgfiltermin,
-            wmsgfiltermax,
-            wremovemsg,
-        )
-    }
-}
-#[inline]
-pub unsafe fn PostMessageW(
-    hwnd: Option<HWND>,
-    msg: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn PostMessageW(hwnd : HWND, msg : u32, wparam : WPARAM, lparam : LPARAM) -> windows_core::BOOL);
-    unsafe {
-        PostMessageW(
-            hwnd.unwrap_or(core::mem::zeroed()) as _,
-            msg,
-            wparam,
-            lparam,
-        )
-    }
-}
-#[inline]
-pub unsafe fn PostQuitMessage(nexitcode: i32) {
-    windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
-    unsafe { PostQuitMessage(nexitcode) }
-}
-#[inline]
-pub unsafe fn Process32FirstW(hsnapshot: HANDLE, lppe: *mut PROCESSENTRY32W) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn Process32FirstW(hsnapshot : HANDLE, lppe : *mut PROCESSENTRY32W) -> windows_core::BOOL);
-    unsafe { Process32FirstW(hsnapshot, lppe as _) }
-}
-#[inline]
-pub unsafe fn Process32NextW(hsnapshot: HANDLE, lppe: *mut PROCESSENTRY32W) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn Process32NextW(hsnapshot : HANDLE, lppe : *mut PROCESSENTRY32W) -> windows_core::BOOL);
-    unsafe { Process32NextW(hsnapshot, lppe as _) }
-}
-#[inline]
-pub unsafe fn ProcessTrace(
-    handlearray: &[PROCESSTRACE_HANDLE],
-    starttime: Option<*const FILETIME>,
-    endtime: Option<*const FILETIME>,
-) -> u32 {
-    windows_core::link!("advapi32.dll" "system" fn ProcessTrace(handlearray : *const PROCESSTRACE_HANDLE, handlecount : u32, starttime : *const FILETIME, endtime : *const FILETIME) -> u32);
-    unsafe {
-        ProcessTrace(
-            handlearray.as_ptr(),
-            handlearray.len().try_into().unwrap(),
-            starttime.unwrap_or(core::mem::zeroed()) as _,
-            endtime.unwrap_or(core::mem::zeroed()) as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn QueryAllTracesW(
-    propertyarray: *mut PEVENT_TRACE_PROPERTIES,
-    propertyarraycount: u32,
-    loggercount: *mut u32,
-) -> u32 {
-    windows_core::link!("advapi32.dll" "system" fn QueryAllTracesW(propertyarray : *mut PEVENT_TRACE_PROPERTIES, propertyarraycount : u32, loggercount : *mut u32) -> u32);
-    unsafe { QueryAllTracesW(propertyarray as _, propertyarraycount, loggercount as _) }
-}
-#[inline]
-pub unsafe fn QueryDisplayConfig(
-    flags: u32,
-    numpatharrayelements: *mut u32,
-    patharray: *mut DISPLAYCONFIG_PATH_INFO,
-    nummodeinfoarrayelements: *mut u32,
-    modeinfoarray: *mut DISPLAYCONFIG_MODE_INFO,
-    currenttopologyid: *mut DISPLAYCONFIG_TOPOLOGY_ID,
-) -> i32 {
-    windows_core::link!("user32.dll" "system" fn QueryDisplayConfig(flags : u32, numpatharrayelements : *mut u32, patharray : *mut DISPLAYCONFIG_PATH_INFO, nummodeinfoarrayelements : *mut u32, modeinfoarray : *mut DISPLAYCONFIG_MODE_INFO, currenttopologyid : *mut DISPLAYCONFIG_TOPOLOGY_ID) -> i32);
-    unsafe {
-        QueryDisplayConfig(
-            flags,
-            numpatharrayelements as _,
-            patharray as _,
-            nummodeinfoarrayelements as _,
-            modeinfoarray as _,
-            currenttopologyid as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn QueryPerformanceCounter(lpperformancecount: *mut i64) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn QueryPerformanceCounter(lpperformancecount : *mut i64) -> windows_core::BOOL);
-    unsafe { QueryPerformanceCounter(lpperformancecount as _) }
-}
-#[inline]
-pub unsafe fn QueryPerformanceFrequency(lpfrequency: *mut i64) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn QueryPerformanceFrequency(lpfrequency : *mut i64) -> windows_core::BOOL);
-    unsafe { QueryPerformanceFrequency(lpfrequency as _) }
-}
-#[inline]
-pub unsafe fn RegisterClassExW(param0: *const WNDCLASSEXW) -> ATOM {
-    windows_core::link!("user32.dll" "system" fn RegisterClassExW(param0 : *const WNDCLASSEXW) -> ATOM);
-    unsafe { RegisterClassExW(param0) }
-}
-#[inline]
-pub unsafe fn ReleaseDC(hwnd: Option<HWND>, hdc: HDC) -> i32 {
-    windows_core::link!("user32.dll" "system" fn ReleaseDC(hwnd : HWND, hdc : HDC) -> i32);
-    unsafe { ReleaseDC(hwnd.unwrap_or(core::mem::zeroed()) as _, hdc) }
-}
-#[inline]
-pub unsafe fn SelectObject(hdc: HDC, h: HGDIOBJ) -> HGDIOBJ {
-    windows_core::link!("gdi32.dll" "system" fn SelectObject(hdc : HDC, h : HGDIOBJ) -> HGDIOBJ);
-    unsafe { SelectObject(hdc, h) }
-}
-#[inline]
-pub unsafe fn SendMessageW(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    windows_core::link!("user32.dll" "system" fn SendMessageW(hwnd : HWND, msg : u32, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
-    unsafe { SendMessageW(hwnd, msg, wparam, lparam) }
-}
-#[inline]
-pub unsafe fn SetCursor(hcursor: Option<HCURSOR>) -> HCURSOR {
-    windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
-    unsafe { SetCursor(hcursor.unwrap_or(core::mem::zeroed()) as _) }
-}
-#[inline]
-pub unsafe fn SetCursorPos(x: i32, y: i32) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn SetCursorPos(x : i32, y : i32) -> windows_core::BOOL);
-    unsafe { SetCursorPos(x, y) }
-}
-#[inline]
-pub unsafe fn SetDCBrushColor(hdc: HDC, color: COLORREF) -> COLORREF {
-    windows_core::link!("gdi32.dll" "system" fn SetDCBrushColor(hdc : HDC, color : COLORREF) -> COLORREF);
-    unsafe { SetDCBrushColor(hdc, color) }
-}
-#[inline]
-pub unsafe fn SetProcessDpiAwarenessContext(value: DPI_AWARENESS_CONTEXT) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
-    unsafe { SetProcessDpiAwarenessContext(value) }
-}
-#[inline]
-pub unsafe fn SetProcessInformation(
-    hprocess: HANDLE,
-    processinformationclass: PROCESS_INFORMATION_CLASS,
-    processinformation: *const core::ffi::c_void,
-    processinformationsize: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn SetProcessInformation(hprocess : HANDLE, processinformationclass : PROCESS_INFORMATION_CLASS, processinformation : *const core::ffi::c_void, processinformationsize : u32) -> windows_core::BOOL);
-    unsafe {
-        SetProcessInformation(
-            hprocess,
-            processinformationclass,
-            processinformation,
-            processinformationsize,
-        )
-    }
-}
-#[inline]
-pub unsafe fn SetThreadDpiAwarenessContext(
-    dpicontext: DPI_AWARENESS_CONTEXT,
-) -> DPI_AWARENESS_CONTEXT {
-    windows_core::link!("user32.dll" "system" fn SetThreadDpiAwarenessContext(dpicontext : DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT);
-    unsafe { SetThreadDpiAwarenessContext(dpicontext) }
-}
-#[inline]
-pub unsafe fn SetThreadPriority(hthread: HANDLE, npriority: i32) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn SetThreadPriority(hthread : HANDLE, npriority : i32) -> windows_core::BOOL);
-    unsafe { SetThreadPriority(hthread, npriority) }
-}
-#[inline]
-pub unsafe fn SetWaitableTimerEx(
-    htimer: HANDLE,
-    lpduetime: *const i64,
-    lperiod: i32,
-    pfncompletionroutine: PTIMERAPCROUTINE,
-    lpargtocompletionroutine: Option<*const core::ffi::c_void>,
-    wakecontext: Option<*const REASON_CONTEXT>,
-    tolerabledelay: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("kernel32.dll" "system" fn SetWaitableTimerEx(htimer : HANDLE, lpduetime : *const i64, lperiod : i32, pfncompletionroutine : PTIMERAPCROUTINE, lpargtocompletionroutine : *const core::ffi::c_void, wakecontext : *const REASON_CONTEXT, tolerabledelay : u32) -> windows_core::BOOL);
-    unsafe {
-        SetWaitableTimerEx(
-            htimer,
-            lpduetime,
-            lperiod,
-            pfncompletionroutine,
-            lpargtocompletionroutine.unwrap_or(core::mem::zeroed()) as _,
-            wakecontext.unwrap_or(core::mem::zeroed()) as _,
-            tolerabledelay,
-        )
-    }
-}
+windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG_PTR);
+windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
+windows_core::link!("user32.dll" "system" fn MapVirtualKeyW(ucode : UINT, umaptype : UINT) -> UINT);
+windows_core::link!("kernel32.dll" "system" fn Module32FirstW(hsnapshot : HANDLE, lpme : LPMODULEENTRY32W) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn Module32NextW(hsnapshot : HANDLE, lpme : LPMODULEENTRY32W) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn MonitorFromPoint(pt : POINT, dwflags : DWORD) -> HMONITOR);
+windows_core::link!("user32.dll" "system" fn MonitorFromWindow(hwnd : HWND, dwflags : DWORD) -> HMONITOR);
+windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjects(ncount : DWORD, phandles : *const HANDLE, fwaitall : windows_core::BOOL, dwmilliseconds : DWORD, dwwakemask : DWORD) -> DWORD);
+windows_core::link!("kernel32.dll" "system" fn OpenProcess(dwdesiredaccess : DWORD, binherithandle : windows_core::BOOL, dwprocessid : DWORD) -> HANDLE);
+windows_core::link!("advapi32.dll" "system" fn OpenTraceW(logfile : PEVENT_TRACE_LOGFILEW) -> PROCESSTRACE_HANDLE);
+windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT, wremovemsg : UINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
+windows_core::link!("kernel32.dll" "system" fn Process32FirstW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn Process32NextW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
+windows_core::link!("advapi32.dll" "system" fn ProcessTrace(handlearray : *const PROCESSTRACE_HANDLE, handlecount : ULONG, starttime : LPFILETIME, endtime : LPFILETIME) -> ULONG);
+windows_core::link!("advapi32.dll" "system" fn QueryAllTracesW(propertyarray : *mut PEVENT_TRACE_PROPERTIES, propertyarraycount : ULONG, loggercount : PULONG) -> ULONG);
+windows_core::link!("user32.dll" "system" fn QueryDisplayConfig(flags : UINT32, numpatharrayelements : *mut UINT32, patharray : *mut DISPLAYCONFIG_PATH_INFO, nummodeinfoarrayelements : *mut UINT32, modeinfoarray : *mut DISPLAYCONFIG_MODE_INFO, currenttopologyid : *mut DISPLAYCONFIG_TOPOLOGY_ID) -> LONG);
+windows_core::link!("kernel32.dll" "system" fn QueryPerformanceCounter(lpperformancecount : *mut LARGE_INTEGER) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn QueryPerformanceFrequency(lpfrequency : *mut LARGE_INTEGER) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn RegisterClassExW(param0 : *const WNDCLASSEXW) -> ATOM);
+windows_core::link!("user32.dll" "system" fn ReleaseDC(hwnd : HWND, hdc : HDC) -> i32);
+windows_core::link!("gdi32.dll" "system" fn SelectObject(hdc : HDC, h : HGDIOBJ) -> HGDIOBJ);
+windows_core::link!("user32.dll" "system" fn SendMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
+windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
+windows_core::link!("user32.dll" "system" fn SetCursorPos(x : i32, y : i32) -> windows_core::BOOL);
+windows_core::link!("gdi32.dll" "system" fn SetDCBrushColor(hdc : HDC, color : COLORREF) -> COLORREF);
+windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn SetProcessInformation(hprocess : HANDLE, processinformationclass : PROCESS_INFORMATION_CLASS, processinformation : LPVOID, processinformationsize : DWORD) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn SetThreadDpiAwarenessContext(dpicontext : DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT);
+windows_core::link!("kernel32.dll" "system" fn SetThreadPriority(hthread : HANDLE, npriority : i32) -> windows_core::BOOL);
+#[cfg(target_arch = "x86")]
+windows_core::link!("user32.dll" "system" "SetWindowLongW" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG) -> LONG);
 #[cfg(any(
     target_arch = "aarch64",
     target_arch = "arm64ec",
     target_arch = "x86_64"
 ))]
-#[inline]
-pub unsafe fn SetWindowLongPtrW(hwnd: HWND, nindex: i32, dwnewlong: isize) -> isize {
-    windows_core::link!("user32.dll" "system" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : isize) -> isize);
-    unsafe { SetWindowLongPtrW(hwnd, nindex, dwnewlong) }
-}
-#[cfg(target_pointer_width = "32")]
-pub use SetWindowLongW as SetWindowLongPtrW;
-#[inline]
-pub unsafe fn SetWindowLongW(hwnd: HWND, nindex: i32, dwnewlong: i32) -> i32 {
-    windows_core::link!("user32.dll" "system" fn SetWindowLongW(hwnd : HWND, nindex : i32, dwnewlong : i32) -> i32);
-    unsafe { SetWindowLongW(hwnd, nindex, dwnewlong) }
-}
-#[inline]
-pub unsafe fn SetWindowPos(
-    hwnd: HWND,
-    hwndinsertafter: Option<HWND>,
-    x: i32,
-    y: i32,
-    cx: i32,
-    cy: i32,
-    uflags: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : u32) -> windows_core::BOOL);
-    unsafe {
-        SetWindowPos(
-            hwnd,
-            hwndinsertafter.unwrap_or(core::mem::zeroed()) as _,
-            x,
-            y,
-            cx,
-            cy,
-            uflags,
-        )
-    }
-}
-#[inline]
-pub unsafe fn SetWindowTextW<P1>(hwnd: HWND, lpstring: P1) -> windows_core::BOOL
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstring : windows_core::PCWSTR) -> windows_core::BOOL);
-    unsafe { SetWindowTextW(hwnd, lpstring.param().abi()) }
-}
-#[inline]
-pub unsafe fn ShowWindow(hwnd: HWND, ncmdshow: i32) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
-    unsafe { ShowWindow(hwnd, ncmdshow) }
-}
-#[inline]
-pub unsafe fn StartTraceW<P1>(
-    traceid: *mut CONTROLTRACE_ID,
-    instancename: P1,
-    properties: *mut EVENT_TRACE_PROPERTIES,
-) -> u32
-where
-    P1: windows_core::Param<windows_core::PCWSTR>,
-{
-    windows_core::link!("advapi32.dll" "system" fn StartTraceW(traceid : *mut CONTROLTRACE_ID, instancename : windows_core::PCWSTR, properties : *mut EVENT_TRACE_PROPERTIES) -> u32);
-    unsafe { StartTraceW(traceid as _, instancename.param().abi(), properties as _) }
-}
-#[inline]
-pub unsafe fn TdhGetEventInformation(
-    event: *const EVENT_RECORD,
-    tdhcontext: Option<&[TDH_CONTEXT]>,
-    buffer: Option<*mut TRACE_EVENT_INFO>,
-    buffersize: *mut u32,
-) -> TDHSTATUS {
-    windows_core::link!("tdh.dll" "system" fn TdhGetEventInformation(event : *const EVENT_RECORD, tdhcontextcount : u32, tdhcontext : *const TDH_CONTEXT, buffer : *mut TRACE_EVENT_INFO, buffersize : *mut u32) -> TDHSTATUS);
-    unsafe {
-        TdhGetEventInformation(
-            event,
-            tdhcontext.map_or(0, |slice| slice.len().try_into().unwrap()),
-            tdhcontext.map_or(core::ptr::null(), |slice| slice.as_ptr()),
-            buffer.unwrap_or(core::mem::zeroed()) as _,
-            buffersize as _,
-        )
-    }
-}
-#[inline]
-pub unsafe fn UpdateWindow(hwnd: HWND) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn UpdateWindow(hwnd : HWND) -> windows_core::BOOL);
-    unsafe { UpdateWindow(hwnd) }
-}
-#[inline]
-pub unsafe fn WaitForSingleObject(hhandle: HANDLE, dwmilliseconds: u32) -> u32 {
-    windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : u32) -> u32);
-    unsafe { WaitForSingleObject(hhandle, dwmilliseconds) }
-}
-#[inline]
-pub unsafe fn WaitMessage() -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn WaitMessage() -> windows_core::BOOL);
-    unsafe { WaitMessage() }
-}
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct ATOM(pub u16);
-pub const ATTACH_PARENT_PROCESS: u32 = 4294967295;
-pub type CLSCTX = u32;
+windows_core::link!("user32.dll" "system" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG_PTR) -> LONG_PTR);
+windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : UINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstring : windows_core::PCWSTR) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
+windows_core::link!("advapi32.dll" "system" fn StartTraceW(traceid : *mut CONTROLTRACE_ID, instancename : windows_core::PCWSTR, properties : PEVENT_TRACE_PROPERTIES) -> ULONG);
+windows_core::link!("tdh.dll" "system" fn TdhGetEventInformation(event : PEVENT_RECORD, tdhcontextcount : ULONG, tdhcontext : PTDH_CONTEXT, buffer : PTRACE_EVENT_INFO, buffersize : PULONG) -> TDHSTATUS);
+windows_core::link!("user32.dll" "system" fn UpdateWindow(hwnd : HWND) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
+windows_core::link!("user32.dll" "system" fn WaitMessage() -> windows_core::BOOL);
+pub type ATOM = u16;
+pub const ATTACH_PARENT_PROCESS: DWORD = 4294967295;
+pub type BOOLEAN = u8;
+pub type BYTE = u8;
+pub type CLSCTX = i32;
 pub const CLSCTX_ACTIVATE_32_BIT_SERVER: CLSCTX = 262144;
 pub const CLSCTX_ACTIVATE_64_BIT_SERVER: CLSCTX = 524288;
 pub const CLSCTX_ACTIVATE_AAA_AS_IU: CLSCTX = 8388608;
@@ -970,7 +137,7 @@ pub const CLSCTX_LOCAL_SERVER: CLSCTX = 4;
 pub const CLSCTX_NO_CODE_DOWNLOAD: CLSCTX = 1024;
 pub const CLSCTX_NO_CUSTOM_MARSHAL: CLSCTX = 4096;
 pub const CLSCTX_NO_FAILURE_LOG: CLSCTX = 16384;
-pub const CLSCTX_PS_DLL: CLSCTX = 2147483648;
+pub const CLSCTX_PS_DLL: CLSCTX = -2147483648;
 pub const CLSCTX_REMOTE_SERVER: CLSCTX = 16;
 pub const CLSCTX_RESERVED1: CLSCTX = 64;
 pub const CLSCTX_RESERVED2: CLSCTX = 128;
@@ -987,15 +154,9 @@ pub const COINIT_APARTMENTTHREADED: COINIT = 2;
 pub const COINIT_DISABLE_OLE1DDE: COINIT = 4;
 pub const COINIT_MULTITHREADED: COINIT = 0;
 pub const COINIT_SPEED_OVER_MEMORY: COINIT = 8;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct COLORREF(pub u32);
+pub type COLORREF = u32;
 pub type CONFIGRET = RETURN_TYPE;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct CONTROLTRACE_ID(pub u64);
-pub const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: i32 = 2;
-pub const CREATE_WAITABLE_TIMER_MANUAL_RESET: i32 = 1;
+pub type CONTROLTRACE_ID = u64;
 pub const CR_BUFFER_SMALL: i32 = 26;
 pub const CR_SUCCESS: i32 = 0;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST: D3D_PRIMITIVE_TOPOLOGY = 2;
@@ -1091,45 +252,50 @@ pub const D3D12_BLEND_ZERO: D3D12_BLEND = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_BOX {
-    pub left: u32,
-    pub top: u32,
-    pub front: u32,
-    pub right: u32,
-    pub bottom: u32,
-    pub back: u32,
+    pub left: UINT,
+    pub top: UINT,
+    pub front: UINT,
+    pub right: UINT,
+    pub bottom: UINT,
+    pub back: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_BUFFER_RTV {
-    pub FirstElement: u64,
-    pub NumElements: u32,
+    pub FirstElement: UINT64,
+    pub NumElements: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_BUFFER_SRV {
-    pub FirstElement: u64,
-    pub NumElements: u32,
-    pub StructureByteStride: u32,
+    pub FirstElement: UINT64,
+    pub NumElements: UINT,
+    pub StructureByteStride: UINT,
     pub Flags: D3D12_BUFFER_SRV_FLAGS,
 }
-pub type D3D12_BUFFER_SRV_FLAGS = u32;
+pub type D3D12_BUFFER_SRV_FLAGS = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_BUFFER_UAV {
-    pub FirstElement: u64,
-    pub NumElements: u32,
-    pub StructureByteStride: u32,
-    pub CounterOffsetInBytes: u64,
+    pub FirstElement: UINT64,
+    pub NumElements: UINT,
+    pub StructureByteStride: UINT,
+    pub CounterOffsetInBytes: UINT64,
     pub Flags: D3D12_BUFFER_UAV_FLAGS,
 }
-pub type D3D12_BUFFER_UAV_FLAGS = u32;
+pub type D3D12_BUFFER_UAV_FLAGS = i32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_CACHED_PIPELINE_STATE {
     pub pCachedBlob: *const core::ffi::c_void,
-    pub CachedBlobSizeInBytes: usize,
+    pub CachedBlobSizeInBytes: SIZE_T,
 }
-pub type D3D12_CLEAR_FLAGS = u32;
+impl Default for D3D12_CACHED_PIPELINE_STATE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type D3D12_CLEAR_FLAGS = i32;
 pub const D3D12_CLEAR_FLAG_DEPTH: D3D12_CLEAR_FLAGS = 1;
 pub const D3D12_CLEAR_FLAG_STENCIL: D3D12_CLEAR_FLAGS = 2;
 #[repr(C)]
@@ -1146,7 +312,7 @@ impl Default for D3D12_CLEAR_VALUE {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union D3D12_CLEAR_VALUE_0 {
-    pub Color: [f32; 4],
+    pub Color: [FLOAT; 4],
     pub DepthStencil: D3D12_DEPTH_STENCIL_VALUE,
 }
 impl Default for D3D12_CLEAR_VALUE_0 {
@@ -1173,18 +339,23 @@ pub const D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS: D3D12_COMMAND_LIST_TYPE = 5;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_COMMAND_QUEUE_DESC {
     pub Type: D3D12_COMMAND_LIST_TYPE,
-    pub Priority: i32,
+    pub Priority: INT,
     pub Flags: D3D12_COMMAND_QUEUE_FLAGS,
-    pub NodeMask: u32,
+    pub NodeMask: UINT,
 }
-pub type D3D12_COMMAND_QUEUE_FLAGS = u32;
+pub type D3D12_COMMAND_QUEUE_FLAGS = i32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_COMMAND_SIGNATURE_DESC {
-    pub ByteStride: u32,
-    pub NumArgumentDescs: u32,
+    pub ByteStride: UINT,
+    pub NumArgumentDescs: UINT,
     pub pArgumentDescs: *const D3D12_INDIRECT_ARGUMENT_DESC,
-    pub NodeMask: u32,
+    pub NodeMask: UINT,
+}
+impl Default for D3D12_COMMAND_SIGNATURE_DESC {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type D3D12_COMPARISON_FUNC = i32;
 pub const D3D12_COMPARISON_FUNC_ALWAYS: D3D12_COMPARISON_FUNC = 8;
@@ -1201,7 +372,7 @@ pub const D3D12_COMPARISON_FUNC_NOT_EQUAL: D3D12_COMPARISON_FUNC = 6;
 pub struct D3D12_COMPUTE_PIPELINE_STATE_DESC {
     pub pRootSignature: core::mem::ManuallyDrop<Option<ID3D12RootSignature>>,
     pub CS: D3D12_SHADER_BYTECODE,
-    pub NodeMask: u32,
+    pub NodeMask: UINT,
     pub CachedPSO: D3D12_CACHED_PIPELINE_STATE,
     pub Flags: D3D12_PIPELINE_STATE_FLAGS,
 }
@@ -1210,12 +381,12 @@ pub type D3D12_CONSERVATIVE_RASTERIZATION_MODE = i32;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_CONSTANT_BUFFER_VIEW_DESC {
     pub BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS,
-    pub SizeInBytes: u32,
+    pub SizeInBytes: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_CPU_DESCRIPTOR_HANDLE {
-    pub ptr: usize,
+    pub ptr: SIZE_T,
 }
 pub type D3D12_CPU_PAGE_PROPERTY = i32;
 pub type D3D12_CULL_MODE = i32;
@@ -1238,16 +409,16 @@ pub struct D3D12_DEPTH_STENCIL_DESC {
     pub DepthWriteMask: D3D12_DEPTH_WRITE_MASK,
     pub DepthFunc: D3D12_COMPARISON_FUNC,
     pub StencilEnable: windows_core::BOOL,
-    pub StencilReadMask: u8,
-    pub StencilWriteMask: u8,
+    pub StencilReadMask: UINT8,
+    pub StencilWriteMask: UINT8,
     pub FrontFace: D3D12_DEPTH_STENCILOP_DESC,
     pub BackFace: D3D12_DEPTH_STENCILOP_DESC,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_DEPTH_STENCIL_VALUE {
-    pub Depth: f32,
-    pub Stencil: u8,
+    pub Depth: FLOAT,
+    pub Stencil: UINT8,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1284,11 +455,11 @@ pub const D3D12_DEPTH_WRITE_MASK_ZERO: D3D12_DEPTH_WRITE_MASK = 0;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_DESCRIPTOR_HEAP_DESC {
     pub Type: D3D12_DESCRIPTOR_HEAP_TYPE,
-    pub NumDescriptors: u32,
+    pub NumDescriptors: UINT,
     pub Flags: D3D12_DESCRIPTOR_HEAP_FLAGS,
-    pub NodeMask: u32,
+    pub NodeMask: UINT,
 }
-pub type D3D12_DESCRIPTOR_HEAP_FLAGS = u32;
+pub type D3D12_DESCRIPTOR_HEAP_FLAGS = i32;
 pub const D3D12_DESCRIPTOR_HEAP_FLAG_NONE: D3D12_DESCRIPTOR_HEAP_FLAGS = 0;
 pub const D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE: D3D12_DESCRIPTOR_HEAP_FLAGS = 1;
 pub type D3D12_DESCRIPTOR_HEAP_TYPE = i32;
@@ -1298,12 +469,17 @@ pub const D3D12_DESCRIPTOR_HEAP_TYPE_NUM_TYPES: D3D12_DESCRIPTOR_HEAP_TYPE = 4;
 pub const D3D12_DESCRIPTOR_HEAP_TYPE_RTV: D3D12_DESCRIPTOR_HEAP_TYPE = 2;
 pub const D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER: D3D12_DESCRIPTOR_HEAP_TYPE = 1;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_DISCARD_REGION {
-    pub NumRects: u32,
+    pub NumRects: UINT,
     pub pRects: *const D3D12_RECT,
-    pub FirstSubresource: u32,
-    pub NumSubresources: u32,
+    pub FirstSubresource: UINT,
+    pub NumSubresources: UINT,
+}
+impl Default for D3D12_DISCARD_REGION {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type D3D12_DSV_DIMENSION = i32;
 pub const D3D12_DSV_DIMENSION_TEXTURE1D: D3D12_DSV_DIMENSION = 1;
@@ -1313,12 +489,12 @@ pub const D3D12_DSV_DIMENSION_TEXTURE2DARRAY: D3D12_DSV_DIMENSION = 4;
 pub const D3D12_DSV_DIMENSION_TEXTURE2DMS: D3D12_DSV_DIMENSION = 5;
 pub const D3D12_DSV_DIMENSION_TEXTURE2DMSARRAY: D3D12_DSV_DIMENSION = 6;
 pub const D3D12_DSV_DIMENSION_UNKNOWN: D3D12_DSV_DIMENSION = 0;
-pub type D3D12_DSV_FLAGS = u32;
+pub type D3D12_DSV_FLAGS = i32;
 pub const D3D12_DSV_FLAG_NONE: D3D12_DSV_FLAGS = 0;
 pub const D3D12_DSV_FLAG_READ_ONLY_DEPTH: D3D12_DSV_FLAGS = 1;
 pub const D3D12_DSV_FLAG_READ_ONLY_STENCIL: D3D12_DSV_FLAGS = 2;
 pub type D3D12_FEATURE = i32;
-pub type D3D12_FENCE_FLAGS = u32;
+pub type D3D12_FENCE_FLAGS = i32;
 pub const D3D12_FENCE_FLAG_NONE: D3D12_FENCE_FLAGS = 0;
 pub const D3D12_FENCE_FLAG_NON_MONITORED: D3D12_FENCE_FLAGS = 4;
 pub const D3D12_FENCE_FLAG_SHARED: D3D12_FENCE_FLAGS = 1;
@@ -1370,11 +546,9 @@ pub const D3D12_FILTER_MIN_POINT_MAG_MIP_LINEAR: D3D12_FILTER = 5;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_GPU_DESCRIPTOR_HANDLE {
-    pub ptr: u64,
+    pub ptr: UINT64,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct D3D12_GPU_VIRTUAL_ADDRESS(pub u64);
+pub type D3D12_GPU_VIRTUAL_ADDRESS = u64;
 #[repr(C)]
 #[derive(Clone, Debug, PartialEq)]
 pub struct D3D12_GRAPHICS_PIPELINE_STATE_DESC {
@@ -1386,17 +560,17 @@ pub struct D3D12_GRAPHICS_PIPELINE_STATE_DESC {
     pub GS: D3D12_SHADER_BYTECODE,
     pub StreamOutput: D3D12_STREAM_OUTPUT_DESC,
     pub BlendState: D3D12_BLEND_DESC,
-    pub SampleMask: u32,
+    pub SampleMask: UINT,
     pub RasterizerState: D3D12_RASTERIZER_DESC,
     pub DepthStencilState: D3D12_DEPTH_STENCIL_DESC,
     pub InputLayout: D3D12_INPUT_LAYOUT_DESC,
     pub IBStripCutValue: D3D12_INDEX_BUFFER_STRIP_CUT_VALUE,
     pub PrimitiveTopologyType: D3D12_PRIMITIVE_TOPOLOGY_TYPE,
-    pub NumRenderTargets: u32,
+    pub NumRenderTargets: UINT,
     pub RTVFormats: [DXGI_FORMAT; 8],
     pub DSVFormat: DXGI_FORMAT,
     pub SampleDesc: DXGI_SAMPLE_DESC,
-    pub NodeMask: u32,
+    pub NodeMask: UINT,
     pub CachedPSO: D3D12_CACHED_PIPELINE_STATE,
     pub Flags: D3D12_PIPELINE_STATE_FLAGS,
 }
@@ -1408,12 +582,12 @@ impl Default for D3D12_GRAPHICS_PIPELINE_STATE_DESC {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_HEAP_DESC {
-    pub SizeInBytes: u64,
+    pub SizeInBytes: UINT64,
     pub Properties: D3D12_HEAP_PROPERTIES,
-    pub Alignment: u64,
+    pub Alignment: UINT64,
     pub Flags: D3D12_HEAP_FLAGS,
 }
-pub type D3D12_HEAP_FLAGS = u32;
+pub type D3D12_HEAP_FLAGS = i32;
 pub const D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES: D3D12_HEAP_FLAGS = 0;
 pub const D3D12_HEAP_FLAG_ALLOW_DISPLAY: D3D12_HEAP_FLAGS = 8;
 pub const D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS: D3D12_HEAP_FLAGS = 192;
@@ -1437,8 +611,8 @@ pub struct D3D12_HEAP_PROPERTIES {
     pub Type: D3D12_HEAP_TYPE,
     pub CPUPageProperty: D3D12_CPU_PAGE_PROPERTY,
     pub MemoryPoolPreference: D3D12_MEMORY_POOL,
-    pub CreationNodeMask: u32,
-    pub VisibleNodeMask: u32,
+    pub CreationNodeMask: UINT,
+    pub VisibleNodeMask: UINT,
 }
 pub type D3D12_HEAP_TYPE = i32;
 pub const D3D12_HEAP_TYPE_CUSTOM: D3D12_HEAP_TYPE = 4;
@@ -1451,7 +625,7 @@ pub type D3D12_INDEX_BUFFER_STRIP_CUT_VALUE = i32;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDEX_BUFFER_VIEW {
     pub BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS,
-    pub SizeInBytes: u32,
+    pub SizeInBytes: UINT,
     pub Format: DXGI_FORMAT,
 }
 #[repr(C)]
@@ -1483,35 +657,35 @@ impl Default for D3D12_INDIRECT_ARGUMENT_DESC_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_0 {
-    pub Slot: u32,
+    pub Slot: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_1 {
-    pub RootParameterIndex: u32,
-    pub DestOffsetIn32BitValues: u32,
-    pub Num32BitValuesToSet: u32,
+    pub RootParameterIndex: UINT,
+    pub DestOffsetIn32BitValues: UINT,
+    pub Num32BitValuesToSet: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_2 {
-    pub RootParameterIndex: u32,
+    pub RootParameterIndex: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_3 {
-    pub RootParameterIndex: u32,
+    pub RootParameterIndex: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_4 {
-    pub RootParameterIndex: u32,
+    pub RootParameterIndex: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INDIRECT_ARGUMENT_DESC_0_5 {
-    pub RootParameterIndex: u32,
-    pub DestOffsetIn32BitValues: u32,
+    pub RootParameterIndex: UINT,
+    pub DestOffsetIn32BitValues: UINT,
 }
 pub type D3D12_INDIRECT_ARGUMENT_TYPE = i32;
 pub type D3D12_INPUT_CLASSIFICATION = i32;
@@ -1521,29 +695,39 @@ pub const D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA: D3D12_INPUT_CLASSIFICATION
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_INPUT_ELEMENT_DESC {
     pub SemanticName: windows_core::PCSTR,
-    pub SemanticIndex: u32,
+    pub SemanticIndex: UINT,
     pub Format: DXGI_FORMAT,
-    pub InputSlot: u32,
-    pub AlignedByteOffset: u32,
+    pub InputSlot: UINT,
+    pub AlignedByteOffset: UINT,
     pub InputSlotClass: D3D12_INPUT_CLASSIFICATION,
-    pub InstanceDataStepRate: u32,
+    pub InstanceDataStepRate: UINT,
 }
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_INPUT_LAYOUT_DESC {
     pub pInputElementDescs: *const D3D12_INPUT_ELEMENT_DESC,
-    pub NumElements: u32,
+    pub NumElements: UINT,
+}
+impl Default for D3D12_INPUT_LAYOUT_DESC {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type D3D12_LOGIC_OP = i32;
 pub type D3D12_MEMORY_POOL = i32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_MESSAGE {
     pub Category: D3D12_MESSAGE_CATEGORY,
     pub Severity: D3D12_MESSAGE_SEVERITY,
     pub ID: D3D12_MESSAGE_ID,
     pub pDescription: *const i8,
-    pub DescriptionByteLength: usize,
+    pub DescriptionByteLength: SIZE_T,
+}
+impl Default for D3D12_MESSAGE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type D3D12_MESSAGE_CATEGORY = i32;
 pub type D3D12_MESSAGE_ID = i32;
@@ -1556,22 +740,20 @@ pub const D3D12_MESSAGE_SEVERITY_WARNING: D3D12_MESSAGE_SEVERITY = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_PACKED_MIP_INFO {
-    pub NumStandardMips: u8,
-    pub NumPackedMips: u8,
-    pub NumTilesForPackedMips: u32,
-    pub StartTileIndexInOverallResource: u32,
+    pub NumStandardMips: UINT8,
+    pub NumPackedMips: UINT8,
+    pub NumTilesForPackedMips: UINT,
+    pub StartTileIndexInOverallResource: UINT,
 }
-pub type D3D12_PIPELINE_STATE_FLAGS = u32;
+pub type D3D12_PIPELINE_STATE_FLAGS = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
-    pub Offset: u64,
+    pub Offset: UINT64,
     pub Footprint: D3D12_SUBRESOURCE_FOOTPRINT,
 }
 pub type D3D12_PREDICATION_OP = i32;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct D3D12_PRIMITIVE_TOPOLOGY(pub D3D_PRIMITIVE_TOPOLOGY);
+pub type D3D12_PRIMITIVE_TOPOLOGY = D3D_PRIMITIVE_TOPOLOGY;
 pub type D3D12_PRIMITIVE_TOPOLOGY_TYPE = i32;
 pub const D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE: D3D12_PRIMITIVE_TOPOLOGY_TYPE = 2;
 pub const D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH: D3D12_PRIMITIVE_TOPOLOGY_TYPE = 4;
@@ -1582,8 +764,8 @@ pub const D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED: D3D12_PRIMITIVE_TOPOLOGY_TYPE
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_QUERY_HEAP_DESC {
     pub Type: D3D12_QUERY_HEAP_TYPE,
-    pub Count: u32,
-    pub NodeMask: u32,
+    pub Count: UINT,
+    pub NodeMask: UINT,
 }
 pub type D3D12_QUERY_HEAP_TYPE = i32;
 pub const D3D12_QUERY_HEAP_TYPE_COPY_QUEUE_TIMESTAMP: D3D12_QUERY_HEAP_TYPE = 5;
@@ -1607,8 +789,8 @@ pub const D3D12_QUERY_TYPE_VIDEO_DECODE_STATISTICS: D3D12_QUERY_TYPE = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_RANGE {
-    pub Begin: usize,
-    pub End: usize,
+    pub Begin: SIZE_T,
+    pub End: SIZE_T,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1616,13 +798,13 @@ pub struct D3D12_RASTERIZER_DESC {
     pub FillMode: D3D12_FILL_MODE,
     pub CullMode: D3D12_CULL_MODE,
     pub FrontCounterClockwise: windows_core::BOOL,
-    pub DepthBias: i32,
-    pub DepthBiasClamp: f32,
-    pub SlopeScaledDepthBias: f32,
+    pub DepthBias: INT,
+    pub DepthBiasClamp: FLOAT,
+    pub SlopeScaledDepthBias: FLOAT,
     pub DepthClipEnable: windows_core::BOOL,
     pub MultisampleEnable: windows_core::BOOL,
     pub AntialiasedLineEnable: windows_core::BOOL,
-    pub ForcedSampleCount: u32,
+    pub ForcedSampleCount: UINT,
     pub ConservativeRaster: D3D12_CONSERVATIVE_RASTERIZATION_MODE,
 }
 #[repr(C)]
@@ -1643,7 +825,7 @@ pub struct D3D12_RENDER_TARGET_BLEND_DESC {
     pub DestBlendAlpha: D3D12_BLEND,
     pub BlendOpAlpha: D3D12_BLEND_OP,
     pub LogicOp: D3D12_LOGIC_OP,
-    pub RenderTargetWriteMask: u8,
+    pub RenderTargetWriteMask: UINT8,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1683,8 +865,8 @@ pub struct D3D12_RESOURCE_ALIASING_BARRIER {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_RESOURCE_ALLOCATION_INFO {
-    pub SizeInBytes: u64,
-    pub Alignment: u64,
+    pub SizeInBytes: UINT64,
+    pub Alignment: UINT64,
 }
 #[repr(C)]
 pub struct D3D12_RESOURCE_BARRIER {
@@ -1719,7 +901,7 @@ impl Default for D3D12_RESOURCE_BARRIER_0 {
     }
 }
 pub const D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES: u32 = 4294967295;
-pub type D3D12_RESOURCE_BARRIER_FLAGS = u32;
+pub type D3D12_RESOURCE_BARRIER_FLAGS = i32;
 pub const D3D12_RESOURCE_BARRIER_FLAG_BEGIN_ONLY: D3D12_RESOURCE_BARRIER_FLAGS = 1;
 pub const D3D12_RESOURCE_BARRIER_FLAG_END_ONLY: D3D12_RESOURCE_BARRIER_FLAGS = 2;
 pub const D3D12_RESOURCE_BARRIER_FLAG_NONE: D3D12_RESOURCE_BARRIER_FLAGS = 0;
@@ -1731,11 +913,11 @@ pub const D3D12_RESOURCE_BARRIER_TYPE_UAV: D3D12_RESOURCE_BARRIER_TYPE = 2;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_RESOURCE_DESC {
     pub Dimension: D3D12_RESOURCE_DIMENSION,
-    pub Alignment: u64,
-    pub Width: u64,
-    pub Height: u32,
-    pub DepthOrArraySize: u16,
-    pub MipLevels: u16,
+    pub Alignment: UINT64,
+    pub Width: UINT64,
+    pub Height: UINT,
+    pub DepthOrArraySize: UINT16,
+    pub MipLevels: UINT16,
     pub Format: DXGI_FORMAT,
     pub SampleDesc: DXGI_SAMPLE_DESC,
     pub Layout: D3D12_TEXTURE_LAYOUT,
@@ -1747,7 +929,7 @@ pub const D3D12_RESOURCE_DIMENSION_TEXTURE1D: D3D12_RESOURCE_DIMENSION = 2;
 pub const D3D12_RESOURCE_DIMENSION_TEXTURE2D: D3D12_RESOURCE_DIMENSION = 3;
 pub const D3D12_RESOURCE_DIMENSION_TEXTURE3D: D3D12_RESOURCE_DIMENSION = 4;
 pub const D3D12_RESOURCE_DIMENSION_UNKNOWN: D3D12_RESOURCE_DIMENSION = 0;
-pub type D3D12_RESOURCE_FLAGS = u32;
+pub type D3D12_RESOURCE_FLAGS = i32;
 pub const D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER: D3D12_RESOURCE_FLAGS = 16;
 pub const D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL: D3D12_RESOURCE_FLAGS = 2;
 pub const D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET: D3D12_RESOURCE_FLAGS = 1;
@@ -1759,7 +941,7 @@ pub const D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE: D3D12_RESOURCE_
 pub const D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT: D3D12_RESOURCE_FLAGS = 1024;
 pub const D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY: D3D12_RESOURCE_FLAGS = 64;
 pub const D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY: D3D12_RESOURCE_FLAGS = 128;
-pub type D3D12_RESOURCE_STATES = u32;
+pub type D3D12_RESOURCE_STATES = i32;
 pub const D3D12_RESOURCE_STATE_ALL_SHADER_RESOURCE: D3D12_RESOURCE_STATES = 192;
 pub const D3D12_RESOURCE_STATE_COMMON: D3D12_RESOURCE_STATES = 0;
 pub const D3D12_RESOURCE_STATE_COPY_DEST: D3D12_RESOURCE_STATES = 1024;
@@ -1779,7 +961,7 @@ pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_100000: D3D12_RESOURCE_STATES =
 pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_4000: D3D12_RESOURCE_STATES = 16384;
 pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_40000000: D3D12_RESOURCE_STATES = 1073741824;
 pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_8000: D3D12_RESOURCE_STATES = 32768;
-pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_80000000: D3D12_RESOURCE_STATES = 2147483648;
+pub const D3D12_RESOURCE_STATE_RESERVED_INTERNAL_80000000: D3D12_RESOURCE_STATES = -2147483648;
 pub const D3D12_RESOURCE_STATE_RESOLVE_DEST: D3D12_RESOURCE_STATES = 4096;
 pub const D3D12_RESOURCE_STATE_RESOLVE_SOURCE: D3D12_RESOURCE_STATES = 8192;
 pub const D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE: D3D12_RESOURCE_STATES = 16777216;
@@ -1796,7 +978,7 @@ pub const D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE: D3D12_RESOURCE_STATES = 5242
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_RESOURCE_TRANSITION_BARRIER {
     pub pResource: core::mem::ManuallyDrop<Option<ID3D12Resource>>,
-    pub Subresource: u32,
+    pub Subresource: UINT,
     pub StateBefore: D3D12_RESOURCE_STATES,
     pub StateAfter: D3D12_RESOURCE_STATES,
 }
@@ -1805,7 +987,7 @@ pub struct D3D12_RESOURCE_TRANSITION_BARRIER {
 pub struct D3D12_RESOURCE_UAV_BARRIER {
     pub pResource: core::mem::ManuallyDrop<Option<ID3D12Resource>>,
 }
-pub type D3D12_ROOT_SIGNATURE_FLAGS = u32;
+pub type D3D12_ROOT_SIGNATURE_FLAGS = i32;
 pub const D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT: D3D12_ROOT_SIGNATURE_FLAGS =
     1;
 pub const D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT: D3D12_ROOT_SIGNATURE_FLAGS = 64;
@@ -1841,12 +1023,12 @@ pub struct D3D12_SAMPLER_DESC {
     pub AddressU: D3D12_TEXTURE_ADDRESS_MODE,
     pub AddressV: D3D12_TEXTURE_ADDRESS_MODE,
     pub AddressW: D3D12_TEXTURE_ADDRESS_MODE,
-    pub MipLODBias: f32,
-    pub MaxAnisotropy: u32,
+    pub MipLODBias: FLOAT,
+    pub MaxAnisotropy: UINT,
     pub ComparisonFunc: D3D12_COMPARISON_FUNC,
-    pub BorderColor: [f32; 4],
-    pub MinLOD: f32,
-    pub MaxLOD: f32,
+    pub BorderColor: [FLOAT; 4],
+    pub MinLOD: FLOAT,
+    pub MaxLOD: FLOAT,
 }
 impl Default for D3D12_SAMPLER_DESC {
     fn default() -> Self {
@@ -1854,17 +1036,22 @@ impl Default for D3D12_SAMPLER_DESC {
     }
 }
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_SHADER_BYTECODE {
     pub pShaderBytecode: *const core::ffi::c_void,
-    pub BytecodeLength: usize,
+    pub BytecodeLength: SIZE_T,
+}
+impl Default for D3D12_SHADER_BYTECODE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct D3D12_SHADER_RESOURCE_VIEW_DESC {
     pub Format: DXGI_FORMAT,
     pub ViewDimension: D3D12_SRV_DIMENSION,
-    pub Shader4ComponentMapping: u32,
+    pub Shader4ComponentMapping: UINT,
     pub Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0,
 }
 impl Default for D3D12_SHADER_RESOURCE_VIEW_DESC {
@@ -1895,12 +1082,12 @@ impl Default for D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_SO_DECLARATION_ENTRY {
-    pub Stream: u32,
+    pub Stream: UINT,
     pub SemanticName: windows_core::PCSTR,
-    pub SemanticIndex: u32,
-    pub StartComponent: u8,
-    pub ComponentCount: u8,
-    pub OutputSlot: u8,
+    pub SemanticIndex: UINT,
+    pub StartComponent: BYTE,
+    pub ComponentCount: BYTE,
+    pub OutputSlot: BYTE,
 }
 pub type D3D12_SRV_DIMENSION = i32;
 pub const D3D12_SRV_DIMENSION_BUFFER: D3D12_SRV_DIMENSION = 1;
@@ -1920,225 +1107,230 @@ pub type D3D12_STENCIL_OP = i32;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_STREAM_OUTPUT_BUFFER_VIEW {
     pub BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS,
-    pub SizeInBytes: u64,
+    pub SizeInBytes: UINT64,
     pub BufferFilledSizeLocation: D3D12_GPU_VIRTUAL_ADDRESS,
 }
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3D12_STREAM_OUTPUT_DESC {
     pub pSODeclaration: *const D3D12_SO_DECLARATION_ENTRY,
-    pub NumEntries: u32,
-    pub pBufferStrides: *const u32,
-    pub NumStrides: u32,
-    pub RasterizedStream: u32,
+    pub NumEntries: UINT,
+    pub pBufferStrides: *const UINT,
+    pub NumStrides: UINT,
+    pub RasterizedStream: UINT,
+}
+impl Default for D3D12_STREAM_OUTPUT_DESC {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_SUBRESOURCE_FOOTPRINT {
     pub Format: DXGI_FORMAT,
-    pub Width: u32,
-    pub Height: u32,
-    pub Depth: u32,
-    pub RowPitch: u32,
+    pub Width: UINT,
+    pub Height: UINT,
+    pub Depth: UINT,
+    pub RowPitch: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_SUBRESOURCE_TILING {
-    pub WidthInTiles: u32,
-    pub HeightInTiles: u16,
-    pub DepthInTiles: u16,
-    pub StartTileIndexInOverallResource: u32,
+    pub WidthInTiles: UINT,
+    pub HeightInTiles: UINT16,
+    pub DepthInTiles: UINT16,
+    pub StartTileIndexInOverallResource: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_ARRAY_DSV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_ARRAY_RTV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEX1D_ARRAY_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_ARRAY_UAV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_DSV {
-    pub MipSlice: u32,
+    pub MipSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_RTV {
-    pub MipSlice: u32,
+    pub MipSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEX1D_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX1D_UAV {
-    pub MipSlice: u32,
+    pub MipSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_ARRAY_DSV {
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_ARRAY_RTV {
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_ARRAY_SRV {
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_ARRAY_UAV {
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_DSV {
-    pub UnusedField_NothingToDefine: u32,
+    pub UnusedField_NothingToDefine: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_RTV {
-    pub UnusedField_NothingToDefine: u32,
+    pub UnusedField_NothingToDefine: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_SRV {
-    pub UnusedField_NothingToDefine: u32,
+    pub UnusedField_NothingToDefine: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2DMS_UAV {
-    pub UnusedField_NothingToDefine: u32,
+    pub UnusedField_NothingToDefine: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_ARRAY_DSV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_ARRAY_RTV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
-    pub PlaneSlice: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
+    pub PlaneSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEX2D_ARRAY_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
-    pub PlaneSlice: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
+    pub PlaneSlice: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_ARRAY_UAV {
-    pub MipSlice: u32,
-    pub FirstArraySlice: u32,
-    pub ArraySize: u32,
-    pub PlaneSlice: u32,
+    pub MipSlice: UINT,
+    pub FirstArraySlice: UINT,
+    pub ArraySize: UINT,
+    pub PlaneSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_DSV {
-    pub MipSlice: u32,
+    pub MipSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_RTV {
-    pub MipSlice: u32,
-    pub PlaneSlice: u32,
+    pub MipSlice: UINT,
+    pub PlaneSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEX2D_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub PlaneSlice: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub PlaneSlice: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX2D_UAV {
-    pub MipSlice: u32,
-    pub PlaneSlice: u32,
+    pub MipSlice: UINT,
+    pub PlaneSlice: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX3D_RTV {
-    pub MipSlice: u32,
-    pub FirstWSlice: u32,
-    pub WSize: u32,
+    pub MipSlice: UINT,
+    pub FirstWSlice: UINT,
+    pub WSize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEX3D_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TEX3D_UAV {
-    pub MipSlice: u32,
-    pub FirstWSlice: u32,
-    pub WSize: u32,
+    pub MipSlice: UINT,
+    pub FirstWSlice: UINT,
+    pub WSize: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEXCUBE_ARRAY_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub First2DArrayFace: u32,
-    pub NumCubes: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub First2DArrayFace: UINT,
+    pub NumCubes: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_TEXCUBE_SRV {
-    pub MostDetailedMip: u32,
-    pub MipLevels: u32,
-    pub ResourceMinLODClamp: f32,
+    pub MostDetailedMip: UINT,
+    pub MipLevels: UINT,
+    pub ResourceMinLODClamp: FLOAT,
 }
 pub type D3D12_TEXTURE_ADDRESS_MODE = i32;
 pub const D3D12_TEXTURE_ADDRESS_MODE_BORDER: D3D12_TEXTURE_ADDRESS_MODE = 4;
@@ -2166,7 +1358,7 @@ impl Default for D3D12_TEXTURE_COPY_LOCATION {
 #[derive(Clone, Copy)]
 pub union D3D12_TEXTURE_COPY_LOCATION_0 {
     pub PlacedFootprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
-    pub SubresourceIndex: u32,
+    pub SubresourceIndex: UINT,
 }
 impl Default for D3D12_TEXTURE_COPY_LOCATION_0 {
     fn default() -> Self {
@@ -2185,29 +1377,29 @@ pub const D3D12_TEXTURE_LAYOUT_UNKNOWN: D3D12_TEXTURE_LAYOUT = 0;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TILED_RESOURCE_COORDINATE {
-    pub X: u32,
-    pub Y: u32,
-    pub Z: u32,
-    pub Subresource: u32,
+    pub X: UINT,
+    pub Y: UINT,
+    pub Z: UINT,
+    pub Subresource: UINT,
 }
-pub type D3D12_TILE_COPY_FLAGS = u32;
-pub type D3D12_TILE_MAPPING_FLAGS = u32;
+pub type D3D12_TILE_COPY_FLAGS = i32;
+pub type D3D12_TILE_MAPPING_FLAGS = i32;
 pub type D3D12_TILE_RANGE_FLAGS = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TILE_REGION_SIZE {
-    pub NumTiles: u32,
+    pub NumTiles: UINT,
     pub UseBox: windows_core::BOOL,
-    pub Width: u32,
-    pub Height: u16,
-    pub Depth: u16,
+    pub Width: UINT,
+    pub Height: UINT16,
+    pub Depth: UINT16,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_TILE_SHAPE {
-    pub WidthInTexels: u32,
-    pub HeightInTexels: u32,
-    pub DepthInTexels: u32,
+    pub WidthInTexels: UINT,
+    pub HeightInTexels: UINT,
+    pub DepthInTexels: UINT,
 }
 pub type D3D12_UAV_DIMENSION = i32;
 #[repr(C)]
@@ -2243,22 +1435,20 @@ impl Default for D3D12_UNORDERED_ACCESS_VIEW_DESC_0 {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3D12_VERTEX_BUFFER_VIEW {
     pub BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS,
-    pub SizeInBytes: u32,
-    pub StrideInBytes: u32,
+    pub SizeInBytes: UINT,
+    pub StrideInBytes: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D3D12_VIEWPORT {
-    pub TopLeftX: f32,
-    pub TopLeftY: f32,
-    pub Width: f32,
-    pub Height: f32,
-    pub MinDepth: f32,
-    pub MaxDepth: f32,
+    pub TopLeftX: FLOAT,
+    pub TopLeftY: FLOAT,
+    pub Width: FLOAT,
+    pub Height: FLOAT,
+    pub MinDepth: FLOAT,
+    pub MaxDepth: FLOAT,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct D3DDDI_VIDEO_PRESENT_SOURCE_ID(pub u32);
+pub type D3DDDI_VIDEO_PRESENT_SOURCE_ID = u32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct D3DKMT_CLOSEADAPTER {
@@ -2269,16 +1459,14 @@ pub struct D3DKMT_CLOSEADAPTER {
 pub struct D3DKMT_GETSCANLINE {
     pub hAdapter: D3DKMT_HANDLE,
     pub VidPnSourceId: D3DDDI_VIDEO_PRESENT_SOURCE_ID,
-    pub InVerticalBlank: bool,
-    pub ScanLine: u32,
+    pub InVerticalBlank: BOOLEAN,
+    pub ScanLine: UINT,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct D3DKMT_HANDLE(pub u32);
+pub type D3DKMT_HANDLE = u32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME {
-    pub DeviceName: [u16; 32],
+    pub DeviceName: [WCHAR; 32],
     pub hAdapter: D3DKMT_HANDLE,
     pub AdapterLuid: LUID,
     pub VidPnSourceId: D3DDDI_VIDEO_PRESENT_SOURCE_ID,
@@ -2354,72 +1542,64 @@ pub const D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP_ADJ: D3D_PRIMITIVE_TOPOLOGY = 13;
 pub const D3D_PRIMITIVE_TOPOLOGY_UNDEFINED: D3D_PRIMITIVE_TOPOLOGY = 0;
 pub const DC_BRUSH: i32 = 18;
 pub type DECODING_SOURCE = i32;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DEVINST(pub u32);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DEVNODE(pub u32);
+pub type DEVINST = u32;
+pub type DEVINSTID_W = *mut u16;
 pub const DEVPKEY_Device_BusReportedDeviceDesc: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0x540b947e_8b40_45bc_a8a2_6a0b894cbda2),
-    pid: DEVPROPID(4),
+    pid: 4,
 };
 pub const DEVPKEY_Device_Class: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(9),
+    pid: 9,
 };
 pub const DEVPKEY_Device_DeviceDesc: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(2),
+    pid: 2,
 };
 pub const DEVPKEY_Device_DriverInfPath: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa8b865dd_2e3d_4094_ad97_e593a70c75d6),
-    pid: DEVPROPID(5),
+    pid: 5,
 };
 pub const DEVPKEY_Device_FriendlyName: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(14),
+    pid: 14,
 };
 pub const DEVPKEY_Device_HardwareIds: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(3),
+    pid: 3,
 };
 pub const DEVPKEY_Device_InstanceId: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0x78c34fc8_104a_4aca_9ea4_524d52996e57),
-    pid: DEVPROPID(256),
+    pid: 256,
 };
 pub const DEVPKEY_Device_LocationInfo: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(15),
+    pid: 15,
 };
 pub const DEVPKEY_Device_Manufacturer: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(13),
+    pid: 13,
 };
 pub const DEVPKEY_Device_Service: DEVPROPKEY = DEVPROPKEY {
     fmtid: windows_core::GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0),
-    pid: DEVPROPID(6),
+    pid: 6,
 };
 pub type DEVPROPGUID = windows_core::GUID;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DEVPROPID(pub u32);
+pub type DEVPROPID = u32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DEVPROPKEY {
     pub fmtid: DEVPROPGUID,
     pub pid: DEVPROPID,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DEVPROPTYPE(pub u32);
+pub type DEVPROPTYPE = u32;
 pub const DEVPROP_TYPE_STRING: i32 = 18;
 pub const DEVPROP_TYPE_STRING_LIST: i32 = 8210;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DISPLAYCONFIG_2DREGION {
-    pub cx: u32,
-    pub cy: u32,
+    pub cx: UINT32,
+    pub cy: UINT32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -2444,9 +1624,9 @@ pub const DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_PREFERRED_MODE: DISPLAYCONFIG_DEV
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DISPLAYCONFIG_DEVICE_INFO_HEADER {
     pub r#type: DISPLAYCONFIG_DEVICE_INFO_TYPE,
-    pub size: u32,
+    pub size: UINT32,
     pub adapterId: LUID,
-    pub id: u32,
+    pub id: UINT32,
 }
 pub const DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE: DISPLAYCONFIG_DEVICE_INFO_TYPE = 10;
 pub const DISPLAYCONFIG_DEVICE_INFO_SET_HDR_STATE: DISPLAYCONFIG_DEVICE_INFO_TYPE = 16;
@@ -2461,7 +1641,7 @@ pub type DISPLAYCONFIG_DEVICE_INFO_TYPE = i32;
 #[derive(Clone, Copy)]
 pub struct DISPLAYCONFIG_MODE_INFO {
     pub infoType: DISPLAYCONFIG_MODE_INFO_TYPE,
-    pub id: u32,
+    pub id: UINT32,
     pub adapterId: LUID,
     pub Anonymous: DISPLAYCONFIG_MODE_INFO_0,
 }
@@ -2517,7 +1697,7 @@ pub const DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EXTERNAL: DISPLAYCONFIG_VIDEO_OUTP
 pub struct DISPLAYCONFIG_PATH_INFO {
     pub sourceInfo: DISPLAYCONFIG_PATH_SOURCE_INFO,
     pub targetInfo: DISPLAYCONFIG_PATH_TARGET_INFO,
-    pub flags: u32,
+    pub flags: UINT32,
 }
 impl Default for DISPLAYCONFIG_PATH_INFO {
     fn default() -> Self {
@@ -2528,9 +1708,9 @@ impl Default for DISPLAYCONFIG_PATH_INFO {
 #[derive(Clone, Copy)]
 pub struct DISPLAYCONFIG_PATH_SOURCE_INFO {
     pub adapterId: LUID,
-    pub id: u32,
+    pub id: UINT32,
     pub Anonymous: DISPLAYCONFIG_PATH_SOURCE_INFO_0,
-    pub statusFlags: u32,
+    pub statusFlags: UINT32,
 }
 impl Default for DISPLAYCONFIG_PATH_SOURCE_INFO {
     fn default() -> Self {
@@ -2540,7 +1720,7 @@ impl Default for DISPLAYCONFIG_PATH_SOURCE_INFO {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union DISPLAYCONFIG_PATH_SOURCE_INFO_0 {
-    pub modeInfoIdx: u32,
+    pub modeInfoIdx: UINT32,
     pub Anonymous: DISPLAYCONFIG_PATH_SOURCE_INFO_0_0,
 }
 impl Default for DISPLAYCONFIG_PATH_SOURCE_INFO_0 {
@@ -2554,16 +1734,16 @@ pub struct DISPLAYCONFIG_PATH_SOURCE_INFO_0_0 {
     pub _bitfield: u32,
 }
 impl DISPLAYCONFIG_PATH_SOURCE_INFO_0_0 {
-    pub fn cloneGroupId(&self) -> u32 {
-        (self._bitfield << 16) >> 16
+    pub fn cloneGroupId(&self) -> UINT32 {
+        (self._bitfield) & 65535
     }
-    pub fn set_cloneGroupId(&mut self, value: u32) {
+    pub fn set_cloneGroupId(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !65535) | (value & 65535);
     }
-    pub fn sourceModeInfoIdx(&self) -> u32 {
+    pub fn sourceModeInfoIdx(&self) -> UINT32 {
         self._bitfield >> 16
     }
-    pub fn set_sourceModeInfoIdx(&mut self, value: u32) {
+    pub fn set_sourceModeInfoIdx(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !(65535 << 16)) | ((value & 65535) << 16);
     }
 }
@@ -2571,7 +1751,7 @@ impl DISPLAYCONFIG_PATH_SOURCE_INFO_0_0 {
 #[derive(Clone, Copy)]
 pub struct DISPLAYCONFIG_PATH_TARGET_INFO {
     pub adapterId: LUID,
-    pub id: u32,
+    pub id: UINT32,
     pub Anonymous: DISPLAYCONFIG_PATH_TARGET_INFO_0,
     pub outputTechnology: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY,
     pub rotation: DISPLAYCONFIG_ROTATION,
@@ -2579,7 +1759,7 @@ pub struct DISPLAYCONFIG_PATH_TARGET_INFO {
     pub refreshRate: DISPLAYCONFIG_RATIONAL,
     pub scanLineOrdering: DISPLAYCONFIG_SCANLINE_ORDERING,
     pub targetAvailable: windows_core::BOOL,
-    pub statusFlags: u32,
+    pub statusFlags: UINT32,
 }
 impl Default for DISPLAYCONFIG_PATH_TARGET_INFO {
     fn default() -> Self {
@@ -2589,7 +1769,7 @@ impl Default for DISPLAYCONFIG_PATH_TARGET_INFO {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union DISPLAYCONFIG_PATH_TARGET_INFO_0 {
-    pub modeInfoIdx: u32,
+    pub modeInfoIdx: UINT32,
     pub Anonymous: DISPLAYCONFIG_PATH_TARGET_INFO_0_0,
 }
 impl Default for DISPLAYCONFIG_PATH_TARGET_INFO_0 {
@@ -2603,16 +1783,16 @@ pub struct DISPLAYCONFIG_PATH_TARGET_INFO_0_0 {
     pub _bitfield: u32,
 }
 impl DISPLAYCONFIG_PATH_TARGET_INFO_0_0 {
-    pub fn desktopModeInfoIdx(&self) -> u32 {
-        (self._bitfield << 16) >> 16
+    pub fn desktopModeInfoIdx(&self) -> UINT32 {
+        (self._bitfield) & 65535
     }
-    pub fn set_desktopModeInfoIdx(&mut self, value: u32) {
+    pub fn set_desktopModeInfoIdx(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !65535) | (value & 65535);
     }
-    pub fn targetModeInfoIdx(&self) -> u32 {
+    pub fn targetModeInfoIdx(&self) -> UINT32 {
         self._bitfield >> 16
     }
-    pub fn set_targetModeInfoIdx(&mut self, value: u32) {
+    pub fn set_targetModeInfoIdx(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !(65535 << 16)) | ((value & 65535) << 16);
     }
 }
@@ -2620,8 +1800,8 @@ pub type DISPLAYCONFIG_PIXELFORMAT = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DISPLAYCONFIG_RATIONAL {
-    pub Numerator: u32,
-    pub Denominator: u32,
+    pub Numerator: UINT32,
+    pub Denominator: UINT32,
 }
 pub type DISPLAYCONFIG_ROTATION = i32;
 pub type DISPLAYCONFIG_SCALING = i32;
@@ -2630,7 +1810,7 @@ pub type DISPLAYCONFIG_SCANLINE_ORDERING = i32;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DISPLAYCONFIG_SOURCE_DEVICE_NAME {
     pub header: DISPLAYCONFIG_DEVICE_INFO_HEADER,
-    pub viewGdiDeviceName: [u16; 32],
+    pub viewGdiDeviceName: [WCHAR; 32],
 }
 impl Default for DISPLAYCONFIG_SOURCE_DEVICE_NAME {
     fn default() -> Self {
@@ -2640,8 +1820,8 @@ impl Default for DISPLAYCONFIG_SOURCE_DEVICE_NAME {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DISPLAYCONFIG_SOURCE_MODE {
-    pub width: u32,
-    pub height: u32,
+    pub width: UINT32,
+    pub height: UINT32,
     pub pixelFormat: DISPLAYCONFIG_PIXELFORMAT,
     pub position: POINTL,
 }
@@ -2651,11 +1831,11 @@ pub struct DISPLAYCONFIG_TARGET_DEVICE_NAME {
     pub header: DISPLAYCONFIG_DEVICE_INFO_HEADER,
     pub flags: DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS,
     pub outputTechnology: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY,
-    pub edidManufactureId: u16,
-    pub edidProductCodeId: u16,
-    pub connectorInstance: u32,
-    pub monitorFriendlyDeviceName: [u16; 64],
-    pub monitorDevicePath: [u16; 128],
+    pub edidManufactureId: UINT16,
+    pub edidProductCodeId: UINT16,
+    pub connectorInstance: UINT32,
+    pub monitorFriendlyDeviceName: [WCHAR; 64],
+    pub monitorDevicePath: [WCHAR; 128],
 }
 impl Default for DISPLAYCONFIG_TARGET_DEVICE_NAME {
     fn default() -> Self {
@@ -2676,7 +1856,7 @@ impl Default for DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS {
 #[derive(Clone, Copy)]
 pub union DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS_0 {
     pub Anonymous: DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS_0_0,
-    pub value: u32,
+    pub value: UINT32,
 }
 impl Default for DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS_0 {
     fn default() -> Self {
@@ -2689,28 +1869,28 @@ pub struct DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS_0_0 {
     pub _bitfield: u32,
 }
 impl DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS_0_0 {
-    pub fn friendlyNameFromEdid(&self) -> bool {
-        self._bitfield & 1 != 0
+    pub fn friendlyNameFromEdid(&self) -> UINT32 {
+        (self._bitfield) & 1
     }
-    pub fn set_friendlyNameFromEdid(&mut self, value: bool) {
-        self._bitfield = (self._bitfield & !1) | (value as u32);
+    pub fn set_friendlyNameFromEdid(&mut self, value: UINT32) {
+        self._bitfield = (self._bitfield & !1) | (value & 1);
     }
-    pub fn friendlyNameForced(&self) -> bool {
-        (self._bitfield >> 1) & 1 != 0
+    pub fn friendlyNameForced(&self) -> UINT32 {
+        (self._bitfield >> 1) & 1
     }
-    pub fn set_friendlyNameForced(&mut self, value: bool) {
-        self._bitfield = (self._bitfield & !(1 << 1)) | ((value as u32) << 1);
+    pub fn set_friendlyNameForced(&mut self, value: UINT32) {
+        self._bitfield = (self._bitfield & !(1 << 1)) | ((value & 1) << 1);
     }
-    pub fn edidIdsValid(&self) -> bool {
-        (self._bitfield >> 2) & 1 != 0
+    pub fn edidIdsValid(&self) -> UINT32 {
+        (self._bitfield >> 2) & 1
     }
-    pub fn set_edidIdsValid(&mut self, value: bool) {
-        self._bitfield = (self._bitfield & !(1 << 2)) | ((value as u32) << 2);
+    pub fn set_edidIdsValid(&mut self, value: UINT32) {
+        self._bitfield = (self._bitfield & !(1 << 2)) | ((value & 1) << 2);
     }
-    pub fn reserved(&self) -> u32 {
+    pub fn reserved(&self) -> UINT32 {
         self._bitfield >> 3
     }
-    pub fn set_reserved(&mut self, value: u32) {
+    pub fn set_reserved(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !(536870911 << 3)) | ((value & 536870911) << 3);
     }
 }
@@ -2729,7 +1909,7 @@ pub type DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY = i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DISPLAYCONFIG_VIDEO_SIGNAL_INFO {
-    pub pixelRate: u64,
+    pub pixelRate: UINT64,
     pub hSyncFreq: DISPLAYCONFIG_RATIONAL,
     pub vSyncFreq: DISPLAYCONFIG_RATIONAL,
     pub activeSize: DISPLAYCONFIG_2DREGION,
@@ -2746,7 +1926,7 @@ impl Default for DISPLAYCONFIG_VIDEO_SIGNAL_INFO {
 #[derive(Clone, Copy)]
 pub union DISPLAYCONFIG_VIDEO_SIGNAL_INFO_0 {
     pub AdditionalSignalInfo: DISPLAYCONFIG_VIDEO_SIGNAL_INFO_0_0,
-    pub videoStandard: u32,
+    pub videoStandard: UINT32,
 }
 impl Default for DISPLAYCONFIG_VIDEO_SIGNAL_INFO_0 {
     fn default() -> Self {
@@ -2759,30 +1939,33 @@ pub struct DISPLAYCONFIG_VIDEO_SIGNAL_INFO_0_0 {
     pub _bitfield: u32,
 }
 impl DISPLAYCONFIG_VIDEO_SIGNAL_INFO_0_0 {
-    pub fn videoStandard(&self) -> u32 {
-        (self._bitfield << 16) >> 16
+    pub fn videoStandard(&self) -> UINT32 {
+        (self._bitfield) & 65535
     }
-    pub fn set_videoStandard(&mut self, value: u32) {
+    pub fn set_videoStandard(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !65535) | (value & 65535);
     }
-    pub fn vSyncFreqDivider(&self) -> u32 {
-        (self._bitfield << 10) >> 26
+    pub fn vSyncFreqDivider(&self) -> UINT32 {
+        (self._bitfield >> 16) & 63
     }
-    pub fn set_vSyncFreqDivider(&mut self, value: u32) {
+    pub fn set_vSyncFreqDivider(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !(63 << 16)) | ((value & 63) << 16);
     }
-    pub fn reserved(&self) -> u32 {
+    pub fn reserved(&self) -> UINT32 {
         self._bitfield >> 22
     }
-    pub fn set_reserved(&mut self, value: u32) {
+    pub fn set_reserved(&mut self, value: UINT32) {
         self._bitfield = (self._bitfield & !(1023 << 22)) | ((value & 1023) << 22);
     }
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DPI_AWARENESS_CONTEXT(pub *mut core::ffi::c_void);
-pub const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: DPI_AWARENESS_CONTEXT =
-    DPI_AWARENESS_CONTEXT(-4 as _);
+pub type DPI_AWARENESS_CONTEXT = *mut DPI_AWARENESS_CONTEXT__;
+pub const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: DPI_AWARENESS_CONTEXT = -4 as _;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct DPI_AWARENESS_CONTEXT__ {
+    pub unused: i32,
+}
+pub type DWORD = u32;
 pub type DWRITE_FACTORY_TYPE = i32;
 pub const DWRITE_FACTORY_TYPE_ISOLATED: DWRITE_FACTORY_TYPE = 1;
 pub const DWRITE_FACTORY_TYPE_SHARED: DWRITE_FACTORY_TYPE = 0;
@@ -2790,16 +1973,16 @@ pub type DWRITE_FLOW_DIRECTION = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DWRITE_FONT_METRICS {
-    pub designUnitsPerEm: u16,
-    pub ascent: u16,
-    pub descent: u16,
-    pub lineGap: i16,
-    pub capHeight: u16,
-    pub xHeight: u16,
-    pub underlinePosition: i16,
-    pub underlineThickness: u16,
-    pub strikethroughPosition: i16,
-    pub strikethroughThickness: u16,
+    pub designUnitsPerEm: UINT16,
+    pub ascent: UINT16,
+    pub descent: UINT16,
+    pub lineGap: INT16,
+    pub capHeight: UINT16,
+    pub xHeight: UINT16,
+    pub underlinePosition: INT16,
+    pub underlineThickness: UINT16,
+    pub strikethroughPosition: INT16,
+    pub strikethroughThickness: UINT16,
 }
 pub type DWRITE_FONT_STRETCH = i32;
 pub const DWRITE_FONT_STRETCH_CONDENSED: DWRITE_FONT_STRETCH = 3;
@@ -2838,29 +2021,39 @@ pub const DWRITE_FONT_WEIGHT_ULTRA_LIGHT: DWRITE_FONT_WEIGHT = 200;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_GLYPH_OFFSET {
-    pub advanceOffset: f32,
-    pub ascenderOffset: f32,
+    pub advanceOffset: FLOAT,
+    pub ascenderOffset: FLOAT,
 }
 #[repr(C)]
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DWRITE_GLYPH_RUN {
     pub fontFace: core::mem::ManuallyDrop<Option<IDWriteFontFace>>,
-    pub fontEmSize: f32,
-    pub glyphCount: u32,
-    pub glyphIndices: *const u16,
-    pub glyphAdvances: *const f32,
+    pub fontEmSize: FLOAT,
+    pub glyphCount: UINT32,
+    pub glyphIndices: *const UINT16,
+    pub glyphAdvances: *const FLOAT,
     pub glyphOffsets: *const DWRITE_GLYPH_OFFSET,
     pub isSideways: windows_core::BOOL,
-    pub bidiLevel: u32,
+    pub bidiLevel: UINT32,
+}
+impl Default for DWRITE_GLYPH_RUN {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DWRITE_GLYPH_RUN_DESCRIPTION {
-    pub localeName: *const u16,
-    pub string: *const u16,
-    pub stringLength: u32,
-    pub clusterMap: *const u16,
-    pub textPosition: u32,
+    pub localeName: *const WCHAR,
+    pub string: *const WCHAR,
+    pub stringLength: UINT32,
+    pub clusterMap: *const UINT16,
+    pub textPosition: UINT32,
+}
+impl Default for DWRITE_GLYPH_RUN_DESCRIPTION {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type DWRITE_GRID_FIT_MODE = i32;
 pub const DWRITE_GRID_FIT_MODE_DEFAULT: DWRITE_GRID_FIT_MODE = 0;
@@ -2869,24 +2062,24 @@ pub const DWRITE_GRID_FIT_MODE_ENABLED: DWRITE_GRID_FIT_MODE = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_HIT_TEST_METRICS {
-    pub textPosition: u32,
-    pub length: u32,
-    pub left: f32,
-    pub top: f32,
-    pub width: f32,
-    pub height: f32,
-    pub bidiLevel: u32,
+    pub textPosition: UINT32,
+    pub length: UINT32,
+    pub left: FLOAT,
+    pub top: FLOAT,
+    pub width: FLOAT,
+    pub height: FLOAT,
+    pub bidiLevel: UINT32,
     pub isText: windows_core::BOOL,
     pub isTrimmed: windows_core::BOOL,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_LINE_METRICS {
-    pub length: u32,
-    pub trailingWhitespaceLength: u32,
-    pub newlineLength: u32,
-    pub height: f32,
-    pub baseline: f32,
+    pub length: UINT32,
+    pub trailingWhitespaceLength: UINT32,
+    pub newlineLength: UINT32,
+    pub height: FLOAT,
+    pub baseline: FLOAT,
     pub isTrimmed: windows_core::BOOL,
 }
 pub type DWRITE_LINE_SPACING_METHOD = i32;
@@ -2896,12 +2089,12 @@ pub const DWRITE_LINE_SPACING_METHOD_UNIFORM: DWRITE_LINE_SPACING_METHOD = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_MATRIX {
-    pub m11: f32,
-    pub m12: f32,
-    pub m21: f32,
-    pub m22: f32,
-    pub dx: f32,
-    pub dy: f32,
+    pub m11: FLOAT,
+    pub m12: FLOAT,
+    pub m21: FLOAT,
+    pub m22: FLOAT,
+    pub dx: FLOAT,
+    pub dy: FLOAT,
 }
 pub type DWRITE_MEASURING_MODE = i32;
 pub const DWRITE_MEASURING_MODE_GDI_CLASSIC: DWRITE_MEASURING_MODE = 1;
@@ -2928,15 +2121,20 @@ pub const DWRITE_RENDERING_MODE_NATURAL: DWRITE_RENDERING_MODE = 4;
 pub const DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC: DWRITE_RENDERING_MODE = 5;
 pub const DWRITE_RENDERING_MODE_OUTLINE: DWRITE_RENDERING_MODE = 6;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DWRITE_STRIKETHROUGH {
-    pub width: f32,
-    pub thickness: f32,
-    pub offset: f32,
+    pub width: FLOAT,
+    pub thickness: FLOAT,
+    pub offset: FLOAT,
     pub readingDirection: DWRITE_READING_DIRECTION,
     pub flowDirection: DWRITE_FLOW_DIRECTION,
-    pub localeName: *const u16,
+    pub localeName: *const WCHAR,
     pub measuringMode: DWRITE_MEASURING_MODE,
+}
+impl Default for DWRITE_STRIKETHROUGH {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub const DWRITE_TEXTURE_ALIASED_1x1: DWRITE_TEXTURE_TYPE = 0;
 pub const DWRITE_TEXTURE_CLEARTYPE_3x1: DWRITE_TEXTURE_TYPE = 1;
@@ -2952,27 +2150,32 @@ pub const DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE: DWRITE_TEXT_ANTIALIAS_MODE = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_TEXT_METRICS {
-    pub left: f32,
-    pub top: f32,
-    pub width: f32,
-    pub widthIncludingTrailingWhitespace: f32,
-    pub height: f32,
-    pub layoutWidth: f32,
-    pub layoutHeight: f32,
-    pub maxBidiReorderingDepth: u32,
-    pub lineCount: u32,
+    pub left: FLOAT,
+    pub top: FLOAT,
+    pub width: FLOAT,
+    pub widthIncludingTrailingWhitespace: FLOAT,
+    pub height: FLOAT,
+    pub layoutWidth: FLOAT,
+    pub layoutHeight: FLOAT,
+    pub maxBidiReorderingDepth: UINT32,
+    pub lineCount: UINT32,
 }
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DWRITE_UNDERLINE {
-    pub width: f32,
-    pub thickness: f32,
-    pub offset: f32,
-    pub runHeight: f32,
+    pub width: FLOAT,
+    pub thickness: FLOAT,
+    pub offset: FLOAT,
+    pub runHeight: FLOAT,
     pub readingDirection: DWRITE_READING_DIRECTION,
     pub flowDirection: DWRITE_FLOW_DIRECTION,
-    pub localeName: *const u16,
+    pub localeName: *const WCHAR,
     pub measuringMode: DWRITE_MEASURING_MODE,
+}
+impl Default for DWRITE_UNDERLINE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type DWRITE_WORD_WRAPPING = i32;
 pub const DWRITE_WORD_WRAPPING_CHARACTER: DWRITE_WORD_WRAPPING = 4;
@@ -2983,16 +2186,16 @@ pub const DWRITE_WORD_WRAPPING_WRAP: DWRITE_WORD_WRAPPING = 0;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DXGI_ADAPTER_DESC1 {
-    pub Description: [u16; 128],
-    pub VendorId: u32,
-    pub DeviceId: u32,
-    pub SubSysId: u32,
-    pub Revision: u32,
-    pub DedicatedVideoMemory: usize,
-    pub DedicatedSystemMemory: usize,
-    pub SharedSystemMemory: usize,
+    pub Description: [WCHAR; 128],
+    pub VendorId: UINT,
+    pub DeviceId: UINT,
+    pub SubSysId: UINT,
+    pub Revision: UINT,
+    pub DedicatedVideoMemory: SIZE_T,
+    pub DedicatedSystemMemory: SIZE_T,
+    pub SharedSystemMemory: SIZE_T,
     pub AdapterLuid: LUID,
-    pub Flags: u32,
+    pub Flags: UINT,
 }
 impl Default for DXGI_ADAPTER_DESC1 {
     fn default() -> Self {
@@ -3000,7 +2203,6 @@ impl Default for DXGI_ADAPTER_DESC1 {
     }
 }
 pub type DXGI_ALPHA_MODE = i32;
-pub type DXGI_COLOR_SPACE_TYPE = i32;
 pub const DXGI_CREATE_FACTORY_DEBUG: i32 = 1;
 pub type DXGI_FEATURE = i32;
 pub const DXGI_FEATURE_PRESENT_ALLOW_TEARING: DXGI_FEATURE = 0;
@@ -3143,7 +2345,7 @@ pub const DXGI_MWA_NO_WINDOW_CHANGES: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DXGI_OUTPUT_DESC {
-    pub DeviceName: [u16; 32],
+    pub DeviceName: [WCHAR; 32],
     pub DesktopCoordinates: RECT,
     pub AttachedToDesktop: windows_core::BOOL,
     pub Rotation: DXGI_MODE_ROTATION,
@@ -3158,38 +2360,38 @@ pub const DXGI_PRESENT_ALLOW_TEARING: u32 = 512;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_QUERY_VIDEO_MEMORY_INFO {
-    pub Budget: u64,
-    pub CurrentUsage: u64,
-    pub AvailableForReservation: u64,
-    pub CurrentReservation: u64,
+    pub Budget: UINT64,
+    pub CurrentUsage: UINT64,
+    pub AvailableForReservation: UINT64,
+    pub CurrentReservation: UINT64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_RATIONAL {
-    pub Numerator: u32,
-    pub Denominator: u32,
+    pub Numerator: UINT,
+    pub Denominator: UINT,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_SAMPLE_DESC {
-    pub Count: u32,
-    pub Quality: u32,
+    pub Count: UINT,
+    pub Quality: UINT,
 }
 pub type DXGI_SCALING = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_SWAP_CHAIN_DESC1 {
-    pub Width: u32,
-    pub Height: u32,
+    pub Width: UINT,
+    pub Height: UINT,
     pub Format: DXGI_FORMAT,
     pub Stereo: windows_core::BOOL,
     pub SampleDesc: DXGI_SAMPLE_DESC,
     pub BufferUsage: DXGI_USAGE,
-    pub BufferCount: u32,
+    pub BufferCount: UINT,
     pub Scaling: DXGI_SCALING,
     pub SwapEffect: DXGI_SWAP_EFFECT,
     pub AlphaMode: DXGI_ALPHA_MODE,
-    pub Flags: u32,
+    pub Flags: UINT,
 }
 pub type DXGI_SWAP_CHAIN_FLAG = i32;
 pub const DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH: DXGI_SWAP_CHAIN_FLAG = 2;
@@ -3219,19 +2421,22 @@ pub const DXGI_SWAP_EFFECT_DISCARD: DXGI_SWAP_EFFECT = 0;
 pub const DXGI_SWAP_EFFECT_FLIP_DISCARD: DXGI_SWAP_EFFECT = 4;
 pub const DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL: DXGI_SWAP_EFFECT = 3;
 pub const DXGI_SWAP_EFFECT_SEQUENTIAL: DXGI_SWAP_EFFECT = 1;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct DXGI_USAGE(pub u32);
+pub type DXGI_USAGE = u32;
 pub const DXGI_USAGE_RENDER_TARGET_OUTPUT: u32 = 32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ENABLE_TRACE_PARAMETERS {
-    pub Version: u32,
-    pub EnableProperty: u32,
-    pub ControlFlags: u32,
+    pub Version: ULONG,
+    pub EnableProperty: ULONG,
+    pub ControlFlags: ULONG,
     pub SourceId: windows_core::GUID,
     pub EnableFilterDesc: PEVENT_FILTER_DESCRIPTOR,
-    pub FilterDescCount: u32,
+    pub FilterDescCount: ULONG,
+}
+impl Default for ENABLE_TRACE_PARAMETERS {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub const ENABLE_TRACE_PARAMETERS_VERSION_2: i32 = 2;
 pub const ERROR_ACCESS_DENIED: i32 = 5;
@@ -3243,7 +2448,7 @@ pub const ERROR_SUCCESS: i32 = 0;
 #[derive(Clone, Copy)]
 pub struct ETW_BUFFER_CONTEXT {
     pub Anonymous: ETW_BUFFER_CONTEXT_0,
-    pub LoggerId: u16,
+    pub LoggerId: USHORT,
 }
 impl Default for ETW_BUFFER_CONTEXT {
     fn default() -> Self {
@@ -3254,7 +2459,7 @@ impl Default for ETW_BUFFER_CONTEXT {
 #[derive(Clone, Copy)]
 pub union ETW_BUFFER_CONTEXT_0 {
     pub Anonymous: ETW_BUFFER_CONTEXT_0_0,
-    pub ProcessorIndex: u16,
+    pub ProcessorIndex: USHORT,
 }
 impl Default for ETW_BUFFER_CONTEXT_0 {
     fn default() -> Self {
@@ -3264,37 +2469,37 @@ impl Default for ETW_BUFFER_CONTEXT_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ETW_BUFFER_CONTEXT_0_0 {
-    pub ProcessorNumber: u8,
-    pub Alignment: u8,
+    pub ProcessorNumber: UCHAR,
+    pub Alignment: UCHAR,
 }
 pub const EVENT_CONTROL_CODE_DISABLE_PROVIDER: i32 = 0;
 pub const EVENT_CONTROL_CODE_ENABLE_PROVIDER: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_DESCRIPTOR {
-    pub Id: u16,
-    pub Version: u8,
-    pub Channel: u8,
-    pub Level: u8,
-    pub Opcode: u8,
-    pub Task: u16,
-    pub Keyword: u64,
+    pub Id: USHORT,
+    pub Version: UCHAR,
+    pub Channel: UCHAR,
+    pub Level: UCHAR,
+    pub Opcode: UCHAR,
+    pub Task: USHORT,
+    pub Keyword: ULONGLONG,
 }
 pub const EVENT_ENABLE_PROPERTY_IGNORE_KEYWORD_0: i32 = 16;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_FILTER_DESCRIPTOR {
-    pub Ptr: u64,
-    pub Size: u32,
-    pub Type: u32,
+    pub Ptr: ULONGLONG,
+    pub Size: ULONG,
+    pub Type: ULONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct EVENT_FILTER_EVENT_ID {
-    pub FilterIn: bool,
-    pub Reserved: u8,
-    pub Count: u16,
-    pub Events: [u16; 1],
+    pub FilterIn: BOOLEAN,
+    pub Reserved: UCHAR,
+    pub Count: USHORT,
+    pub Events: [USHORT; 1],
 }
 impl Default for EVENT_FILTER_EVENT_ID {
     fn default() -> Self {
@@ -3305,13 +2510,13 @@ pub const EVENT_FILTER_TYPE_EVENT_ID: u32 = 2147484160;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EVENT_HEADER {
-    pub Size: u16,
-    pub HeaderType: u16,
-    pub Flags: u16,
-    pub EventProperty: u16,
-    pub ThreadId: u32,
-    pub ProcessId: u32,
-    pub TimeStamp: i64,
+    pub Size: USHORT,
+    pub HeaderType: USHORT,
+    pub Flags: USHORT,
+    pub EventProperty: USHORT,
+    pub ThreadId: ULONG,
+    pub ProcessId: ULONG,
+    pub TimeStamp: LARGE_INTEGER,
     pub ProviderId: windows_core::GUID,
     pub EventDescriptor: EVENT_DESCRIPTOR,
     pub Anonymous: EVENT_HEADER_0,
@@ -3326,7 +2531,7 @@ impl Default for EVENT_HEADER {
 #[derive(Clone, Copy)]
 pub union EVENT_HEADER_0 {
     pub Anonymous: EVENT_HEADER_0_0,
-    pub ProcessorTime: u64,
+    pub ProcessorTime: ULONG64,
 }
 impl Default for EVENT_HEADER_0 {
     fn default() -> Self {
@@ -3336,17 +2541,17 @@ impl Default for EVENT_HEADER_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_HEADER_0_0 {
-    pub KernelTime: u32,
-    pub UserTime: u32,
+    pub KernelTime: ULONG,
+    pub UserTime: ULONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_HEADER_EXTENDED_DATA_ITEM {
-    pub Reserved1: u16,
-    pub ExtType: u16,
+    pub Reserved1: USHORT,
+    pub ExtType: USHORT,
     pub Anonymous: EVENT_HEADER_EXTENDED_DATA_ITEM_0,
-    pub DataSize: u16,
-    pub DataPtr: u64,
+    pub DataSize: USHORT,
+    pub DataPtr: ULONGLONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -3354,16 +2559,16 @@ pub struct EVENT_HEADER_EXTENDED_DATA_ITEM_0 {
     pub _bitfield: u16,
 }
 impl EVENT_HEADER_EXTENDED_DATA_ITEM_0 {
-    pub fn Linkage(&self) -> bool {
-        self._bitfield & 1 != 0
+    pub fn Linkage(&self) -> USHORT {
+        (self._bitfield) & 1
     }
-    pub fn set_Linkage(&mut self, value: bool) {
-        self._bitfield = (self._bitfield & !1) | (value as u16);
+    pub fn set_Linkage(&mut self, value: USHORT) {
+        self._bitfield = (self._bitfield & !1) | (value & 1);
     }
-    pub fn Reserved2(&self) -> u16 {
+    pub fn Reserved2(&self) -> USHORT {
         self._bitfield >> 1
     }
-    pub fn set_Reserved2(&mut self, value: u16) {
+    pub fn set_Reserved2(&mut self, value: USHORT) {
         self._bitfield = (self._bitfield & !(32767 << 1)) | ((value & 32767) << 1);
     }
 }
@@ -3372,7 +2577,7 @@ pub const EVENT_HEADER_FLAG_64_BIT_HEADER: i32 = 64;
 #[derive(Clone, Copy)]
 pub struct EVENT_PROPERTY_INFO {
     pub Flags: PROPERTY_FLAGS,
-    pub NameOffset: u32,
+    pub NameOffset: ULONG,
     pub Anonymous: EVENT_PROPERTY_INFO_0,
     pub Anonymous2: EVENT_PROPERTY_INFO_1,
     pub Anonymous3: EVENT_PROPERTY_INFO_2,
@@ -3386,9 +2591,9 @@ impl Default for EVENT_PROPERTY_INFO {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_PROPERTY_INFO_0 {
-    pub nonStructType: EVENT_PROPERTY_INFO_0_0,
-    pub structType: EVENT_PROPERTY_INFO_0_1,
-    pub customSchemaType: EVENT_PROPERTY_INFO_0_2,
+    pub nonStructType: EVENT_PROPERTY_INFO_0__nonStructType,
+    pub structType: EVENT_PROPERTY_INFO_0__structType,
+    pub customSchemaType: EVENT_PROPERTY_INFO_0__customSchemaType,
 }
 impl Default for EVENT_PROPERTY_INFO_0 {
     fn default() -> Self {
@@ -3396,10 +2601,31 @@ impl Default for EVENT_PROPERTY_INFO_0 {
     }
 }
 #[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct EVENT_PROPERTY_INFO_0__customSchemaType {
+    pub InType: USHORT,
+    pub OutType: USHORT,
+    pub CustomSchemaOffset: ULONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct EVENT_PROPERTY_INFO_0__nonStructType {
+    pub InType: USHORT,
+    pub OutType: USHORT,
+    pub MapNameOffset: ULONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct EVENT_PROPERTY_INFO_0__structType {
+    pub StructStartIndex: USHORT,
+    pub NumOfStructMembers: USHORT,
+    pub padding: ULONG,
+}
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_PROPERTY_INFO_1 {
-    pub count: u16,
-    pub countPropertyIndex: u16,
+    pub count: USHORT,
+    pub countPropertyIndex: USHORT,
 }
 impl Default for EVENT_PROPERTY_INFO_1 {
     fn default() -> Self {
@@ -3409,8 +2635,8 @@ impl Default for EVENT_PROPERTY_INFO_1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_PROPERTY_INFO_2 {
-    pub length: u16,
-    pub lengthPropertyIndex: u16,
+    pub length: USHORT,
+    pub lengthPropertyIndex: USHORT,
 }
 impl Default for EVENT_PROPERTY_INFO_2 {
     fn default() -> Self {
@@ -3420,7 +2646,7 @@ impl Default for EVENT_PROPERTY_INFO_2 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_PROPERTY_INFO_3 {
-    pub Reserved: u32,
+    pub Reserved: ULONG,
     pub Anonymous: EVENT_PROPERTY_INFO_3_0,
 }
 impl Default for EVENT_PROPERTY_INFO_3 {
@@ -3434,44 +2660,23 @@ pub struct EVENT_PROPERTY_INFO_3_0 {
     pub _bitfield: u32,
 }
 impl EVENT_PROPERTY_INFO_3_0 {
-    pub fn Tags(&self) -> u32 {
-        (self._bitfield << 4) >> 4
+    pub fn Tags(&self) -> ULONG {
+        (self._bitfield) & 268435455
     }
-    pub fn set_Tags(&mut self, value: u32) {
+    pub fn set_Tags(&mut self, value: ULONG) {
         self._bitfield = (self._bitfield & !268435455) | (value & 268435455);
     }
-}
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct EVENT_PROPERTY_INFO_0_0 {
-    pub InType: u16,
-    pub OutType: u16,
-    pub MapNameOffset: u32,
-}
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct EVENT_PROPERTY_INFO_0_1 {
-    pub StructStartIndex: u16,
-    pub NumOfStructMembers: u16,
-    pub padding: u32,
-}
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct EVENT_PROPERTY_INFO_0_2 {
-    pub InType: u16,
-    pub OutType: u16,
-    pub CustomSchemaOffset: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EVENT_RECORD {
     pub EventHeader: EVENT_HEADER,
     pub BufferContext: ETW_BUFFER_CONTEXT,
-    pub ExtendedDataCount: u16,
-    pub UserDataLength: u16,
+    pub ExtendedDataCount: USHORT,
+    pub UserDataLength: USHORT,
     pub ExtendedData: PEVENT_HEADER_EXTENDED_DATA_ITEM,
-    pub UserData: *mut core::ffi::c_void,
-    pub UserContext: *mut core::ffi::c_void,
+    pub UserData: PVOID,
+    pub UserContext: PVOID,
 }
 impl Default for EVENT_RECORD {
     fn default() -> Self {
@@ -3482,11 +2687,11 @@ impl Default for EVENT_RECORD {
 #[derive(Clone, Copy)]
 pub struct EVENT_TRACE {
     pub Header: EVENT_TRACE_HEADER,
-    pub InstanceId: u32,
-    pub ParentInstanceId: u32,
+    pub InstanceId: ULONG,
+    pub ParentInstanceId: ULONG,
     pub ParentGuid: windows_core::GUID,
-    pub MofData: *mut core::ffi::c_void,
-    pub MofLength: u32,
+    pub MofData: PVOID,
+    pub MofLength: ULONG,
     pub Anonymous: EVENT_TRACE_0,
 }
 impl Default for EVENT_TRACE {
@@ -3497,7 +2702,7 @@ impl Default for EVENT_TRACE {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_0 {
-    pub ClientContext: u32,
+    pub ClientContext: ULONG,
     pub BufferContext: ETW_BUFFER_CONTEXT,
 }
 impl Default for EVENT_TRACE_0 {
@@ -3510,12 +2715,12 @@ pub const EVENT_TRACE_CONTROL_STOP: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EVENT_TRACE_HEADER {
-    pub Size: u16,
+    pub Size: USHORT,
     pub Anonymous: EVENT_TRACE_HEADER_0,
     pub Anonymous2: EVENT_TRACE_HEADER_1,
-    pub ThreadId: u32,
-    pub ProcessId: u32,
-    pub TimeStamp: i64,
+    pub ThreadId: ULONG,
+    pub ProcessId: ULONG,
+    pub TimeStamp: LARGE_INTEGER,
     pub Anonymous3: EVENT_TRACE_HEADER_2,
     pub Anonymous4: EVENT_TRACE_HEADER_3,
 }
@@ -3527,7 +2732,7 @@ impl Default for EVENT_TRACE_HEADER {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_HEADER_0 {
-    pub FieldTypeFlags: u16,
+    pub FieldTypeFlags: USHORT,
     pub Anonymous: EVENT_TRACE_HEADER_0_0,
 }
 impl Default for EVENT_TRACE_HEADER_0 {
@@ -3538,13 +2743,13 @@ impl Default for EVENT_TRACE_HEADER_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_TRACE_HEADER_0_0 {
-    pub HeaderType: u8,
-    pub MarkerFlags: u8,
+    pub HeaderType: UCHAR,
+    pub MarkerFlags: UCHAR,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_HEADER_1 {
-    pub Version: u32,
+    pub Version: ULONG,
     pub Class: EVENT_TRACE_HEADER_1_0,
 }
 impl Default for EVENT_TRACE_HEADER_1 {
@@ -3555,15 +2760,15 @@ impl Default for EVENT_TRACE_HEADER_1 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_TRACE_HEADER_1_0 {
-    pub Type: u8,
-    pub Level: u8,
-    pub Version: u16,
+    pub Type: UCHAR,
+    pub Level: UCHAR,
+    pub Version: USHORT,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_HEADER_2 {
     pub Guid: windows_core::GUID,
-    pub GuidPtr: u64,
+    pub GuidPtr: ULONGLONG,
 }
 impl Default for EVENT_TRACE_HEADER_2 {
     fn default() -> Self {
@@ -3574,7 +2779,7 @@ impl Default for EVENT_TRACE_HEADER_2 {
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_HEADER_3 {
     pub Anonymous: EVENT_TRACE_HEADER_3_0,
-    pub ProcessorTime: u64,
+    pub ProcessorTime: ULONG64,
     pub Anonymous2: EVENT_TRACE_HEADER_3_1,
 }
 impl Default for EVENT_TRACE_HEADER_3 {
@@ -3585,82 +2790,38 @@ impl Default for EVENT_TRACE_HEADER_3 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_TRACE_HEADER_3_0 {
-    pub KernelTime: u32,
-    pub UserTime: u32,
+    pub KernelTime: ULONG,
+    pub UserTime: ULONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EVENT_TRACE_HEADER_3_1 {
-    pub ClientContext: u32,
-    pub Flags: u32,
+    pub ClientContext: ULONG,
+    pub Flags: ULONG,
 }
 pub const EVENT_TRACE_INDEPENDENT_SESSION_MODE: i32 = 134217728;
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EVENT_TRACE_LOGFILEW {
-    pub LogFileName: windows_core::PWSTR,
-    pub LoggerName: windows_core::PWSTR,
-    pub CurrentTime: i64,
-    pub BuffersRead: u32,
-    pub Anonymous: EVENT_TRACE_LOGFILEW_0,
-    pub CurrentEvent: EVENT_TRACE,
-    pub LogfileHeader: TRACE_LOGFILE_HEADER,
-    pub BufferCallback: PEVENT_TRACE_BUFFER_CALLBACKW,
-    pub BufferSize: u32,
-    pub Filled: u32,
-    pub EventsLost: u32,
-    pub Anonymous2: EVENT_TRACE_LOGFILEW_1,
-    pub IsKernelTrace: u32,
-    pub Context: *mut core::ffi::c_void,
-}
-impl Default for EVENT_TRACE_LOGFILEW {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub union EVENT_TRACE_LOGFILEW_0 {
-    pub LogFileMode: u32,
-    pub ProcessTraceMode: u32,
-}
-impl Default for EVENT_TRACE_LOGFILEW_0 {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub union EVENT_TRACE_LOGFILEW_1 {
-    pub EventCallback: PEVENT_CALLBACK,
-    pub EventRecordCallback: PEVENT_RECORD_CALLBACK,
-}
-impl Default for EVENT_TRACE_LOGFILEW_1 {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
+pub type EVENT_TRACE_LOGFILEW = _EVENT_TRACE_LOGFILEW;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EVENT_TRACE_PROPERTIES {
     pub Wnode: WNODE_HEADER,
-    pub BufferSize: u32,
-    pub MinimumBuffers: u32,
-    pub MaximumBuffers: u32,
-    pub MaximumFileSize: u32,
-    pub LogFileMode: u32,
-    pub FlushTimer: u32,
-    pub EnableFlags: u32,
+    pub BufferSize: ULONG,
+    pub MinimumBuffers: ULONG,
+    pub MaximumBuffers: ULONG,
+    pub MaximumFileSize: ULONG,
+    pub LogFileMode: ULONG,
+    pub FlushTimer: ULONG,
+    pub EnableFlags: ULONG,
     pub Anonymous: EVENT_TRACE_PROPERTIES_0,
-    pub NumberOfBuffers: u32,
-    pub FreeBuffers: u32,
-    pub EventsLost: u32,
-    pub BuffersWritten: u32,
-    pub LogBuffersLost: u32,
-    pub RealTimeBuffersLost: u32,
+    pub NumberOfBuffers: ULONG,
+    pub FreeBuffers: ULONG,
+    pub EventsLost: ULONG,
+    pub BuffersWritten: ULONG,
+    pub LogBuffersLost: ULONG,
+    pub RealTimeBuffersLost: ULONG,
     pub LoggerThreadId: HANDLE,
-    pub LogFileNameOffset: u32,
-    pub LoggerNameOffset: u32,
+    pub LogFileNameOffset: ULONG,
+    pub LoggerNameOffset: ULONG,
 }
 impl Default for EVENT_TRACE_PROPERTIES {
     fn default() -> Self {
@@ -3670,8 +2831,8 @@ impl Default for EVENT_TRACE_PROPERTIES {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union EVENT_TRACE_PROPERTIES_0 {
-    pub AgeLimit: i32,
-    pub FlushThreshold: i32,
+    pub AgeLimit: LONG,
+    pub FlushThreshold: LONG,
 }
 impl Default for EVENT_TRACE_PROPERTIES_0 {
     fn default() -> Self {
@@ -3684,9 +2845,10 @@ pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct FILETIME {
-    pub dwLowDateTime: u32,
-    pub dwHighDateTime: u32,
+    pub dwLowDateTime: DWORD,
+    pub dwHighDateTime: DWORD,
 }
+pub type FLOAT = f32;
 pub const GENERIC_WRITE: i32 = 1073741824;
 pub const GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS: i32 = 4;
 pub const GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT: i32 = 2;
@@ -3697,40 +2859,60 @@ pub const GUID_WICPixelFormat24bppBGR: windows_core::GUID =
 pub const GWLP_USERDATA: i32 = -21;
 pub const GWL_EXSTYLE: i32 = -20;
 pub const GWL_STYLE: i32 = -16;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HANDLE(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HBITMAP(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HBRUSH(pub *mut core::ffi::c_void);
-pub type HCURSOR = HICON;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HDC(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HGDIOBJ(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HICON(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HINSTANCE(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HMENU(pub *mut core::ffi::c_void);
-pub type HMODULE = HINSTANCE;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HMONITOR(pub *mut core::ffi::c_void);
+pub type HANDLE = *mut core::ffi::c_void;
+pub type HBITMAP = *mut HBITMAP__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HBITMAP__ {
+    pub unused: i32,
+}
+pub type HBRUSH = *mut HBRUSH__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HBRUSH__ {
+    pub unused: i32,
+}
+pub type HCURSOR = *mut HICON__;
+pub type HDC = *mut HDC__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HDC__ {
+    pub unused: i32,
+}
+pub type HGDIOBJ = *mut core::ffi::c_void;
+pub type HICON = *mut HICON__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HICON__ {
+    pub unused: i32,
+}
+pub type HINSTANCE = *mut HINSTANCE__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HINSTANCE__ {
+    pub unused: i32,
+}
+pub type HMENU = *mut HMENU__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HMENU__ {
+    pub unused: i32,
+}
+pub type HMODULE = *mut HINSTANCE__;
+pub type HMONITOR = *mut HMONITOR__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HMONITOR__ {
+    pub unused: i32,
+}
 pub const HTCLIENT: i32 = 1;
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HWND(pub *mut core::ffi::c_void);
-pub const HWND_BOTTOM: HWND = HWND(1 as _);
+pub type HWND = *mut HWND__;
+pub const HWND_BOTTOM: HWND = 1 as _;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HWND__ {
+    pub unused: i32,
+}
 windows_core::imp::define_interface!(
     ID3D10Blob,
     ID3D10Blob_Vtbl,
@@ -3743,7 +2925,6 @@ pub struct ID3D10Blob_Vtbl {
     GetBufferPointer: usize,
     GetBufferSize: usize,
 }
-impl windows_core::RuntimeName for ID3D10Blob {}
 windows_core::imp::define_interface!(
     ID3D12CommandAllocator,
     ID3D12CommandAllocator_Vtbl,
@@ -3774,7 +2955,6 @@ pub struct ID3D12CommandAllocator_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
     pub Reset: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for ID3D12CommandAllocator {}
 windows_core::imp::define_interface!(
     ID3D12CommandList,
     ID3D12CommandList_Vtbl,
@@ -3804,7 +2984,6 @@ pub struct ID3D12CommandList_Vtbl {
     pub base__: ID3D12DeviceChild_Vtbl,
     pub GetType: unsafe extern "system" fn(*mut core::ffi::c_void) -> D3D12_COMMAND_LIST_TYPE,
 }
-impl windows_core::RuntimeName for ID3D12CommandList {}
 windows_core::imp::define_interface!(
     ID3D12CommandQueue,
     ID3D12CommandQueue_Vtbl,
@@ -3827,14 +3006,14 @@ impl ID3D12CommandQueue {
     pub unsafe fn UpdateTileMappings<P0, P4>(
         &self,
         presource: P0,
-        numresourceregions: u32,
+        numresourceregions: UINT,
         presourceregionstartcoordinates: Option<*const D3D12_TILED_RESOURCE_COORDINATE>,
         presourceregionsizes: Option<*const D3D12_TILE_REGION_SIZE>,
         pheap: P4,
-        numranges: u32,
+        numranges: UINT,
         prangeflags: Option<*const D3D12_TILE_RANGE_FLAGS>,
-        pheaprangestartoffsets: Option<*const u32>,
-        prangetilecounts: Option<*const u32>,
+        pheaprangestartoffsets: Option<*const UINT>,
+        prangetilecounts: Option<*const UINT>,
         flags: D3D12_TILE_MAPPING_FLAGS,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
@@ -3880,20 +3059,24 @@ impl ID3D12CommandQueue {
             );
         }
     }
-    pub unsafe fn ExecuteCommandLists(&self, ppcommandlists: &[Option<ID3D12CommandList>]) {
+    pub unsafe fn ExecuteCommandLists(
+        &self,
+        numcommandlists: UINT,
+        ppcommandlists: *const Option<ID3D12CommandList>,
+    ) {
         unsafe {
             (windows_core::Interface::vtable(self).ExecuteCommandLists)(
                 windows_core::Interface::as_raw(self),
-                ppcommandlists.len().try_into().unwrap(),
-                core::mem::transmute(ppcommandlists.as_ptr()),
+                numcommandlists,
+                ppcommandlists as _,
             );
         }
     }
     pub unsafe fn SetMarker(
         &self,
-        metadata: u32,
+        metadata: UINT,
         pdata: Option<*const core::ffi::c_void>,
-        size: u32,
+        size: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetMarker)(
@@ -3906,9 +3089,9 @@ impl ID3D12CommandQueue {
     }
     pub unsafe fn BeginEvent(
         &self,
-        metadata: u32,
+        metadata: UINT,
         pdata: Option<*const core::ffi::c_void>,
-        size: u32,
+        size: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).BeginEvent)(
@@ -3924,7 +3107,7 @@ impl ID3D12CommandQueue {
             (windows_core::Interface::vtable(self).EndEvent)(windows_core::Interface::as_raw(self));
         }
     }
-    pub unsafe fn Signal<P0>(&self, pfence: P0, value: u64) -> windows_core::HRESULT
+    pub unsafe fn Signal<P0>(&self, pfence: P0, value: UINT64) -> windows_core::HRESULT
     where
         P0: windows_core::Param<ID3D12Fence>,
     {
@@ -3936,7 +3119,7 @@ impl ID3D12CommandQueue {
             )
         }
     }
-    pub unsafe fn Wait<P0>(&self, pfence: P0, value: u64) -> windows_core::HRESULT
+    pub unsafe fn Wait<P0>(&self, pfence: P0, value: UINT64) -> windows_core::HRESULT
     where
         P0: windows_core::Param<ID3D12Fence>,
     {
@@ -3948,20 +3131,18 @@ impl ID3D12CommandQueue {
             )
         }
     }
-    pub unsafe fn GetTimestampFrequency(&self) -> windows_core::Result<u64> {
+    pub unsafe fn GetTimestampFrequency(&self, pfrequency: *mut UINT64) -> windows_core::HRESULT {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).GetTimestampFrequency)(
                 windows_core::Interface::as_raw(self),
-                &mut result__,
+                pfrequency as _,
             )
-            .map(|| result__)
         }
     }
     pub unsafe fn GetClockCalibration(
         &self,
-        pgputimestamp: *mut u64,
-        pcputimestamp: *mut u64,
+        pgputimestamp: *mut UINT64,
+        pcputimestamp: *mut UINT64,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).GetClockCalibration)(
@@ -3988,14 +3169,14 @@ pub struct ID3D12CommandQueue_Vtbl {
     pub UpdateTileMappings: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_TILED_RESOURCE_COORDINATE,
         *const D3D12_TILE_REGION_SIZE,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_TILE_RANGE_FLAGS,
-        *const u32,
-        *const u32,
+        *const UINT,
+        *const UINT,
         D3D12_TILE_MAPPING_FLAGS,
     ),
     pub CopyTileMappings: unsafe extern "system" fn(
@@ -4008,32 +3189,31 @@ pub struct ID3D12CommandQueue_Vtbl {
         D3D12_TILE_MAPPING_FLAGS,
     ),
     pub ExecuteCommandLists:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const *mut core::ffi::c_void),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const *mut core::ffi::c_void),
     pub SetMarker:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const core::ffi::c_void, UINT),
     pub BeginEvent:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const core::ffi::c_void, UINT),
     pub EndEvent: unsafe extern "system" fn(*mut core::ffi::c_void),
     pub Signal: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
     ) -> windows_core::HRESULT,
     pub Wait: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
     ) -> windows_core::HRESULT,
     pub GetTimestampFrequency:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut u64) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT64) -> windows_core::HRESULT,
     pub GetClockCalibration: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        *mut u64,
-        *mut u64,
+        *mut UINT64,
+        *mut UINT64,
     ) -> windows_core::HRESULT,
     pub GetDesc: unsafe extern "system" fn(*mut core::ffi::c_void, *mut D3D12_COMMAND_QUEUE_DESC),
 }
-impl windows_core::RuntimeName for ID3D12CommandQueue {}
 windows_core::imp::define_interface!(
     ID3D12CommandSignature,
     ID3D12CommandSignature_Vtbl,
@@ -4056,7 +3236,6 @@ windows_core::imp::interface_hierarchy!(
 pub struct ID3D12CommandSignature_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
 }
-impl windows_core::RuntimeName for ID3D12CommandSignature {}
 windows_core::imp::define_interface!(
     ID3D12Debug,
     ID3D12Debug_Vtbl,
@@ -4077,33 +3256,6 @@ pub struct ID3D12Debug_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
     pub EnableDebugLayer: unsafe extern "system" fn(*mut core::ffi::c_void),
 }
-pub trait ID3D12Debug_Impl: windows_core::IUnknownImpl {
-    fn EnableDebugLayer(&self);
-}
-impl ID3D12Debug_Vtbl {
-    pub const fn new<Identity: ID3D12Debug_Impl, const OFFSET: isize>() -> Self {
-        unsafe extern "system" fn EnableDebugLayer<
-            Identity: ID3D12Debug_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-        ) {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                ID3D12Debug_Impl::EnableDebugLayer(this);
-            }
-        }
-        Self {
-            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
-            EnableDebugLayer: EnableDebugLayer::<Identity, OFFSET>,
-        }
-    }
-    pub fn matches(iid: &windows_core::GUID) -> bool {
-        iid == &<ID3D12Debug as windows_core::Interface>::IID
-    }
-}
-impl windows_core::RuntimeName for ID3D12Debug {}
 windows_core::imp::define_interface!(
     ID3D12DescriptorHeap,
     ID3D12DescriptorHeap_Vtbl,
@@ -4163,7 +3315,6 @@ pub struct ID3D12DescriptorHeap_Vtbl {
     pub GetGPUDescriptorHandleForHeapStart:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut D3D12_GPU_DESCRIPTOR_HANDLE),
 }
-impl windows_core::RuntimeName for ID3D12DescriptorHeap {}
 windows_core::imp::define_interface!(
     ID3D12Device,
     ID3D12Device_Vtbl,
@@ -4177,7 +3328,7 @@ impl core::ops::Deref for ID3D12Device {
 }
 windows_core::imp::interface_hierarchy!(ID3D12Device, windows_core::IUnknown, ID3D12Object);
 impl ID3D12Device {
-    pub unsafe fn GetNodeCount(&self) -> u32 {
+    pub unsafe fn GetNodeCount(&self) -> UINT {
         unsafe {
             (windows_core::Interface::vtable(self).GetNodeCount)(windows_core::Interface::as_raw(
                 self,
@@ -4199,7 +3350,7 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateCommandAllocator<T>(
@@ -4217,7 +3368,7 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateGraphicsPipelineState<T>(
@@ -4235,7 +3386,7 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateComputePipelineState<T>(
@@ -4253,12 +3404,12 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateCommandList<P2, P3, T>(
         &self,
-        nodemask: u32,
+        nodemask: UINT,
         r#type: D3D12_COMMAND_LIST_TYPE,
         pcommandallocator: P2,
         pinitialstate: P3,
@@ -4279,14 +3430,14 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CheckFeatureSupport(
         &self,
         feature: D3D12_FEATURE,
         pfeaturesupportdata: *mut core::ffi::c_void,
-        featuresupportdatasize: u32,
+        featuresupportdatasize: UINT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).CheckFeatureSupport)(
@@ -4312,13 +3463,13 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn GetDescriptorHandleIncrementSize(
         &self,
         descriptorheaptype: D3D12_DESCRIPTOR_HEAP_TYPE,
-    ) -> u32 {
+    ) -> UINT {
         unsafe {
             (windows_core::Interface::vtable(self).GetDescriptorHandleIncrementSize)(
                 windows_core::Interface::as_raw(self),
@@ -4328,8 +3479,9 @@ impl ID3D12Device {
     }
     pub unsafe fn CreateRootSignature<T>(
         &self,
-        nodemask: u32,
-        pblobwithrootsignature: &[u8],
+        nodemask: UINT,
+        pblobwithrootsignature: *const core::ffi::c_void,
+        bloblengthinbytes: SIZE_T,
     ) -> windows_core::Result<T>
     where
         T: windows_core::Interface,
@@ -4339,12 +3491,12 @@ impl ID3D12Device {
             (windows_core::Interface::vtable(self).CreateRootSignature)(
                 windows_core::Interface::as_raw(self),
                 nodemask,
-                core::mem::transmute(pblobwithrootsignature.as_ptr()),
-                pblobwithrootsignature.len().try_into().unwrap(),
+                pblobwithrootsignature,
+                bloblengthinbytes,
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateConstantBufferView(
@@ -4446,12 +3598,12 @@ impl ID3D12Device {
     }
     pub unsafe fn CopyDescriptors(
         &self,
-        numdestdescriptorranges: u32,
+        numdestdescriptorranges: UINT,
         pdestdescriptorrangestarts: *const D3D12_CPU_DESCRIPTOR_HANDLE,
-        pdestdescriptorrangesizes: Option<*const u32>,
-        numsrcdescriptorranges: u32,
+        pdestdescriptorrangesizes: Option<*const UINT>,
+        numsrcdescriptorranges: UINT,
         psrcdescriptorrangestarts: *const D3D12_CPU_DESCRIPTOR_HANDLE,
-        psrcdescriptorrangesizes: Option<*const u32>,
+        psrcdescriptorrangesizes: Option<*const UINT>,
         descriptorheapstype: D3D12_DESCRIPTOR_HEAP_TYPE,
     ) {
         unsafe {
@@ -4469,7 +3621,7 @@ impl ID3D12Device {
     }
     pub unsafe fn CopyDescriptorsSimple(
         &self,
-        numdescriptors: u32,
+        numdescriptors: UINT,
         destdescriptorrangestart: D3D12_CPU_DESCRIPTOR_HANDLE,
         srcdescriptorrangestart: D3D12_CPU_DESCRIPTOR_HANDLE,
         descriptorheapstype: D3D12_DESCRIPTOR_HEAP_TYPE,
@@ -4486,8 +3638,9 @@ impl ID3D12Device {
     }
     pub unsafe fn GetResourceAllocationInfo(
         &self,
-        visiblemask: u32,
-        presourcedescs: &[D3D12_RESOURCE_DESC],
+        visiblemask: UINT,
+        numresourcedescs: UINT,
+        presourcedescs: *const D3D12_RESOURCE_DESC,
     ) -> D3D12_RESOURCE_ALLOCATION_INFO {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -4495,15 +3648,15 @@ impl ID3D12Device {
                 windows_core::Interface::as_raw(self),
                 &mut result__,
                 visiblemask,
-                presourcedescs.len().try_into().unwrap(),
-                presourcedescs.as_ptr(),
+                numresourcedescs,
+                presourcedescs,
             );
             result__
         }
     }
     pub unsafe fn GetCustomHeapProperties(
         &self,
-        nodemask: u32,
+        nodemask: UINT,
         heaptype: D3D12_HEAP_TYPE,
     ) -> D3D12_HEAP_PROPERTIES {
         unsafe {
@@ -4564,7 +3717,7 @@ impl ID3D12Device {
     pub unsafe fn CreatePlacedResource<P0, T>(
         &self,
         pheap: P0,
-        heapoffset: u64,
+        heapoffset: UINT64,
         pdesc: *const D3D12_RESOURCE_DESC,
         initialstate: D3D12_RESOURCE_STATES,
         poptimizedclearvalue: Option<*const D3D12_CLEAR_VALUE>,
@@ -4614,24 +3767,23 @@ impl ID3D12Device {
         &self,
         pobject: P0,
         pattributes: Option<*const SECURITY_ATTRIBUTES>,
-        access: u32,
+        access: DWORD,
         name: P3,
-    ) -> windows_core::Result<HANDLE>
+        phandle: *mut HANDLE,
+    ) -> windows_core::HRESULT
     where
         P0: windows_core::Param<ID3D12DeviceChild>,
         P3: windows_core::Param<windows_core::PCWSTR>,
     {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateSharedHandle)(
                 windows_core::Interface::as_raw(self),
                 pobject.param().abi(),
                 pattributes.unwrap_or(core::mem::zeroed()) as _,
                 access,
                 name.param().abi(),
-                &mut result__,
+                phandle as _,
             )
-            .map(|| result__)
         }
     }
     pub unsafe fn OpenSharedHandle<T>(
@@ -4655,46 +3807,50 @@ impl ID3D12Device {
     pub unsafe fn OpenSharedHandleByName<P0>(
         &self,
         name: P0,
-        access: u32,
-    ) -> windows_core::Result<HANDLE>
+        access: DWORD,
+        pnthandle: *mut HANDLE,
+    ) -> windows_core::HRESULT
     where
         P0: windows_core::Param<windows_core::PCWSTR>,
     {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).OpenSharedHandleByName)(
                 windows_core::Interface::as_raw(self),
                 name.param().abi(),
                 access,
-                &mut result__,
+                pnthandle as _,
             )
-            .map(|| result__)
         }
     }
     pub unsafe fn MakeResident(
         &self,
-        ppobjects: &[Option<ID3D12Pageable>],
+        numobjects: UINT,
+        ppobjects: *const Option<ID3D12Pageable>,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).MakeResident)(
                 windows_core::Interface::as_raw(self),
-                ppobjects.len().try_into().unwrap(),
-                core::mem::transmute(ppobjects.as_ptr()),
+                numobjects,
+                ppobjects as _,
             )
         }
     }
-    pub unsafe fn Evict(&self, ppobjects: &[Option<ID3D12Pageable>]) -> windows_core::HRESULT {
+    pub unsafe fn Evict(
+        &self,
+        numobjects: UINT,
+        ppobjects: *const Option<ID3D12Pageable>,
+    ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).Evict)(
                 windows_core::Interface::as_raw(self),
-                ppobjects.len().try_into().unwrap(),
-                core::mem::transmute(ppobjects.as_ptr()),
+                numobjects,
+                ppobjects as _,
             )
         }
     }
     pub unsafe fn CreateFence<T>(
         &self,
-        initialvalue: u64,
+        initialvalue: UINT64,
         flags: D3D12_FENCE_FLAGS,
     ) -> windows_core::Result<T>
     where
@@ -4709,7 +3865,7 @@ impl ID3D12Device {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn GetDeviceRemovedReason(&self) -> windows_core::HRESULT {
@@ -4722,13 +3878,13 @@ impl ID3D12Device {
     pub unsafe fn GetCopyableFootprints(
         &self,
         presourcedesc: *const D3D12_RESOURCE_DESC,
-        firstsubresource: u32,
-        numsubresources: u32,
-        baseoffset: u64,
+        firstsubresource: UINT,
+        numsubresources: UINT,
+        baseoffset: UINT64,
         playouts: Option<*mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT>,
-        pnumrows: Option<*mut u32>,
-        prowsizeinbytes: Option<*mut u64>,
-        ptotalbytes: Option<*mut u64>,
+        pnumrows: Option<*mut UINT>,
+        prowsizeinbytes: Option<*mut UINT64>,
+        ptotalbytes: Option<*mut UINT64>,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).GetCopyableFootprints)(
@@ -4794,11 +3950,11 @@ impl ID3D12Device {
     pub unsafe fn GetResourceTiling<P0>(
         &self,
         ptiledresource: P0,
-        pnumtilesforentireresource: Option<*mut u32>,
+        pnumtilesforentireresource: Option<*mut UINT>,
         ppackedmipdesc: Option<*mut D3D12_PACKED_MIP_INFO>,
         pstandardtileshapefornonpackedmips: Option<*mut D3D12_TILE_SHAPE>,
-        pnumsubresourcetilings: Option<*mut u32>,
-        firstsubresourcetilingtoget: u32,
+        pnumsubresourcetilings: Option<*mut UINT>,
+        firstsubresourcetilingtoget: UINT,
         psubresourcetilingsfornonpackedmips: *mut D3D12_SUBRESOURCE_TILING,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
@@ -4830,60 +3986,60 @@ impl ID3D12Device {
 #[repr(C)]
 pub struct ID3D12Device_Vtbl {
     pub base__: ID3D12Object_Vtbl,
-    pub GetNodeCount: unsafe extern "system" fn(*mut core::ffi::c_void) -> u32,
+    pub GetNodeCount: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT,
     pub CreateCommandQueue: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_COMMAND_QUEUE_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateCommandAllocator: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         D3D12_COMMAND_LIST_TYPE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateGraphicsPipelineState: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_GRAPHICS_PIPELINE_STATE_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateComputePipelineState: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_COMPUTE_PIPELINE_STATE_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateCommandList: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         D3D12_COMMAND_LIST_TYPE,
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CheckFeatureSupport: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         D3D12_FEATURE,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
     ) -> windows_core::HRESULT,
     pub CreateDescriptorHeap: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_DESCRIPTOR_HEAP_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub GetDescriptorHandleIncrementSize:
-        unsafe extern "system" fn(*mut core::ffi::c_void, D3D12_DESCRIPTOR_HEAP_TYPE) -> u32,
+        unsafe extern "system" fn(*mut core::ffi::c_void, D3D12_DESCRIPTOR_HEAP_TYPE) -> UINT,
     pub CreateRootSignature: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const core::ffi::c_void,
-        usize,
-        *const windows_core::GUID,
+        SIZE_T,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateConstantBufferView: unsafe extern "system" fn(
@@ -4923,17 +4079,17 @@ pub struct ID3D12Device_Vtbl {
     ),
     pub CopyDescriptors: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_CPU_DESCRIPTOR_HANDLE,
-        *const u32,
-        u32,
+        *const UINT,
+        UINT,
         *const D3D12_CPU_DESCRIPTOR_HANDLE,
-        *const u32,
+        *const UINT,
         D3D12_DESCRIPTOR_HEAP_TYPE,
     ),
     pub CopyDescriptorsSimple: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         D3D12_CPU_DESCRIPTOR_HANDLE,
         D3D12_CPU_DESCRIPTOR_HANDLE,
         D3D12_DESCRIPTOR_HEAP_TYPE,
@@ -4941,14 +4097,14 @@ pub struct ID3D12Device_Vtbl {
     pub GetResourceAllocationInfo: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut D3D12_RESOURCE_ALLOCATION_INFO,
-        u32,
-        u32,
+        UINT,
+        UINT,
         *const D3D12_RESOURCE_DESC,
     ),
     pub GetCustomHeapProperties: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut D3D12_HEAP_PROPERTIES,
-        u32,
+        UINT,
         D3D12_HEAP_TYPE,
     ),
     pub CreateCommittedResource: unsafe extern "system" fn(
@@ -4958,23 +4114,23 @@ pub struct ID3D12Device_Vtbl {
         *const D3D12_RESOURCE_DESC,
         D3D12_RESOURCE_STATES,
         *const D3D12_CLEAR_VALUE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateHeap: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_HEAP_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreatePlacedResource: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         *const D3D12_RESOURCE_DESC,
         D3D12_RESOURCE_STATES,
         *const D3D12_CLEAR_VALUE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateReservedResource: unsafe extern "system" fn(
@@ -4982,44 +4138,44 @@ pub struct ID3D12Device_Vtbl {
         *const D3D12_RESOURCE_DESC,
         D3D12_RESOURCE_STATES,
         *const D3D12_CLEAR_VALUE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateSharedHandle: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         *const SECURITY_ATTRIBUTES,
-        u32,
+        DWORD,
         windows_core::PCWSTR,
         *mut HANDLE,
     ) -> windows_core::HRESULT,
     pub OpenSharedHandle: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         HANDLE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub OpenSharedHandleByName: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::PCWSTR,
-        u32,
+        DWORD,
         *mut HANDLE,
     ) -> windows_core::HRESULT,
     pub MakeResident: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub Evict: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub CreateFence: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         D3D12_FENCE_FLAGS,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub GetDeviceRemovedReason:
@@ -5027,18 +4183,18 @@ pub struct ID3D12Device_Vtbl {
     pub GetCopyableFootprints: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_RESOURCE_DESC,
-        u32,
-        u32,
-        u64,
+        UINT,
+        UINT,
+        UINT64,
         *mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
-        *mut u32,
-        *mut u64,
-        *mut u64,
+        *mut UINT,
+        *mut UINT64,
+        *mut UINT64,
     ),
     pub CreateQueryHeap: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_QUERY_HEAP_DESC,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub SetStablePowerState: unsafe extern "system" fn(
@@ -5049,22 +4205,21 @@ pub struct ID3D12Device_Vtbl {
         *mut core::ffi::c_void,
         *const D3D12_COMMAND_SIGNATURE_DESC,
         *mut core::ffi::c_void,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub GetResourceTiling: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        *mut u32,
+        *mut UINT,
         *mut D3D12_PACKED_MIP_INFO,
         *mut D3D12_TILE_SHAPE,
-        *mut u32,
-        u32,
+        *mut UINT,
+        UINT,
         *mut D3D12_SUBRESOURCE_TILING,
     ),
     pub GetAdapterLuid: unsafe extern "system" fn(*mut core::ffi::c_void, *mut LUID),
 }
-impl windows_core::RuntimeName for ID3D12Device {}
 windows_core::imp::define_interface!(
     ID3D12DeviceChild,
     ID3D12DeviceChild_Vtbl,
@@ -5082,7 +4237,6 @@ pub struct ID3D12DeviceChild_Vtbl {
     pub base__: ID3D12Object_Vtbl,
     GetDevice: usize,
 }
-impl windows_core::RuntimeName for ID3D12DeviceChild {}
 windows_core::imp::define_interface!(
     ID3D12Fence,
     ID3D12Fence_Vtbl,
@@ -5102,23 +4256,27 @@ windows_core::imp::interface_hierarchy!(
     ID3D12Pageable
 );
 impl ID3D12Fence {
-    pub unsafe fn GetCompletedValue(&self) -> u64 {
+    pub unsafe fn GetCompletedValue(&self) -> UINT64 {
         unsafe {
             (windows_core::Interface::vtable(self).GetCompletedValue)(
                 windows_core::Interface::as_raw(self),
             )
         }
     }
-    pub unsafe fn SetEventOnCompletion(&self, value: u64, hevent: HANDLE) -> windows_core::HRESULT {
+    pub unsafe fn SetEventOnCompletion(
+        &self,
+        value: UINT64,
+        hevent: HANDLE,
+    ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).SetEventOnCompletion)(
                 windows_core::Interface::as_raw(self),
                 value,
-                hevent,
+                hevent as _,
             )
         }
     }
-    pub unsafe fn Signal(&self, value: u64) -> windows_core::HRESULT {
+    pub unsafe fn Signal(&self, value: UINT64) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).Signal)(
                 windows_core::Interface::as_raw(self),
@@ -5130,12 +4288,11 @@ impl ID3D12Fence {
 #[repr(C)]
 pub struct ID3D12Fence_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
-    pub GetCompletedValue: unsafe extern "system" fn(*mut core::ffi::c_void) -> u64,
+    pub GetCompletedValue: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT64,
     pub SetEventOnCompletion:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u64, HANDLE) -> windows_core::HRESULT,
-    pub Signal: unsafe extern "system" fn(*mut core::ffi::c_void, u64) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT64, HANDLE) -> windows_core::HRESULT,
+    pub Signal: unsafe extern "system" fn(*mut core::ffi::c_void, UINT64) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for ID3D12Fence {}
 windows_core::imp::define_interface!(
     ID3D12GraphicsCommandList,
     ID3D12GraphicsCommandList_Vtbl,
@@ -5186,10 +4343,10 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn DrawInstanced(
         &self,
-        vertexcountperinstance: u32,
-        instancecount: u32,
-        startvertexlocation: u32,
-        startinstancelocation: u32,
+        vertexcountperinstance: UINT,
+        instancecount: UINT,
+        startvertexlocation: UINT,
+        startinstancelocation: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).DrawInstanced)(
@@ -5203,11 +4360,11 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn DrawIndexedInstanced(
         &self,
-        indexcountperinstance: u32,
-        instancecount: u32,
-        startindexlocation: u32,
-        basevertexlocation: i32,
-        startinstancelocation: u32,
+        indexcountperinstance: UINT,
+        instancecount: UINT,
+        startindexlocation: UINT,
+        basevertexlocation: INT,
+        startinstancelocation: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).DrawIndexedInstanced)(
@@ -5222,9 +4379,9 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn Dispatch(
         &self,
-        threadgroupcountx: u32,
-        threadgroupcounty: u32,
-        threadgroupcountz: u32,
+        threadgroupcountx: UINT,
+        threadgroupcounty: UINT,
+        threadgroupcountz: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).Dispatch)(
@@ -5238,10 +4395,10 @@ impl ID3D12GraphicsCommandList {
     pub unsafe fn CopyBufferRegion<P0, P2>(
         &self,
         pdstbuffer: P0,
-        dstoffset: u64,
+        dstoffset: UINT64,
         psrcbuffer: P2,
-        srcoffset: u64,
-        numbytes: u64,
+        srcoffset: UINT64,
+        numbytes: UINT64,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
         P2: windows_core::Param<ID3D12Resource>,
@@ -5260,9 +4417,9 @@ impl ID3D12GraphicsCommandList {
     pub unsafe fn CopyTextureRegion(
         &self,
         pdst: *const D3D12_TEXTURE_COPY_LOCATION,
-        dstx: u32,
-        dsty: u32,
-        dstz: u32,
+        dstx: UINT,
+        dsty: UINT,
+        dstz: UINT,
         psrc: *const D3D12_TEXTURE_COPY_LOCATION,
         psrcbox: Option<*const D3D12_BOX>,
     ) {
@@ -5297,7 +4454,7 @@ impl ID3D12GraphicsCommandList {
         ptileregionstartcoordinate: *const D3D12_TILED_RESOURCE_COORDINATE,
         ptileregionsize: *const D3D12_TILE_REGION_SIZE,
         pbuffer: P3,
-        bufferstartoffsetinbytes: u64,
+        bufferstartoffsetinbytes: UINT64,
         flags: D3D12_TILE_COPY_FLAGS,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
@@ -5318,9 +4475,9 @@ impl ID3D12GraphicsCommandList {
     pub unsafe fn ResolveSubresource<P0, P2>(
         &self,
         pdstresource: P0,
-        dstsubresource: u32,
+        dstsubresource: UINT,
         psrcresource: P2,
-        srcsubresource: u32,
+        srcsubresource: UINT,
         format: DXGI_FORMAT,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
@@ -5345,33 +4502,33 @@ impl ID3D12GraphicsCommandList {
             );
         }
     }
-    pub unsafe fn RSSetViewports(&self, pviewports: &[D3D12_VIEWPORT]) {
+    pub unsafe fn RSSetViewports(&self, numviewports: UINT, pviewports: *const D3D12_VIEWPORT) {
         unsafe {
             (windows_core::Interface::vtable(self).RSSetViewports)(
                 windows_core::Interface::as_raw(self),
-                pviewports.len().try_into().unwrap(),
-                pviewports.as_ptr(),
+                numviewports,
+                pviewports,
             );
         }
     }
-    pub unsafe fn RSSetScissorRects(&self, prects: &[D3D12_RECT]) {
+    pub unsafe fn RSSetScissorRects(&self, numrects: UINT, prects: *const D3D12_RECT) {
         unsafe {
             (windows_core::Interface::vtable(self).RSSetScissorRects)(
                 windows_core::Interface::as_raw(self),
-                prects.len().try_into().unwrap(),
-                prects.as_ptr(),
+                numrects,
+                prects,
             );
         }
     }
-    pub unsafe fn OMSetBlendFactor(&self, blendfactor: Option<&[f32; 4]>) {
+    pub unsafe fn OMSetBlendFactor(&self, blendfactor: Option<*const FLOAT>) {
         unsafe {
             (windows_core::Interface::vtable(self).OMSetBlendFactor)(
                 windows_core::Interface::as_raw(self),
-                blendfactor.map_or(core::ptr::null(), |slice| slice.as_ptr()),
+                blendfactor.unwrap_or(core::mem::zeroed()) as _,
             );
         }
     }
-    pub unsafe fn OMSetStencilRef(&self, stencilref: u32) {
+    pub unsafe fn OMSetStencilRef(&self, stencilref: UINT) {
         unsafe {
             (windows_core::Interface::vtable(self).OMSetStencilRef)(
                 windows_core::Interface::as_raw(self),
@@ -5390,12 +4547,16 @@ impl ID3D12GraphicsCommandList {
             );
         }
     }
-    pub unsafe fn ResourceBarrier(&self, pbarriers: &[D3D12_RESOURCE_BARRIER]) {
+    pub unsafe fn ResourceBarrier(
+        &self,
+        numbarriers: UINT,
+        pbarriers: *const D3D12_RESOURCE_BARRIER,
+    ) {
         unsafe {
             (windows_core::Interface::vtable(self).ResourceBarrier)(
                 windows_core::Interface::as_raw(self),
-                pbarriers.len().try_into().unwrap(),
-                pbarriers.as_ptr(),
+                numbarriers,
+                pbarriers,
             );
         }
     }
@@ -5410,12 +4571,16 @@ impl ID3D12GraphicsCommandList {
             );
         }
     }
-    pub unsafe fn SetDescriptorHeaps(&self, ppdescriptorheaps: &[Option<ID3D12DescriptorHeap>]) {
+    pub unsafe fn SetDescriptorHeaps(
+        &self,
+        numdescriptorheaps: UINT,
+        ppdescriptorheaps: *const Option<ID3D12DescriptorHeap>,
+    ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetDescriptorHeaps)(
                 windows_core::Interface::as_raw(self),
-                ppdescriptorheaps.len().try_into().unwrap(),
-                core::mem::transmute(ppdescriptorheaps.as_ptr()),
+                numdescriptorheaps,
+                ppdescriptorheaps as _,
             );
         }
     }
@@ -5443,7 +4608,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRootDescriptorTable(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         basedescriptor: D3D12_GPU_DESCRIPTOR_HANDLE,
     ) {
         unsafe {
@@ -5456,7 +4621,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRootDescriptorTable(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         basedescriptor: D3D12_GPU_DESCRIPTOR_HANDLE,
     ) {
         unsafe {
@@ -5469,9 +4634,9 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRoot32BitConstant(
         &self,
-        rootparameterindex: u32,
-        srcdata: u32,
-        destoffsetin32bitvalues: u32,
+        rootparameterindex: UINT,
+        srcdata: UINT,
+        destoffsetin32bitvalues: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetComputeRoot32BitConstant)(
@@ -5484,9 +4649,9 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRoot32BitConstant(
         &self,
-        rootparameterindex: u32,
-        srcdata: u32,
-        destoffsetin32bitvalues: u32,
+        rootparameterindex: UINT,
+        srcdata: UINT,
+        destoffsetin32bitvalues: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetGraphicsRoot32BitConstant)(
@@ -5499,10 +4664,10 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRoot32BitConstants(
         &self,
-        rootparameterindex: u32,
-        num32bitvaluestoset: u32,
+        rootparameterindex: UINT,
+        num32bitvaluestoset: UINT,
         psrcdata: *const core::ffi::c_void,
-        destoffsetin32bitvalues: u32,
+        destoffsetin32bitvalues: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetComputeRoot32BitConstants)(
@@ -5516,10 +4681,10 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRoot32BitConstants(
         &self,
-        rootparameterindex: u32,
-        num32bitvaluestoset: u32,
+        rootparameterindex: UINT,
+        num32bitvaluestoset: UINT,
         psrcdata: *const core::ffi::c_void,
-        destoffsetin32bitvalues: u32,
+        destoffsetin32bitvalues: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetGraphicsRoot32BitConstants)(
@@ -5533,7 +4698,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRootConstantBufferView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5546,7 +4711,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRootConstantBufferView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5559,7 +4724,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRootShaderResourceView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5572,7 +4737,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRootShaderResourceView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5585,7 +4750,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetComputeRootUnorderedAccessView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5598,7 +4763,7 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetGraphicsRootUnorderedAccessView(
         &self,
-        rootparameterindex: u32,
+        rootparameterindex: UINT,
         bufferlocation: D3D12_GPU_VIRTUAL_ADDRESS,
     ) {
         unsafe {
@@ -5619,35 +4784,37 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn IASetVertexBuffers(
         &self,
-        startslot: u32,
-        pviews: Option<&[D3D12_VERTEX_BUFFER_VIEW]>,
+        startslot: UINT,
+        numviews: UINT,
+        pviews: Option<*const D3D12_VERTEX_BUFFER_VIEW>,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).IASetVertexBuffers)(
                 windows_core::Interface::as_raw(self),
                 startslot,
-                pviews.map_or(0, |slice| slice.len().try_into().unwrap()),
-                pviews.map_or(core::ptr::null(), |slice| slice.as_ptr()),
+                numviews,
+                pviews.unwrap_or(core::mem::zeroed()) as _,
             );
         }
     }
     pub unsafe fn SOSetTargets(
         &self,
-        startslot: u32,
-        pviews: Option<&[D3D12_STREAM_OUTPUT_BUFFER_VIEW]>,
+        startslot: UINT,
+        numviews: UINT,
+        pviews: Option<*const D3D12_STREAM_OUTPUT_BUFFER_VIEW>,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SOSetTargets)(
                 windows_core::Interface::as_raw(self),
                 startslot,
-                pviews.map_or(0, |slice| slice.len().try_into().unwrap()),
-                pviews.map_or(core::ptr::null(), |slice| slice.as_ptr()),
+                numviews,
+                pviews.unwrap_or(core::mem::zeroed()) as _,
             );
         }
     }
     pub unsafe fn OMSetRenderTargets(
         &self,
-        numrendertargetdescriptors: u32,
+        numrendertargetdescriptors: UINT,
         prendertargetdescriptors: Option<*const D3D12_CPU_DESCRIPTOR_HANDLE>,
         rtssinglehandletodescriptorrange: bool,
         pdepthstencildescriptor: Option<*const D3D12_CPU_DESCRIPTOR_HANDLE>,
@@ -5666,9 +4833,10 @@ impl ID3D12GraphicsCommandList {
         &self,
         depthstencilview: D3D12_CPU_DESCRIPTOR_HANDLE,
         clearflags: D3D12_CLEAR_FLAGS,
-        depth: f32,
-        stencil: u8,
-        prects: &[D3D12_RECT],
+        depth: FLOAT,
+        stencil: UINT8,
+        numrects: UINT,
+        prects: *const D3D12_RECT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).ClearDepthStencilView)(
@@ -5677,24 +4845,25 @@ impl ID3D12GraphicsCommandList {
                 clearflags,
                 depth,
                 stencil,
-                prects.len().try_into().unwrap(),
-                prects.as_ptr(),
+                numrects,
+                prects,
             );
         }
     }
     pub unsafe fn ClearRenderTargetView(
         &self,
         rendertargetview: D3D12_CPU_DESCRIPTOR_HANDLE,
-        colorrgba: &[f32; 4],
-        prects: &[D3D12_RECT],
+        colorrgba: *const FLOAT,
+        numrects: UINT,
+        prects: *const D3D12_RECT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).ClearRenderTargetView)(
                 windows_core::Interface::as_raw(self),
                 rendertargetview,
-                colorrgba.as_ptr(),
-                prects.len().try_into().unwrap(),
-                prects.as_ptr(),
+                colorrgba,
+                numrects,
+                prects,
             );
         }
     }
@@ -5703,8 +4872,9 @@ impl ID3D12GraphicsCommandList {
         viewgpuhandleincurrentheap: D3D12_GPU_DESCRIPTOR_HANDLE,
         viewcpuhandle: D3D12_CPU_DESCRIPTOR_HANDLE,
         presource: P2,
-        values: &[u32; 4],
-        prects: &[D3D12_RECT],
+        values: *const UINT,
+        numrects: UINT,
+        prects: *const D3D12_RECT,
     ) where
         P2: windows_core::Param<ID3D12Resource>,
     {
@@ -5714,9 +4884,9 @@ impl ID3D12GraphicsCommandList {
                 viewgpuhandleincurrentheap,
                 viewcpuhandle,
                 presource.param().abi(),
-                values.as_ptr(),
-                prects.len().try_into().unwrap(),
-                prects.as_ptr(),
+                values,
+                numrects,
+                prects,
             );
         }
     }
@@ -5725,8 +4895,9 @@ impl ID3D12GraphicsCommandList {
         viewgpuhandleincurrentheap: D3D12_GPU_DESCRIPTOR_HANDLE,
         viewcpuhandle: D3D12_CPU_DESCRIPTOR_HANDLE,
         presource: P2,
-        values: &[f32; 4],
-        prects: &[D3D12_RECT],
+        values: *const FLOAT,
+        numrects: UINT,
+        prects: *const D3D12_RECT,
     ) where
         P2: windows_core::Param<ID3D12Resource>,
     {
@@ -5736,9 +4907,9 @@ impl ID3D12GraphicsCommandList {
                 viewgpuhandleincurrentheap,
                 viewcpuhandle,
                 presource.param().abi(),
-                values.as_ptr(),
-                prects.len().try_into().unwrap(),
-                prects.as_ptr(),
+                values,
+                numrects,
+                prects,
             );
         }
     }
@@ -5757,7 +4928,7 @@ impl ID3D12GraphicsCommandList {
             );
         }
     }
-    pub unsafe fn BeginQuery<P0>(&self, pqueryheap: P0, r#type: D3D12_QUERY_TYPE, index: u32)
+    pub unsafe fn BeginQuery<P0>(&self, pqueryheap: P0, r#type: D3D12_QUERY_TYPE, index: UINT)
     where
         P0: windows_core::Param<ID3D12QueryHeap>,
     {
@@ -5770,7 +4941,7 @@ impl ID3D12GraphicsCommandList {
             );
         }
     }
-    pub unsafe fn EndQuery<P0>(&self, pqueryheap: P0, r#type: D3D12_QUERY_TYPE, index: u32)
+    pub unsafe fn EndQuery<P0>(&self, pqueryheap: P0, r#type: D3D12_QUERY_TYPE, index: UINT)
     where
         P0: windows_core::Param<ID3D12QueryHeap>,
     {
@@ -5787,10 +4958,10 @@ impl ID3D12GraphicsCommandList {
         &self,
         pqueryheap: P0,
         r#type: D3D12_QUERY_TYPE,
-        startindex: u32,
-        numqueries: u32,
+        startindex: UINT,
+        numqueries: UINT,
         pdestinationbuffer: P4,
-        aligneddestinationbufferoffset: u64,
+        aligneddestinationbufferoffset: UINT64,
     ) where
         P0: windows_core::Param<ID3D12QueryHeap>,
         P4: windows_core::Param<ID3D12Resource>,
@@ -5810,7 +4981,7 @@ impl ID3D12GraphicsCommandList {
     pub unsafe fn SetPredication<P0>(
         &self,
         pbuffer: P0,
-        alignedbufferoffset: u64,
+        alignedbufferoffset: UINT64,
         operation: D3D12_PREDICATION_OP,
     ) where
         P0: windows_core::Param<ID3D12Resource>,
@@ -5826,9 +4997,9 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn SetMarker(
         &self,
-        metadata: u32,
+        metadata: UINT,
         pdata: Option<*const core::ffi::c_void>,
-        size: u32,
+        size: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).SetMarker)(
@@ -5841,9 +5012,9 @@ impl ID3D12GraphicsCommandList {
     }
     pub unsafe fn BeginEvent(
         &self,
-        metadata: u32,
+        metadata: UINT,
         pdata: Option<*const core::ffi::c_void>,
-        size: u32,
+        size: UINT,
     ) {
         unsafe {
             (windows_core::Interface::vtable(self).BeginEvent)(
@@ -5862,11 +5033,11 @@ impl ID3D12GraphicsCommandList {
     pub unsafe fn ExecuteIndirect<P0, P2, P4>(
         &self,
         pcommandsignature: P0,
-        maxcommandcount: u32,
+        maxcommandcount: UINT,
         pargumentbuffer: P2,
-        argumentbufferoffset: u64,
+        argumentbufferoffset: UINT64,
         pcountbuffer: P4,
-        countbufferoffset: u64,
+        countbufferoffset: UINT64,
     ) where
         P0: windows_core::Param<ID3D12CommandSignature>,
         P2: windows_core::Param<ID3D12Resource>,
@@ -5895,24 +5066,24 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub ClearState: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void),
-    pub DrawInstanced: unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, u32, u32),
+    pub DrawInstanced: unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT, UINT, UINT),
     pub DrawIndexedInstanced:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, u32, i32, u32),
-    pub Dispatch: unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT, UINT, INT, UINT),
+    pub Dispatch: unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT, UINT),
     pub CopyBufferRegion: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         *mut core::ffi::c_void,
-        u64,
-        u64,
+        UINT64,
+        UINT64,
     ),
     pub CopyTextureRegion: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const D3D12_TEXTURE_COPY_LOCATION,
-        u32,
-        u32,
-        u32,
+        UINT,
+        UINT,
+        UINT,
         *const D3D12_TEXTURE_COPY_LOCATION,
         *const D3D12_BOX,
     ),
@@ -5927,76 +5098,86 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         *const D3D12_TILED_RESOURCE_COORDINATE,
         *const D3D12_TILE_REGION_SIZE,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         D3D12_TILE_COPY_FLAGS,
     ),
     pub ResolveSubresource: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         DXGI_FORMAT,
     ),
     pub IASetPrimitiveTopology:
         unsafe extern "system" fn(*mut core::ffi::c_void, D3D12_PRIMITIVE_TOPOLOGY),
     pub RSSetViewports:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const D3D12_VIEWPORT),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const D3D12_VIEWPORT),
     pub RSSetScissorRects:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const D3D12_RECT),
-    pub OMSetBlendFactor: unsafe extern "system" fn(*mut core::ffi::c_void, *const f32),
-    pub OMSetStencilRef: unsafe extern "system" fn(*mut core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const D3D12_RECT),
+    pub OMSetBlendFactor: unsafe extern "system" fn(*mut core::ffi::c_void, *const FLOAT),
+    pub OMSetStencilRef: unsafe extern "system" fn(*mut core::ffi::c_void, UINT),
     pub SetPipelineState: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void),
     pub ResourceBarrier:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const D3D12_RESOURCE_BARRIER),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const D3D12_RESOURCE_BARRIER),
     pub ExecuteBundle: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void),
     pub SetDescriptorHeaps:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const *mut core::ffi::c_void),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const *mut core::ffi::c_void),
     pub SetComputeRootSignature:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void),
     pub SetGraphicsRootSignature:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void),
     pub SetComputeRootDescriptorTable:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_DESCRIPTOR_HANDLE),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_DESCRIPTOR_HANDLE),
     pub SetGraphicsRootDescriptorTable:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_DESCRIPTOR_HANDLE),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_DESCRIPTOR_HANDLE),
     pub SetComputeRoot32BitConstant:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT, UINT),
     pub SetGraphicsRoot32BitConstant:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, u32),
-    pub SetComputeRoot32BitConstants:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, *const core::ffi::c_void, u32),
-    pub SetGraphicsRoot32BitConstants:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32, *const core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT, UINT),
+    pub SetComputeRoot32BitConstants: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT,
+        UINT,
+        *const core::ffi::c_void,
+        UINT,
+    ),
+    pub SetGraphicsRoot32BitConstants: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT,
+        UINT,
+        *const core::ffi::c_void,
+        UINT,
+    ),
     pub SetComputeRootConstantBufferView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub SetGraphicsRootConstantBufferView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub SetComputeRootShaderResourceView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub SetGraphicsRootShaderResourceView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub SetComputeRootUnorderedAccessView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub SetGraphicsRootUnorderedAccessView:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, D3D12_GPU_VIRTUAL_ADDRESS),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, D3D12_GPU_VIRTUAL_ADDRESS),
     pub IASetIndexBuffer:
         unsafe extern "system" fn(*mut core::ffi::c_void, *const D3D12_INDEX_BUFFER_VIEW),
     pub IASetVertexBuffers: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
-        u32,
+        UINT,
+        UINT,
         *const D3D12_VERTEX_BUFFER_VIEW,
     ),
     pub SOSetTargets: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
-        u32,
+        UINT,
+        UINT,
         *const D3D12_STREAM_OUTPUT_BUFFER_VIEW,
     ),
     pub OMSetRenderTargets: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_CPU_DESCRIPTOR_HANDLE,
         windows_core::BOOL,
         *const D3D12_CPU_DESCRIPTOR_HANDLE,
@@ -6005,16 +5186,16 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         *mut core::ffi::c_void,
         D3D12_CPU_DESCRIPTOR_HANDLE,
         D3D12_CLEAR_FLAGS,
-        f32,
-        u8,
-        u32,
+        FLOAT,
+        UINT8,
+        UINT,
         *const D3D12_RECT,
     ),
     pub ClearRenderTargetView: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         D3D12_CPU_DESCRIPTOR_HANDLE,
-        *const f32,
-        u32,
+        *const FLOAT,
+        UINT,
         *const D3D12_RECT,
     ),
     pub ClearUnorderedAccessViewUint: unsafe extern "system" fn(
@@ -6022,8 +5203,8 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         D3D12_GPU_DESCRIPTOR_HANDLE,
         D3D12_CPU_DESCRIPTOR_HANDLE,
         *mut core::ffi::c_void,
-        *const u32,
-        u32,
+        *const UINT,
+        UINT,
         *const D3D12_RECT,
     ),
     pub ClearUnorderedAccessViewFloat: unsafe extern "system" fn(
@@ -6031,8 +5212,8 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         D3D12_GPU_DESCRIPTOR_HANDLE,
         D3D12_CPU_DESCRIPTOR_HANDLE,
         *mut core::ffi::c_void,
-        *const f32,
-        u32,
+        *const FLOAT,
+        UINT,
         *const D3D12_RECT,
     ),
     pub DiscardResource: unsafe extern "system" fn(
@@ -6044,45 +5225,44 @@ pub struct ID3D12GraphicsCommandList_Vtbl {
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         D3D12_QUERY_TYPE,
-        u32,
+        UINT,
     ),
     pub EndQuery: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         D3D12_QUERY_TYPE,
-        u32,
+        UINT,
     ),
     pub ResolveQueryData: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         D3D12_QUERY_TYPE,
-        u32,
-        u32,
+        UINT,
+        UINT,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
     ),
     pub SetPredication: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         D3D12_PREDICATION_OP,
     ),
     pub SetMarker:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const core::ffi::c_void, UINT),
     pub BeginEvent:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const core::ffi::c_void, u32),
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const core::ffi::c_void, UINT),
     pub EndEvent: unsafe extern "system" fn(*mut core::ffi::c_void),
     pub ExecuteIndirect: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
     ),
 }
-impl windows_core::RuntimeName for ID3D12GraphicsCommandList {}
 windows_core::imp::define_interface!(
     ID3D12Heap,
     ID3D12Heap_Vtbl,
@@ -6106,7 +5286,6 @@ pub struct ID3D12Heap_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
     GetDesc: usize,
 }
-impl windows_core::RuntimeName for ID3D12Heap {}
 windows_core::imp::define_interface!(
     ID3D12InfoQueue,
     ID3D12InfoQueue_Vtbl,
@@ -6123,9 +5302,9 @@ impl ID3D12InfoQueue {
     }
     pub unsafe fn GetMessage(
         &self,
-        messageindex: u64,
+        messageindex: UINT64,
         pmessage: Option<*mut D3D12_MESSAGE>,
-        pmessagebytelength: *mut usize,
+        pmessagebytelength: *mut SIZE_T,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).GetMessage)(
@@ -6136,7 +5315,7 @@ impl ID3D12InfoQueue {
             )
         }
     }
-    pub unsafe fn GetNumStoredMessagesAllowedByRetrievalFilter(&self) -> u64 {
+    pub unsafe fn GetNumStoredMessagesAllowedByRetrievalFilter(&self) -> UINT64 {
         unsafe {
             (windows_core::Interface::vtable(self).GetNumStoredMessagesAllowedByRetrievalFilter)(
                 windows_core::Interface::as_raw(self),
@@ -6151,15 +5330,15 @@ pub struct ID3D12InfoQueue_Vtbl {
     pub ClearStoredMessages: unsafe extern "system" fn(*mut core::ffi::c_void),
     pub GetMessage: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u64,
+        UINT64,
         *mut D3D12_MESSAGE,
-        *mut usize,
+        *mut SIZE_T,
     ) -> windows_core::HRESULT,
     GetNumMessagesAllowedByStorageFilter: usize,
     GetNumMessagesDeniedByStorageFilter: usize,
     GetNumStoredMessages: usize,
     pub GetNumStoredMessagesAllowedByRetrievalFilter:
-        unsafe extern "system" fn(*mut core::ffi::c_void) -> u64,
+        unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT64,
     GetNumMessagesDiscardedByMessageCountLimit: usize,
     GetMessageCountLimit: usize,
     AddStorageFilterEntries: usize,
@@ -6189,7 +5368,6 @@ pub struct ID3D12InfoQueue_Vtbl {
     SetMuteDebugOutput: usize,
     GetMuteDebugOutput: usize,
 }
-impl windows_core::RuntimeName for ID3D12InfoQueue {}
 windows_core::imp::define_interface!(
     ID3D12Object,
     ID3D12Object_Vtbl,
@@ -6204,7 +5382,6 @@ pub struct ID3D12Object_Vtbl {
     SetPrivateDataInterface: usize,
     SetName: usize,
 }
-impl windows_core::RuntimeName for ID3D12Object {}
 windows_core::imp::define_interface!(
     ID3D12Pageable,
     ID3D12Pageable_Vtbl,
@@ -6226,7 +5403,6 @@ windows_core::imp::interface_hierarchy!(
 pub struct ID3D12Pageable_Vtbl {
     pub base__: ID3D12DeviceChild_Vtbl,
 }
-impl windows_core::RuntimeName for ID3D12Pageable {}
 windows_core::imp::define_interface!(
     ID3D12PipelineState,
     ID3D12PipelineState_Vtbl,
@@ -6253,7 +5429,7 @@ impl ID3D12PipelineState {
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -6265,7 +5441,6 @@ pub struct ID3D12PipelineState_Vtbl {
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for ID3D12PipelineState {}
 windows_core::imp::define_interface!(
     ID3D12QueryHeap,
     ID3D12QueryHeap_Vtbl,
@@ -6288,7 +5463,6 @@ windows_core::imp::interface_hierarchy!(
 pub struct ID3D12QueryHeap_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
 }
-impl windows_core::RuntimeName for ID3D12QueryHeap {}
 windows_core::imp::define_interface!(
     ID3D12Resource,
     ID3D12Resource_Vtbl,
@@ -6310,20 +5484,20 @@ windows_core::imp::interface_hierarchy!(
 impl ID3D12Resource {
     pub unsafe fn Map(
         &self,
-        subresource: u32,
+        subresource: UINT,
         preadrange: Option<*const D3D12_RANGE>,
-        ppdata: *mut *mut core::ffi::c_void,
+        ppdata: Option<*mut *mut core::ffi::c_void>,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).Map)(
                 windows_core::Interface::as_raw(self),
                 subresource,
                 preadrange.unwrap_or(core::mem::zeroed()) as _,
-                ppdata as _,
+                ppdata.unwrap_or(core::mem::zeroed()) as _,
             )
         }
     }
-    pub unsafe fn Unmap(&self, subresource: u32, pwrittenrange: Option<*const D3D12_RANGE>) {
+    pub unsafe fn Unmap(&self, subresource: UINT, pwrittenrange: Option<*const D3D12_RANGE>) {
         unsafe {
             (windows_core::Interface::vtable(self).Unmap)(
                 windows_core::Interface::as_raw(self),
@@ -6351,11 +5525,11 @@ impl ID3D12Resource {
     }
     pub unsafe fn WriteToSubresource(
         &self,
-        dstsubresource: u32,
+        dstsubresource: UINT,
         pdstbox: Option<*const D3D12_BOX>,
         psrcdata: *const core::ffi::c_void,
-        srcrowpitch: u32,
-        srcdepthpitch: u32,
+        srcrowpitch: UINT,
+        srcdepthpitch: UINT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).WriteToSubresource)(
@@ -6371,9 +5545,9 @@ impl ID3D12Resource {
     pub unsafe fn ReadFromSubresource(
         &self,
         pdstdata: *mut core::ffi::c_void,
-        dstrowpitch: u32,
-        dstdepthpitch: u32,
-        srcsubresource: u32,
+        dstrowpitch: UINT,
+        dstdepthpitch: UINT,
+        srcsubresource: UINT,
         psrcbox: Option<*const D3D12_BOX>,
     ) -> windows_core::HRESULT {
         unsafe {
@@ -6406,28 +5580,28 @@ pub struct ID3D12Resource_Vtbl {
     pub base__: ID3D12Pageable_Vtbl,
     pub Map: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_RANGE,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    pub Unmap: unsafe extern "system" fn(*mut core::ffi::c_void, u32, *const D3D12_RANGE),
+    pub Unmap: unsafe extern "system" fn(*mut core::ffi::c_void, UINT, *const D3D12_RANGE),
     pub GetDesc: unsafe extern "system" fn(*mut core::ffi::c_void, *mut D3D12_RESOURCE_DESC),
     pub GetGPUVirtualAddress:
         unsafe extern "system" fn(*mut core::ffi::c_void) -> D3D12_GPU_VIRTUAL_ADDRESS,
     pub WriteToSubresource: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *const D3D12_BOX,
         *const core::ffi::c_void,
-        u32,
-        u32,
+        UINT,
+        UINT,
     ) -> windows_core::HRESULT,
     pub ReadFromSubresource: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
-        u32,
-        u32,
-        u32,
+        UINT,
+        UINT,
+        UINT,
         *const D3D12_BOX,
     ) -> windows_core::HRESULT,
     pub GetHeapProperties: unsafe extern "system" fn(
@@ -6436,7 +5610,6 @@ pub struct ID3D12Resource_Vtbl {
         *mut D3D12_HEAP_FLAGS,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for ID3D12Resource {}
 windows_core::imp::define_interface!(
     ID3D12RootSignature,
     ID3D12RootSignature_Vtbl,
@@ -6458,7 +5631,6 @@ windows_core::imp::interface_hierarchy!(
 pub struct ID3D12RootSignature_Vtbl {
     pub base__: ID3D12DeviceChild_Vtbl,
 }
-impl windows_core::RuntimeName for ID3D12RootSignature {}
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 pub const IDC_CROSS: windows_core::PCWSTR = windows_core::PCWSTR(32515 as _);
 pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);
@@ -6484,48 +5656,47 @@ impl IDWriteFactory {
         unsafe {
             (windows_core::Interface::vtable(self).GetSystemFontCollection)(
                 windows_core::Interface::as_raw(self),
-                core::mem::transmute(fontcollection),
+                fontcollection as _,
                 checkforupdates.into(),
             )
         }
     }
-    pub unsafe fn CreateTextFormat<P0, P1, P6>(
+    pub unsafe fn CreateTextFormat<P1>(
         &self,
-        fontfamilyname: P0,
+        fontfamilyname: *const WCHAR,
         fontcollection: P1,
         fontweight: DWRITE_FONT_WEIGHT,
         fontstyle: DWRITE_FONT_STYLE,
         fontstretch: DWRITE_FONT_STRETCH,
-        fontsize: f32,
-        localename: P6,
+        fontsize: FLOAT,
+        localename: *const WCHAR,
     ) -> windows_core::Result<IDWriteTextFormat>
     where
-        P0: windows_core::Param<windows_core::PCWSTR>,
         P1: windows_core::Param<IDWriteFontCollection>,
-        P6: windows_core::Param<windows_core::PCWSTR>,
     {
         unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateTextFormat)(
                 windows_core::Interface::as_raw(self),
-                fontfamilyname.param().abi(),
+                fontfamilyname,
                 fontcollection.param().abi(),
                 fontweight,
                 fontstyle,
                 fontstretch,
                 fontsize,
-                localename.param().abi(),
+                localename,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateTextLayout<P2>(
         &self,
-        string: &[u16],
+        string: *const WCHAR,
+        stringlength: UINT32,
         textformat: P2,
-        maxwidth: f32,
-        maxheight: f32,
+        maxwidth: FLOAT,
+        maxheight: FLOAT,
     ) -> windows_core::Result<IDWriteTextLayout>
     where
         P2: windows_core::Param<IDWriteTextFormat>,
@@ -6534,14 +5705,14 @@ impl IDWriteFactory {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateTextLayout)(
                 windows_core::Interface::as_raw(self),
-                string.as_ptr(),
-                string.len().try_into().unwrap(),
+                string,
+                stringlength,
                 textformat.param().abi(),
                 maxwidth,
                 maxheight,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -6566,24 +5737,24 @@ pub struct IDWriteFactory_Vtbl {
     UnregisterFontFileLoader: usize,
     pub CreateTextFormat: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        windows_core::PCWSTR,
+        *const WCHAR,
         *mut core::ffi::c_void,
         DWRITE_FONT_WEIGHT,
         DWRITE_FONT_STYLE,
         DWRITE_FONT_STRETCH,
-        f32,
-        windows_core::PCWSTR,
+        FLOAT,
+        *const WCHAR,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     CreateTypography: usize,
     GetGdiInterop: usize,
     pub CreateTextLayout: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        *const u16,
-        u32,
+        *const WCHAR,
+        UINT32,
         *mut core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     CreateGdiCompatibleTextLayout: usize,
@@ -6592,7 +5763,6 @@ pub struct IDWriteFactory_Vtbl {
     CreateNumberSubstitution: usize,
     CreateGlyphRunAnalysis: usize,
 }
-impl windows_core::RuntimeName for IDWriteFactory {}
 windows_core::imp::define_interface!(
     IDWriteFactory1,
     IDWriteFactory1_Vtbl,
@@ -6611,7 +5781,6 @@ pub struct IDWriteFactory1_Vtbl {
     GetEudcFontCollection: usize,
     CreateCustomRenderingParams: usize,
 }
-impl windows_core::RuntimeName for IDWriteFactory1 {}
 windows_core::imp::define_interface!(
     IDWriteFactory2,
     IDWriteFactory2_Vtbl,
@@ -6638,8 +5807,8 @@ impl IDWriteFactory2 {
         measuringmode: DWRITE_MEASURING_MODE,
         gridfitmode: DWRITE_GRID_FIT_MODE,
         antialiasmode: DWRITE_TEXT_ANTIALIAS_MODE,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
+        baselineoriginx: FLOAT,
+        baselineoriginy: FLOAT,
     ) -> windows_core::Result<IDWriteGlyphRunAnalysis> {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -6655,7 +5824,7 @@ impl IDWriteFactory2 {
                 baselineoriginy,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -6674,12 +5843,11 @@ pub struct IDWriteFactory2_Vtbl {
         DWRITE_MEASURING_MODE,
         DWRITE_GRID_FIT_MODE,
         DWRITE_TEXT_ANTIALIAS_MODE,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDWriteFactory2 {}
 windows_core::imp::define_interface!(
     IDWriteFont,
     IDWriteFont_Vtbl,
@@ -6694,7 +5862,7 @@ impl IDWriteFont {
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -6716,7 +5884,6 @@ pub struct IDWriteFont_Vtbl {
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDWriteFont {}
 windows_core::imp::define_interface!(
     IDWriteFontCollection,
     IDWriteFontCollection_Vtbl,
@@ -6724,7 +5891,7 @@ windows_core::imp::define_interface!(
 );
 windows_core::imp::interface_hierarchy!(IDWriteFontCollection, windows_core::IUnknown);
 impl IDWriteFontCollection {
-    pub unsafe fn GetFontFamily(&self, index: u32) -> windows_core::Result<IDWriteFontFamily> {
+    pub unsafe fn GetFontFamily(&self, index: UINT32) -> windows_core::Result<IDWriteFontFamily> {
         unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).GetFontFamily)(
@@ -6732,22 +5899,19 @@ impl IDWriteFontCollection {
                 index,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
-    pub unsafe fn FindFamilyName<P0>(
+    pub unsafe fn FindFamilyName(
         &self,
-        familyname: P0,
-        index: *mut u32,
+        familyname: *const WCHAR,
+        index: *mut UINT32,
         exists: *mut windows_core::BOOL,
-    ) -> windows_core::HRESULT
-    where
-        P0: windows_core::Param<windows_core::PCWSTR>,
-    {
+    ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).FindFamilyName)(
                 windows_core::Interface::as_raw(self),
-                familyname.param().abi(),
+                familyname,
                 index as _,
                 exists as _,
             )
@@ -6760,18 +5924,17 @@ pub struct IDWriteFontCollection_Vtbl {
     GetFontFamilyCount: usize,
     pub GetFontFamily: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT32,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub FindFamilyName: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        windows_core::PCWSTR,
-        *mut u32,
+        *const WCHAR,
+        *mut UINT32,
         *mut windows_core::BOOL,
     ) -> windows_core::HRESULT,
     GetFontFromFontFace: usize,
 }
-impl windows_core::RuntimeName for IDWriteFontCollection {}
 windows_core::imp::define_interface!(
     IDWriteFontFace,
     IDWriteFontFace_Vtbl,
@@ -6807,7 +5970,6 @@ pub struct IDWriteFontFace_Vtbl {
     GetGdiCompatibleMetrics: usize,
     GetGdiCompatibleGlyphMetrics: usize,
 }
-impl windows_core::RuntimeName for IDWriteFontFace {}
 windows_core::imp::define_interface!(
     IDWriteFontFace1,
     IDWriteFontFace1_Vtbl,
@@ -6836,7 +5998,6 @@ pub struct IDWriteFontFace1_Vtbl {
     GetVerticalGlyphVariants: usize,
     HasVerticalGlyphVariants: usize,
 }
-impl windows_core::RuntimeName for IDWriteFontFace1 {}
 windows_core::imp::define_interface!(
     IDWriteFontFace2,
     IDWriteFontFace2_Vtbl,
@@ -6857,9 +6018,9 @@ windows_core::imp::interface_hierarchy!(
 impl IDWriteFontFace2 {
     pub unsafe fn GetRecommendedRenderingMode<P7>(
         &self,
-        fontemsize: f32,
-        dpix: f32,
-        dpiy: f32,
+        fontemsize: FLOAT,
+        dpix: FLOAT,
+        dpiy: FLOAT,
         transform: Option<*const DWRITE_MATRIX>,
         issideways: bool,
         outlinethreshold: DWRITE_OUTLINE_THRESHOLD,
@@ -6897,9 +6058,9 @@ pub struct IDWriteFontFace2_Vtbl {
     GetPaletteEntries: usize,
     pub GetRecommendedRenderingMode: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        f32,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
+        FLOAT,
         *const DWRITE_MATRIX,
         windows_core::BOOL,
         DWRITE_OUTLINE_THRESHOLD,
@@ -6909,7 +6070,6 @@ pub struct IDWriteFontFace2_Vtbl {
         *mut DWRITE_GRID_FIT_MODE,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDWriteFontFace2 {}
 windows_core::imp::define_interface!(
     IDWriteFontFamily,
     IDWriteFontFamily_Vtbl,
@@ -6938,7 +6098,7 @@ impl IDWriteFontFamily {
                 style,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -6955,7 +6115,6 @@ pub struct IDWriteFontFamily_Vtbl {
     ) -> windows_core::HRESULT,
     GetMatchingFonts: usize,
 }
-impl windows_core::RuntimeName for IDWriteFontFamily {}
 windows_core::imp::define_interface!(
     IDWriteFontList,
     IDWriteFontList_Vtbl,
@@ -6969,7 +6128,6 @@ pub struct IDWriteFontList_Vtbl {
     GetFontCount: usize,
     GetFont: usize,
 }
-impl windows_core::RuntimeName for IDWriteFontList {}
 windows_core::imp::define_interface!(
     IDWriteGlyphRunAnalysis,
     IDWriteGlyphRunAnalysis_Vtbl,
@@ -6980,23 +6138,22 @@ impl IDWriteGlyphRunAnalysis {
     pub unsafe fn GetAlphaTextureBounds(
         &self,
         texturetype: DWRITE_TEXTURE_TYPE,
-    ) -> windows_core::Result<RECT> {
+        texturebounds: *mut RECT,
+    ) -> windows_core::HRESULT {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).GetAlphaTextureBounds)(
                 windows_core::Interface::as_raw(self),
                 texturetype,
-                &mut result__,
+                texturebounds as _,
             )
-            .map(|| result__)
         }
     }
     pub unsafe fn CreateAlphaTexture(
         &self,
         texturetype: DWRITE_TEXTURE_TYPE,
         texturebounds: *const RECT,
-        alphavalues: *mut u8,
-        buffersize: u32,
+        alphavalues: *mut BYTE,
+        buffersize: UINT32,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).CreateAlphaTexture)(
@@ -7021,12 +6178,11 @@ pub struct IDWriteGlyphRunAnalysis_Vtbl {
         *mut core::ffi::c_void,
         DWRITE_TEXTURE_TYPE,
         *const RECT,
-        *mut u8,
-        u32,
+        *mut BYTE,
+        UINT32,
     ) -> windows_core::HRESULT,
     GetAlphaBlendParams: usize,
 }
-impl windows_core::RuntimeName for IDWriteGlyphRunAnalysis {}
 windows_core::imp::define_interface!(
     IDWriteInlineObject,
     IDWriteInlineObject_Vtbl,
@@ -7041,7 +6197,6 @@ pub struct IDWriteInlineObject_Vtbl {
     GetOverhangMetrics: usize,
     GetBreakConditions: usize,
 }
-impl windows_core::RuntimeName for IDWriteInlineObject {}
 windows_core::imp::define_interface!(
     IDWritePixelSnapping,
     IDWritePixelSnapping_Vtbl,
@@ -7052,15 +6207,14 @@ impl IDWritePixelSnapping {
     pub unsafe fn IsPixelSnappingDisabled(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-    ) -> windows_core::Result<windows_core::BOOL> {
+        isdisabled: *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).IsPixelSnappingDisabled)(
                 windows_core::Interface::as_raw(self),
                 clientdrawingcontext.unwrap_or(core::mem::zeroed()) as _,
-                &mut result__,
+                isdisabled as _,
             )
-            .map(|| result__)
         }
     }
     pub unsafe fn GetCurrentTransform(
@@ -7079,15 +6233,14 @@ impl IDWritePixelSnapping {
     pub unsafe fn GetPixelsPerDip(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-    ) -> windows_core::Result<f32> {
+        pixelsperdip: *mut FLOAT,
+    ) -> windows_core::HRESULT {
         unsafe {
-            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).GetPixelsPerDip)(
                 windows_core::Interface::as_raw(self),
                 clientdrawingcontext.unwrap_or(core::mem::zeroed()) as _,
-                &mut result__,
+                pixelsperdip as _,
             )
-            .map(|| result__)
         }
     }
 }
@@ -7107,103 +6260,9 @@ pub struct IDWritePixelSnapping_Vtbl {
     pub GetPixelsPerDip: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
-        *mut f32,
+        *mut FLOAT,
     ) -> windows_core::HRESULT,
 }
-pub trait IDWritePixelSnapping_Impl: windows_core::IUnknownImpl {
-    fn IsPixelSnappingDisabled(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-    ) -> windows_core::Result<windows_core::BOOL>;
-    fn GetCurrentTransform(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-        transform: *mut DWRITE_MATRIX,
-    ) -> windows_core::Result<()>;
-    fn GetPixelsPerDip(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-    ) -> windows_core::Result<f32>;
-}
-impl IDWritePixelSnapping_Vtbl {
-    pub const fn new<Identity: IDWritePixelSnapping_Impl, const OFFSET: isize>() -> Self {
-        unsafe extern "system" fn IsPixelSnappingDisabled<
-            Identity: IDWritePixelSnapping_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            isdisabled: *mut windows_core::BOOL,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                match IDWritePixelSnapping_Impl::IsPixelSnappingDisabled(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                ) {
-                    Ok(ok__) => {
-                        isdisabled.write(ok__);
-                        windows_core::HRESULT(0)
-                    }
-                    Err(err) => err.into(),
-                }
-            }
-        }
-        unsafe extern "system" fn GetCurrentTransform<
-            Identity: IDWritePixelSnapping_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            transform: *mut DWRITE_MATRIX,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IDWritePixelSnapping_Impl::GetCurrentTransform(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                    core::mem::transmute_copy(&transform),
-                )
-                .into()
-            }
-        }
-        unsafe extern "system" fn GetPixelsPerDip<
-            Identity: IDWritePixelSnapping_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            pixelsperdip: *mut f32,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                match IDWritePixelSnapping_Impl::GetPixelsPerDip(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                ) {
-                    Ok(ok__) => {
-                        pixelsperdip.write(ok__);
-                        windows_core::HRESULT(0)
-                    }
-                    Err(err) => err.into(),
-                }
-            }
-        }
-        Self {
-            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
-            IsPixelSnappingDisabled: IsPixelSnappingDisabled::<Identity, OFFSET>,
-            GetCurrentTransform: GetCurrentTransform::<Identity, OFFSET>,
-            GetPixelsPerDip: GetPixelsPerDip::<Identity, OFFSET>,
-        }
-    }
-    pub fn matches(iid: &windows_core::GUID) -> bool {
-        iid == &<IDWritePixelSnapping as windows_core::Interface>::IID
-    }
-}
-impl windows_core::RuntimeName for IDWritePixelSnapping {}
 windows_core::imp::define_interface!(
     IDWriteRenderingParams,
     IDWriteRenderingParams_Vtbl,
@@ -7219,7 +6278,6 @@ pub struct IDWriteRenderingParams_Vtbl {
     GetPixelGeometry: usize,
     GetRenderingMode: usize,
 }
-impl windows_core::RuntimeName for IDWriteRenderingParams {}
 windows_core::imp::define_interface!(
     IDWriteTextFormat,
     IDWriteTextFormat_Vtbl,
@@ -7241,8 +6299,8 @@ impl IDWriteTextFormat {
     pub unsafe fn SetLineSpacing(
         &self,
         linespacingmethod: DWRITE_LINE_SPACING_METHOD,
-        linespacing: f32,
-        baseline: f32,
+        linespacing: FLOAT,
+        baseline: FLOAT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).SetLineSpacing)(
@@ -7270,8 +6328,8 @@ pub struct IDWriteTextFormat_Vtbl {
     pub SetLineSpacing: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         DWRITE_LINE_SPACING_METHOD,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
     ) -> windows_core::HRESULT,
     GetTextAlignment: usize,
     GetParagraphAlignment: usize,
@@ -7291,7 +6349,6 @@ pub struct IDWriteTextFormat_Vtbl {
     GetLocaleNameLength: usize,
     GetLocaleName: usize,
 }
-impl windows_core::RuntimeName for IDWriteTextFormat {}
 windows_core::imp::define_interface!(
     IDWriteTextLayout,
     IDWriteTextLayout_Vtbl,
@@ -7313,8 +6370,8 @@ impl IDWriteTextLayout {
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
         renderer: P1,
-        originx: f32,
-        originy: f32,
+        originx: FLOAT,
+        originy: FLOAT,
     ) -> windows_core::HRESULT
     where
         P1: windows_core::Param<IDWriteTextRenderer>,
@@ -7342,8 +6399,8 @@ impl IDWriteTextLayout {
     }
     pub unsafe fn HitTestPoint(
         &self,
-        pointx: f32,
-        pointy: f32,
+        pointx: FLOAT,
+        pointy: FLOAT,
         istrailinghit: *mut windows_core::BOOL,
         isinside: *mut windows_core::BOOL,
         hittestmetrics: *mut DWRITE_HIT_TEST_METRICS,
@@ -7361,10 +6418,10 @@ impl IDWriteTextLayout {
     }
     pub unsafe fn HitTestTextPosition(
         &self,
-        textposition: u32,
+        textposition: UINT32,
         istrailinghit: bool,
-        pointx: *mut f32,
-        pointy: *mut f32,
+        pointx: *mut FLOAT,
+        pointy: *mut FLOAT,
         hittestmetrics: *mut DWRITE_HIT_TEST_METRICS,
     ) -> windows_core::HRESULT {
         unsafe {
@@ -7416,8 +6473,8 @@ pub struct IDWriteTextLayout_Vtbl {
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
         *mut core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
     ) -> windows_core::HRESULT,
     GetLineMetrics: usize,
     pub GetMetrics: unsafe extern "system" fn(
@@ -7429,23 +6486,22 @@ pub struct IDWriteTextLayout_Vtbl {
     DetermineMinWidth: usize,
     pub HitTestPoint: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *mut windows_core::BOOL,
         *mut windows_core::BOOL,
         *mut DWRITE_HIT_TEST_METRICS,
     ) -> windows_core::HRESULT,
     pub HitTestTextPosition: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT32,
         windows_core::BOOL,
-        *mut f32,
-        *mut f32,
+        *mut FLOAT,
+        *mut FLOAT,
         *mut DWRITE_HIT_TEST_METRICS,
     ) -> windows_core::HRESULT,
     HitTestTextRange: usize,
 }
-impl windows_core::RuntimeName for IDWriteTextLayout {}
 windows_core::imp::define_interface!(
     IDWriteTextRenderer,
     IDWriteTextRenderer_Vtbl,
@@ -7466,8 +6522,8 @@ impl IDWriteTextRenderer {
     pub unsafe fn DrawGlyphRun<P6>(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
+        baselineoriginx: FLOAT,
+        baselineoriginy: FLOAT,
         measuringmode: DWRITE_MEASURING_MODE,
         glyphrun: *const DWRITE_GLYPH_RUN,
         glyphrundescription: *const DWRITE_GLYPH_RUN_DESCRIPTION,
@@ -7492,8 +6548,8 @@ impl IDWriteTextRenderer {
     pub unsafe fn DrawUnderline<P4>(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
+        baselineoriginx: FLOAT,
+        baselineoriginy: FLOAT,
         underline: *const DWRITE_UNDERLINE,
         clientdrawingeffect: P4,
     ) -> windows_core::HRESULT
@@ -7514,8 +6570,8 @@ impl IDWriteTextRenderer {
     pub unsafe fn DrawStrikethrough<P4>(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
+        baselineoriginx: FLOAT,
+        baselineoriginy: FLOAT,
         strikethrough: *const DWRITE_STRIKETHROUGH,
         clientdrawingeffect: P4,
     ) -> windows_core::HRESULT
@@ -7536,8 +6592,8 @@ impl IDWriteTextRenderer {
     pub unsafe fn DrawInlineObject<P3, P6>(
         &self,
         clientdrawingcontext: Option<*const core::ffi::c_void>,
-        originx: f32,
-        originy: f32,
+        originx: FLOAT,
+        originy: FLOAT,
         inlineobject: P3,
         issideways: bool,
         isrighttoleft: bool,
@@ -7567,8 +6623,8 @@ pub struct IDWriteTextRenderer_Vtbl {
     pub DrawGlyphRun: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         DWRITE_MEASURING_MODE,
         *const DWRITE_GLYPH_RUN,
         *const DWRITE_GLYPH_RUN_DESCRIPTION,
@@ -7577,192 +6633,30 @@ pub struct IDWriteTextRenderer_Vtbl {
     pub DrawUnderline: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *const DWRITE_UNDERLINE,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub DrawStrikethrough: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *const DWRITE_STRIKETHROUGH,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub DrawInlineObject: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const core::ffi::c_void,
-        f32,
-        f32,
+        FLOAT,
+        FLOAT,
         *mut core::ffi::c_void,
         windows_core::BOOL,
         windows_core::BOOL,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-pub trait IDWriteTextRenderer_Impl: IDWritePixelSnapping_Impl {
-    fn DrawGlyphRun(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
-        measuringmode: DWRITE_MEASURING_MODE,
-        glyphrun: *const DWRITE_GLYPH_RUN,
-        glyphrundescription: *const DWRITE_GLYPH_RUN_DESCRIPTION,
-        clientdrawingeffect: windows_core::Ref<windows_core::IUnknown>,
-    ) -> windows_core::Result<()>;
-    fn DrawUnderline(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
-        underline: *const DWRITE_UNDERLINE,
-        clientdrawingeffect: windows_core::Ref<windows_core::IUnknown>,
-    ) -> windows_core::Result<()>;
-    fn DrawStrikethrough(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-        baselineoriginx: f32,
-        baselineoriginy: f32,
-        strikethrough: *const DWRITE_STRIKETHROUGH,
-        clientdrawingeffect: windows_core::Ref<windows_core::IUnknown>,
-    ) -> windows_core::Result<()>;
-    fn DrawInlineObject(
-        &self,
-        clientdrawingcontext: *const core::ffi::c_void,
-        originx: f32,
-        originy: f32,
-        inlineobject: windows_core::Ref<IDWriteInlineObject>,
-        issideways: windows_core::BOOL,
-        isrighttoleft: windows_core::BOOL,
-        clientdrawingeffect: windows_core::Ref<windows_core::IUnknown>,
-    ) -> windows_core::Result<()>;
-}
-impl IDWriteTextRenderer_Vtbl {
-    pub const fn new<Identity: IDWriteTextRenderer_Impl, const OFFSET: isize>() -> Self {
-        unsafe extern "system" fn DrawGlyphRun<
-            Identity: IDWriteTextRenderer_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            baselineoriginx: f32,
-            baselineoriginy: f32,
-            measuringmode: DWRITE_MEASURING_MODE,
-            glyphrun: *const DWRITE_GLYPH_RUN,
-            glyphrundescription: *const DWRITE_GLYPH_RUN_DESCRIPTION,
-            clientdrawingeffect: *mut core::ffi::c_void,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IDWriteTextRenderer_Impl::DrawGlyphRun(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                    core::mem::transmute_copy(&baselineoriginx),
-                    core::mem::transmute_copy(&baselineoriginy),
-                    core::mem::transmute_copy(&measuringmode),
-                    core::mem::transmute_copy(&glyphrun),
-                    core::mem::transmute_copy(&glyphrundescription),
-                    core::mem::transmute_copy(&clientdrawingeffect),
-                )
-                .into()
-            }
-        }
-        unsafe extern "system" fn DrawUnderline<
-            Identity: IDWriteTextRenderer_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            baselineoriginx: f32,
-            baselineoriginy: f32,
-            underline: *const DWRITE_UNDERLINE,
-            clientdrawingeffect: *mut core::ffi::c_void,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IDWriteTextRenderer_Impl::DrawUnderline(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                    core::mem::transmute_copy(&baselineoriginx),
-                    core::mem::transmute_copy(&baselineoriginy),
-                    core::mem::transmute_copy(&underline),
-                    core::mem::transmute_copy(&clientdrawingeffect),
-                )
-                .into()
-            }
-        }
-        unsafe extern "system" fn DrawStrikethrough<
-            Identity: IDWriteTextRenderer_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            baselineoriginx: f32,
-            baselineoriginy: f32,
-            strikethrough: *const DWRITE_STRIKETHROUGH,
-            clientdrawingeffect: *mut core::ffi::c_void,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IDWriteTextRenderer_Impl::DrawStrikethrough(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                    core::mem::transmute_copy(&baselineoriginx),
-                    core::mem::transmute_copy(&baselineoriginy),
-                    core::mem::transmute_copy(&strikethrough),
-                    core::mem::transmute_copy(&clientdrawingeffect),
-                )
-                .into()
-            }
-        }
-        unsafe extern "system" fn DrawInlineObject<
-            Identity: IDWriteTextRenderer_Impl,
-            const OFFSET: isize,
-        >(
-            this: *mut core::ffi::c_void,
-            clientdrawingcontext: *const core::ffi::c_void,
-            originx: f32,
-            originy: f32,
-            inlineobject: *mut core::ffi::c_void,
-            issideways: windows_core::BOOL,
-            isrighttoleft: windows_core::BOOL,
-            clientdrawingeffect: *mut core::ffi::c_void,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity =
-                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IDWriteTextRenderer_Impl::DrawInlineObject(
-                    this,
-                    core::mem::transmute_copy(&clientdrawingcontext),
-                    core::mem::transmute_copy(&originx),
-                    core::mem::transmute_copy(&originy),
-                    core::mem::transmute_copy(&inlineobject),
-                    core::mem::transmute_copy(&issideways),
-                    core::mem::transmute_copy(&isrighttoleft),
-                    core::mem::transmute_copy(&clientdrawingeffect),
-                )
-                .into()
-            }
-        }
-        Self {
-            base__: IDWritePixelSnapping_Vtbl::new::<Identity, OFFSET>(),
-            DrawGlyphRun: DrawGlyphRun::<Identity, OFFSET>,
-            DrawUnderline: DrawUnderline::<Identity, OFFSET>,
-            DrawStrikethrough: DrawStrikethrough::<Identity, OFFSET>,
-            DrawInlineObject: DrawInlineObject::<Identity, OFFSET>,
-        }
-    }
-    pub fn matches(iid: &windows_core::GUID) -> bool {
-        iid == &<IDWriteTextRenderer as windows_core::Interface>::IID
-            || iid == &<IDWritePixelSnapping as windows_core::Interface>::IID
-    }
-}
-impl windows_core::RuntimeName for IDWriteTextRenderer {}
 windows_core::imp::define_interface!(
     IDXGIAdapter,
     IDXGIAdapter_Vtbl,
@@ -7776,17 +6670,15 @@ impl core::ops::Deref for IDXGIAdapter {
 }
 windows_core::imp::interface_hierarchy!(IDXGIAdapter, windows_core::IUnknown, IDXGIObject);
 impl IDXGIAdapter {
-    pub unsafe fn EnumOutputs(
-        &self,
-        output: u32,
-        ppoutput: *mut Option<IDXGIOutput>,
-    ) -> windows_core::HRESULT {
+    pub unsafe fn EnumOutputs(&self, output: UINT) -> windows_core::Result<IDXGIOutput> {
         unsafe {
+            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).EnumOutputs)(
                 windows_core::Interface::as_raw(self),
                 output,
-                core::mem::transmute(ppoutput),
+                &mut result__,
             )
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -7795,13 +6687,12 @@ pub struct IDXGIAdapter_Vtbl {
     pub base__: IDXGIObject_Vtbl,
     pub EnumOutputs: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     GetDesc: usize,
     CheckInterfaceSupport: usize,
 }
-impl windows_core::RuntimeName for IDXGIAdapter {}
 windows_core::imp::define_interface!(
     IDXGIAdapter1,
     IDXGIAdapter1_Vtbl,
@@ -7837,7 +6728,6 @@ pub struct IDXGIAdapter1_Vtbl {
         *mut DXGI_ADAPTER_DESC1,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDXGIAdapter1 {}
 windows_core::imp::define_interface!(
     IDXGIAdapter2,
     IDXGIAdapter2_Vtbl,
@@ -7861,7 +6751,6 @@ pub struct IDXGIAdapter2_Vtbl {
     pub base__: IDXGIAdapter1_Vtbl,
     GetDesc2: usize,
 }
-impl windows_core::RuntimeName for IDXGIAdapter2 {}
 windows_core::imp::define_interface!(
     IDXGIAdapter3,
     IDXGIAdapter3_Vtbl,
@@ -7884,7 +6773,7 @@ windows_core::imp::interface_hierarchy!(
 impl IDXGIAdapter3 {
     pub unsafe fn QueryVideoMemoryInfo(
         &self,
-        nodeindex: u32,
+        nodeindex: UINT,
         memorysegmentgroup: DXGI_MEMORY_SEGMENT_GROUP,
         pvideomemoryinfo: *mut DXGI_QUERY_VIDEO_MEMORY_INFO,
     ) -> windows_core::HRESULT {
@@ -7905,7 +6794,7 @@ pub struct IDXGIAdapter3_Vtbl {
     UnregisterHardwareContentProtectionTeardownStatus: usize,
     pub QueryVideoMemoryInfo: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         DXGI_MEMORY_SEGMENT_GROUP,
         *mut DXGI_QUERY_VIDEO_MEMORY_INFO,
     ) -> windows_core::HRESULT,
@@ -7913,7 +6802,6 @@ pub struct IDXGIAdapter3_Vtbl {
     RegisterVideoMemoryBudgetChangeNotificationEvent: usize,
     UnregisterVideoMemoryBudgetChangeNotification: usize,
 }
-impl windows_core::RuntimeName for IDXGIAdapter3 {}
 windows_core::imp::define_interface!(
     IDXGIDeviceSubObject,
     IDXGIDeviceSubObject_Vtbl,
@@ -7931,7 +6819,6 @@ pub struct IDXGIDeviceSubObject_Vtbl {
     pub base__: IDXGIObject_Vtbl,
     GetDevice: usize,
 }
-impl windows_core::RuntimeName for IDXGIDeviceSubObject {}
 windows_core::imp::define_interface!(
     IDXGIFactory,
     IDXGIFactory_Vtbl,
@@ -7948,12 +6835,12 @@ impl IDXGIFactory {
     pub unsafe fn MakeWindowAssociation(
         &self,
         windowhandle: HWND,
-        flags: u32,
+        flags: UINT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).MakeWindowAssociation)(
                 windows_core::Interface::as_raw(self),
-                windowhandle,
+                windowhandle as _,
                 flags,
             )
         }
@@ -7964,12 +6851,11 @@ pub struct IDXGIFactory_Vtbl {
     pub base__: IDXGIObject_Vtbl,
     EnumAdapters: usize,
     pub MakeWindowAssociation:
-        unsafe extern "system" fn(*mut core::ffi::c_void, HWND, u32) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, HWND, UINT) -> windows_core::HRESULT,
     GetWindowAssociation: usize,
     CreateSwapChain: usize,
     CreateSoftwareAdapter: usize,
 }
-impl windows_core::RuntimeName for IDXGIFactory {}
 windows_core::imp::define_interface!(
     IDXGIFactory1,
     IDXGIFactory1_Vtbl,
@@ -7993,7 +6879,6 @@ pub struct IDXGIFactory1_Vtbl {
     EnumAdapters1: usize,
     IsCurrent: usize,
 }
-impl windows_core::RuntimeName for IDXGIFactory1 {}
 windows_core::imp::define_interface!(
     IDXGIFactory2,
     IDXGIFactory2_Vtbl,
@@ -8036,7 +6921,7 @@ impl IDXGIFactory2 {
                 prestricttooutput.param().abi(),
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -8063,7 +6948,6 @@ pub struct IDXGIFactory2_Vtbl {
     UnregisterOcclusionStatus: usize,
     CreateSwapChainForComposition: usize,
 }
-impl windows_core::RuntimeName for IDXGIFactory2 {}
 windows_core::imp::define_interface!(
     IDXGIFactory3,
     IDXGIFactory3_Vtbl,
@@ -8088,7 +6972,6 @@ pub struct IDXGIFactory3_Vtbl {
     pub base__: IDXGIFactory2_Vtbl,
     GetCreationFlags: usize,
 }
-impl windows_core::RuntimeName for IDXGIFactory3 {}
 windows_core::imp::define_interface!(
     IDXGIFactory4,
     IDXGIFactory4_Vtbl,
@@ -8121,7 +7004,7 @@ impl IDXGIFactory4 {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -8131,11 +7014,10 @@ pub struct IDXGIFactory4_Vtbl {
     EnumAdapterByLuid: usize,
     pub EnumWarpAdapter: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDXGIFactory4 {}
 windows_core::imp::define_interface!(
     IDXGIFactory5,
     IDXGIFactory5_Vtbl,
@@ -8162,7 +7044,7 @@ impl IDXGIFactory5 {
         &self,
         feature: DXGI_FEATURE,
         pfeaturesupportdata: *mut core::ffi::c_void,
-        featuresupportdatasize: u32,
+        featuresupportdatasize: UINT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).CheckFeatureSupport)(
@@ -8181,10 +7063,9 @@ pub struct IDXGIFactory5_Vtbl {
         *mut core::ffi::c_void,
         DXGI_FEATURE,
         *mut core::ffi::c_void,
-        u32,
+        UINT,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDXGIFactory5 {}
 windows_core::imp::define_interface!(
     IDXGIFactory6,
     IDXGIFactory6_Vtbl,
@@ -8210,7 +7091,7 @@ windows_core::imp::interface_hierarchy!(
 impl IDXGIFactory6 {
     pub unsafe fn EnumAdapterByGpuPreference<T>(
         &self,
-        adapter: u32,
+        adapter: UINT,
         gpupreference: DXGI_GPU_PREFERENCE,
     ) -> windows_core::Result<T>
     where
@@ -8225,7 +7106,7 @@ impl IDXGIFactory6 {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -8234,13 +7115,12 @@ pub struct IDXGIFactory6_Vtbl {
     pub base__: IDXGIFactory5_Vtbl,
     pub EnumAdapterByGpuPreference: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
+        UINT,
         DXGI_GPU_PREFERENCE,
-        *const windows_core::GUID,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
-impl windows_core::RuntimeName for IDXGIFactory6 {}
 windows_core::imp::define_interface!(
     IDXGIObject,
     IDXGIObject_Vtbl,
@@ -8255,7 +7135,6 @@ pub struct IDXGIObject_Vtbl {
     GetPrivateData: usize,
     GetParent: usize,
 }
-impl windows_core::RuntimeName for IDXGIObject {}
 windows_core::imp::define_interface!(
     IDXGIOutput,
     IDXGIOutput_Vtbl,
@@ -8297,7 +7176,6 @@ pub struct IDXGIOutput_Vtbl {
     GetDisplaySurfaceData: usize,
     GetFrameStatistics: usize,
 }
-impl windows_core::RuntimeName for IDXGIOutput {}
 windows_core::imp::define_interface!(
     IDXGISwapChain,
     IDXGISwapChain_Vtbl,
@@ -8316,7 +7194,7 @@ windows_core::imp::interface_hierarchy!(
     IDXGIDeviceSubObject
 );
 impl IDXGISwapChain {
-    pub unsafe fn Present(&self, syncinterval: u32, flags: u32) -> windows_core::HRESULT {
+    pub unsafe fn Present(&self, syncinterval: UINT, flags: UINT) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).Present)(
                 windows_core::Interface::as_raw(self),
@@ -8325,7 +7203,7 @@ impl IDXGISwapChain {
             )
         }
     }
-    pub unsafe fn GetBuffer<T>(&self, buffer: u32) -> windows_core::Result<T>
+    pub unsafe fn GetBuffer<T>(&self, buffer: UINT) -> windows_core::Result<T>
     where
         T: windows_core::Interface,
     {
@@ -8337,16 +7215,16 @@ impl IDXGISwapChain {
                 &T::IID,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn ResizeBuffers(
         &self,
-        buffercount: u32,
-        width: u32,
-        height: u32,
+        buffercount: UINT,
+        width: UINT,
+        height: UINT,
         newformat: DXGI_FORMAT,
-        swapchainflags: u32,
+        swapchainflags: UINT,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).ResizeBuffers)(
@@ -8364,11 +7242,11 @@ impl IDXGISwapChain {
 pub struct IDXGISwapChain_Vtbl {
     pub base__: IDXGIDeviceSubObject_Vtbl,
     pub Present:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT) -> windows_core::HRESULT,
     pub GetBuffer: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
-        *const windows_core::GUID,
+        UINT,
+        *const IID,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     SetFullscreenState: usize,
@@ -8376,18 +7254,17 @@ pub struct IDXGISwapChain_Vtbl {
     GetDesc: usize,
     pub ResizeBuffers: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
-        u32,
-        u32,
+        UINT,
+        UINT,
+        UINT,
         DXGI_FORMAT,
-        u32,
+        UINT,
     ) -> windows_core::HRESULT,
     ResizeTarget: usize,
     GetContainingOutput: usize,
     GetFrameStatistics: usize,
     GetLastPresentCount: usize,
 }
-impl windows_core::RuntimeName for IDXGISwapChain {}
 windows_core::imp::define_interface!(
     IDXGISwapChain1,
     IDXGISwapChain1_Vtbl,
@@ -8421,7 +7298,6 @@ pub struct IDXGISwapChain1_Vtbl {
     SetRotation: usize,
     GetRotation: usize,
 }
-impl windows_core::RuntimeName for IDXGISwapChain1 {}
 windows_core::imp::define_interface!(
     IDXGISwapChain2,
     IDXGISwapChain2_Vtbl,
@@ -8442,7 +7318,7 @@ windows_core::imp::interface_hierarchy!(
     IDXGISwapChain1
 );
 impl IDXGISwapChain2 {
-    pub unsafe fn SetMaximumFrameLatency(&self, maxlatency: u32) -> windows_core::HRESULT {
+    pub unsafe fn SetMaximumFrameLatency(&self, maxlatency: UINT) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).SetMaximumFrameLatency)(
                 windows_core::Interface::as_raw(self),
@@ -8464,13 +7340,12 @@ pub struct IDXGISwapChain2_Vtbl {
     SetSourceSize: usize,
     GetSourceSize: usize,
     pub SetMaximumFrameLatency:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT) -> windows_core::HRESULT,
     GetMaximumFrameLatency: usize,
     pub GetFrameLatencyWaitableObject: unsafe extern "system" fn(*mut core::ffi::c_void) -> HANDLE,
     SetMatrixTransform: usize,
     GetMatrixTransform: usize,
 }
-impl windows_core::RuntimeName for IDXGISwapChain2 {}
 windows_core::imp::define_interface!(
     IDXGISwapChain3,
     IDXGISwapChain3_Vtbl,
@@ -8492,7 +7367,7 @@ windows_core::imp::interface_hierarchy!(
     IDXGISwapChain2
 );
 impl IDXGISwapChain3 {
-    pub unsafe fn GetCurrentBackBufferIndex(&self) -> u32 {
+    pub unsafe fn GetCurrentBackBufferIndex(&self) -> UINT {
         unsafe {
             (windows_core::Interface::vtable(self).GetCurrentBackBufferIndex)(
                 windows_core::Interface::as_raw(self),
@@ -8503,13 +7378,15 @@ impl IDXGISwapChain3 {
 #[repr(C)]
 pub struct IDXGISwapChain3_Vtbl {
     pub base__: IDXGISwapChain2_Vtbl,
-    pub GetCurrentBackBufferIndex: unsafe extern "system" fn(*mut core::ffi::c_void) -> u32,
+    pub GetCurrentBackBufferIndex: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT,
     CheckColorSpaceSupport: usize,
     SetColorSpace1: usize,
     ResizeBuffers1: usize,
 }
-impl windows_core::RuntimeName for IDXGISwapChain3 {}
+pub type IID = windows_core::GUID;
 pub const INFINITE: u32 = 4294967295;
+pub type INT = i32;
+pub type INT16 = i16;
 windows_core::imp::define_interface!(
     IPropertyBag2,
     IPropertyBag2_Vtbl,
@@ -8525,7 +7402,6 @@ pub struct IPropertyBag2_Vtbl {
     GetPropertyInfo: usize,
     LoadObject: usize,
 }
-impl windows_core::RuntimeName for IPropertyBag2 {}
 windows_core::imp::define_interface!(
     ISequentialStream,
     ISequentialStream_Vtbl,
@@ -8538,7 +7414,6 @@ pub struct ISequentialStream_Vtbl {
     Read: usize,
     Write: usize,
 }
-impl windows_core::RuntimeName for ISequentialStream {}
 windows_core::imp::define_interface!(
     IStream,
     IStream_Vtbl,
@@ -8564,7 +7439,6 @@ pub struct IStream_Vtbl {
     Stat: usize,
     Clone: usize,
 }
-impl windows_core::RuntimeName for IStream {}
 windows_core::imp::define_interface!(
     IWICBitmapEncoder,
     IWICBitmapEncoder_Vtbl,
@@ -8591,13 +7465,13 @@ impl IWICBitmapEncoder {
     pub unsafe fn CreateNewFrame(
         &self,
         ppiframeencode: *mut Option<IWICBitmapFrameEncode>,
-        ppiencoderoptions: *mut Option<IPropertyBag2>,
+        ppiencoderoptions: Option<*mut Option<IPropertyBag2>>,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).CreateNewFrame)(
                 windows_core::Interface::as_raw(self),
-                core::mem::transmute(ppiframeencode),
-                core::mem::transmute(ppiencoderoptions),
+                ppiframeencode as _,
+                ppiencoderoptions.unwrap_or(core::mem::zeroed()) as _,
             )
         }
     }
@@ -8629,7 +7503,6 @@ pub struct IWICBitmapEncoder_Vtbl {
     pub Commit: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
     GetMetadataQueryWriter: usize,
 }
-impl windows_core::RuntimeName for IWICBitmapEncoder {}
 windows_core::imp::define_interface!(
     IWICBitmapFrameEncode,
     IWICBitmapFrameEncode_Vtbl,
@@ -8648,7 +7521,7 @@ impl IWICBitmapFrameEncode {
             )
         }
     }
-    pub unsafe fn SetSize(&self, uiwidth: u32, uiheight: u32) -> windows_core::HRESULT {
+    pub unsafe fn SetSize(&self, uiwidth: UINT, uiheight: UINT) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).SetSize)(
                 windows_core::Interface::as_raw(self),
@@ -8670,10 +7543,10 @@ impl IWICBitmapFrameEncode {
     }
     pub unsafe fn WritePixels(
         &self,
-        linecount: u32,
-        cbstride: u32,
-        cbbuffersize: u32,
-        pbpixels: *const u8,
+        linecount: UINT,
+        cbstride: UINT,
+        cbbuffersize: UINT,
+        pbpixels: *mut BYTE,
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).WritePixels)(
@@ -8699,7 +7572,7 @@ pub struct IWICBitmapFrameEncode_Vtbl {
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
     pub SetSize:
-        unsafe extern "system" fn(*mut core::ffi::c_void, u32, u32) -> windows_core::HRESULT,
+        unsafe extern "system" fn(*mut core::ffi::c_void, UINT, UINT) -> windows_core::HRESULT,
     SetResolution: usize,
     pub SetPixelFormat: unsafe extern "system" fn(
         *mut core::ffi::c_void,
@@ -8710,16 +7583,15 @@ pub struct IWICBitmapFrameEncode_Vtbl {
     SetThumbnail: usize,
     pub WritePixels: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        u32,
-        u32,
-        u32,
-        *const u8,
+        UINT,
+        UINT,
+        UINT,
+        *mut BYTE,
     ) -> windows_core::HRESULT,
     WriteSource: usize,
     pub Commit: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
     GetMetadataQueryWriter: usize,
 }
-impl windows_core::RuntimeName for IWICBitmapFrameEncode {}
 windows_core::imp::define_interface!(
     IWICImagingFactory,
     IWICImagingFactory_Vtbl,
@@ -8730,17 +7602,17 @@ impl IWICImagingFactory {
     pub unsafe fn CreateEncoder(
         &self,
         guidcontainerformat: *const windows_core::GUID,
-        pguidvendor: *const windows_core::GUID,
+        pguidvendor: Option<*const windows_core::GUID>,
     ) -> windows_core::Result<IWICBitmapEncoder> {
         unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateEncoder)(
                 windows_core::Interface::as_raw(self),
                 guidcontainerformat,
-                pguidvendor,
+                pguidvendor.unwrap_or(core::mem::zeroed()) as _,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub unsafe fn CreateStream(&self) -> windows_core::Result<IWICStream> {
@@ -8750,7 +7622,7 @@ impl IWICImagingFactory {
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::Type::from_abi(result__))
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
 }
@@ -8791,7 +7663,6 @@ pub struct IWICImagingFactory_Vtbl {
     CreateQueryWriter: usize,
     CreateQueryWriterFromReader: usize,
 }
-impl windows_core::RuntimeName for IWICImagingFactory {}
 windows_core::imp::define_interface!(
     IWICStream,
     IWICStream_Vtbl,
@@ -8813,7 +7684,7 @@ impl IWICStream {
     pub unsafe fn InitializeFromFilename<P0>(
         &self,
         wzfilename: P0,
-        dwdesiredaccess: u32,
+        dwdesiredaccess: DWORD,
     ) -> windows_core::HRESULT
     where
         P0: windows_core::Param<windows_core::PCWSTR>,
@@ -8834,23 +7705,58 @@ pub struct IWICStream_Vtbl {
     pub InitializeFromFilename: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::PCWSTR,
-        u32,
+        DWORD,
     ) -> windows_core::HRESULT,
     InitializeFromMemory: usize,
     InitializeFromIStreamRegion: usize,
 }
-impl windows_core::RuntimeName for IWICStream {}
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct LPARAM(pub isize);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct LRESULT(pub isize);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union LARGE_INTEGER {
+    pub Anonymous: LARGE_INTEGER_0,
+    pub u: LARGE_INTEGER_1,
+    pub QuadPart: LONGLONG,
+}
+impl Default for LARGE_INTEGER {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_0 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_1 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
+pub type LONG = i32;
+pub type LONGLONG = i64;
+pub type LONG_PTR = isize;
+pub type LPARAM = isize;
+pub type LPCGUID = *const windows_core::GUID;
+pub type LPCRECT = *const RECT;
+pub type LPDWORD = *mut u32;
+pub type LPFILETIME = *mut FILETIME;
+pub type LPMODULEENTRY32W = *mut MODULEENTRY32W;
+pub type LPMONITORINFO = *mut MONITORINFO;
+pub type LPMSG = *mut MSG;
+pub type LPPAINTSTRUCT = *mut PAINTSTRUCT;
+pub type LPPOINT = *mut POINT;
+pub type LPPROCESSENTRY32W = *mut PROCESSENTRY32W;
+pub type LPRECT = *mut RECT;
+pub type LPSECURITY_ATTRIBUTES = *mut SECURITY_ATTRIBUTES;
+pub type LPVOID = *mut core::ffi::c_void;
+pub type LRESULT = isize;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct LUID {
-    pub LowPart: u32,
-    pub HighPart: i32,
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
 }
 pub const MAPVK_VK_TO_VSC_EX: i32 = 4;
 pub const MAPVK_VSC_TO_VK_EX: i32 = 3;
@@ -8861,16 +7767,16 @@ pub const MDT_RAW_DPI: MONITOR_DPI_TYPE = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MODULEENTRY32W {
-    pub dwSize: u32,
-    pub th32ModuleID: u32,
-    pub th32ProcessID: u32,
-    pub GlblcntUsage: u32,
-    pub ProccntUsage: u32,
-    pub modBaseAddr: *mut u8,
-    pub modBaseSize: u32,
+    pub dwSize: DWORD,
+    pub th32ModuleID: DWORD,
+    pub th32ProcessID: DWORD,
+    pub GlblcntUsage: DWORD,
+    pub ProccntUsage: DWORD,
+    pub modBaseAddr: *mut BYTE,
+    pub modBaseSize: DWORD,
     pub hModule: HMODULE,
-    pub szModule: [u16; 256],
-    pub szExePath: [u16; 260],
+    pub szModule: [WCHAR; 256],
+    pub szExePath: [WCHAR; 260],
 }
 impl Default for MODULEENTRY32W {
     fn default() -> Self {
@@ -8881,23 +7787,23 @@ pub type MONITORENUMPROC = Option<
     unsafe extern "system" fn(
         param0: HMONITOR,
         param1: HDC,
-        param2: *mut RECT,
+        param2: LPRECT,
         param3: LPARAM,
     ) -> windows_core::BOOL,
 >;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct MONITORINFO {
-    pub cbSize: u32,
+    pub cbSize: DWORD,
     pub rcMonitor: RECT,
     pub rcWork: RECT,
-    pub dwFlags: u32,
+    pub dwFlags: DWORD,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MONITORINFOEXW {
-    pub Base: MONITORINFO,
-    pub szDevice: [u16; 32],
+    pub base: MONITORINFO,
+    pub szDevice: [WCHAR; 32],
 }
 impl Default for MONITORINFOEXW {
     fn default() -> Self {
@@ -8909,14 +7815,19 @@ pub const MONITOR_DEFAULTTONEAREST: i32 = 2;
 pub const MONITOR_DEFAULTTOPRIMARY: i32 = 1;
 pub type MONITOR_DPI_TYPE = i32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MSG {
     pub hwnd: HWND,
-    pub message: u32,
+    pub message: UINT,
     pub wParam: WPARAM,
     pub lParam: LPARAM,
-    pub time: u32,
+    pub time: DWORD,
     pub pt: POINT,
+}
+impl Default for MSG {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -8926,108 +7837,110 @@ pub struct PAINTSTRUCT {
     pub rcPaint: RECT,
     pub fRestore: windows_core::BOOL,
     pub fIncUpdate: windows_core::BOOL,
-    pub rgbReserved: [u8; 32],
+    pub rgbReserved: [BYTE; 32],
 }
 impl Default for PAINTSTRUCT {
     fn default() -> Self {
         unsafe { core::mem::zeroed() }
     }
 }
-pub type PEVENT_CALLBACK = Option<unsafe extern "system" fn(pevent: *mut EVENT_TRACE)>;
+pub type PBYTE = *mut u8;
+pub type PDEVINST = *mut u32;
+pub type PENABLE_TRACE_PARAMETERS = *mut ENABLE_TRACE_PARAMETERS;
+pub type PEVENT_CALLBACK = Option<unsafe extern "system" fn(pevent: PEVENT_TRACE)>;
 pub type PEVENT_FILTER_DESCRIPTOR = *mut EVENT_FILTER_DESCRIPTOR;
 pub type PEVENT_HEADER_EXTENDED_DATA_ITEM = *mut EVENT_HEADER_EXTENDED_DATA_ITEM;
-pub type PEVENT_RECORD_CALLBACK = Option<unsafe extern "system" fn(eventrecord: *mut EVENT_RECORD)>;
+pub type PEVENT_RECORD = *mut EVENT_RECORD;
+pub type PEVENT_RECORD_CALLBACK = Option<unsafe extern "system" fn(eventrecord: PEVENT_RECORD)>;
+pub type PEVENT_TRACE = *mut EVENT_TRACE;
 pub type PEVENT_TRACE_BUFFER_CALLBACKW =
-    Option<unsafe extern "system" fn(logfile: *mut EVENT_TRACE_LOGFILEW) -> u32>;
+    Option<unsafe extern "system" fn(logfile: PEVENT_TRACE_LOGFILEW) -> ULONG>;
+pub type PEVENT_TRACE_LOGFILEW = *mut _EVENT_TRACE_LOGFILEW;
 pub type PEVENT_TRACE_PROPERTIES = *mut EVENT_TRACE_PROPERTIES;
 pub const PM_REMOVE: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct POINT {
-    pub x: i32,
-    pub y: i32,
+    pub x: LONG,
+    pub y: LONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct POINTL {
-    pub x: i32,
-    pub y: i32,
+    pub x: LONG,
+    pub y: LONG,
 }
+pub type PPROCESS_MEMORY_COUNTERS = *mut PROCESS_MEMORY_COUNTERS;
 pub const PRF_CLIENT: i32 = 4;
 pub const PRF_ERASEBKGND: i32 = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PROCESSENTRY32W {
-    pub dwSize: u32,
-    pub cntUsage: u32,
-    pub th32ProcessID: u32,
-    pub th32DefaultHeapID: usize,
-    pub th32ModuleID: u32,
-    pub cntThreads: u32,
-    pub th32ParentProcessID: u32,
-    pub pcPriClassBase: i32,
-    pub dwFlags: u32,
-    pub szExeFile: [u16; 260],
+    pub dwSize: DWORD,
+    pub cntUsage: DWORD,
+    pub th32ProcessID: DWORD,
+    pub th32DefaultHeapID: ULONG_PTR,
+    pub th32ModuleID: DWORD,
+    pub cntThreads: DWORD,
+    pub th32ParentProcessID: DWORD,
+    pub pcPriClassBase: LONG,
+    pub dwFlags: DWORD,
+    pub szExeFile: [WCHAR; 260],
 }
 impl Default for PROCESSENTRY32W {
     fn default() -> Self {
         unsafe { core::mem::zeroed() }
     }
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct PROCESSTRACE_HANDLE(pub u64);
+pub type PROCESSTRACE_HANDLE = u64;
 pub type PROCESS_INFORMATION_CLASS = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct PROCESS_MEMORY_COUNTERS {
-    pub cb: u32,
-    pub PageFaultCount: u32,
-    pub PeakWorkingSetSize: usize,
-    pub WorkingSetSize: usize,
-    pub QuotaPeakPagedPoolUsage: usize,
-    pub QuotaPagedPoolUsage: usize,
-    pub QuotaPeakNonPagedPoolUsage: usize,
-    pub QuotaNonPagedPoolUsage: usize,
-    pub PagefileUsage: usize,
-    pub PeakPagefileUsage: usize,
+    pub cb: DWORD,
+    pub PageFaultCount: DWORD,
+    pub PeakWorkingSetSize: SIZE_T,
+    pub WorkingSetSize: SIZE_T,
+    pub QuotaPeakPagedPoolUsage: SIZE_T,
+    pub QuotaPagedPoolUsage: SIZE_T,
+    pub QuotaPeakNonPagedPoolUsage: SIZE_T,
+    pub QuotaNonPagedPoolUsage: SIZE_T,
+    pub PagefileUsage: SIZE_T,
+    pub PeakPagefileUsage: SIZE_T,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct PROCESS_MEMORY_COUNTERS_EX {
-    pub cb: u32,
-    pub PageFaultCount: u32,
-    pub PeakWorkingSetSize: usize,
-    pub WorkingSetSize: usize,
-    pub QuotaPeakPagedPoolUsage: usize,
-    pub QuotaPagedPoolUsage: usize,
-    pub QuotaPeakNonPagedPoolUsage: usize,
-    pub QuotaNonPagedPoolUsage: usize,
-    pub PagefileUsage: usize,
-    pub PeakPagefileUsage: usize,
-    pub PrivateUsage: usize,
+    pub cb: DWORD,
+    pub PageFaultCount: DWORD,
+    pub PeakWorkingSetSize: SIZE_T,
+    pub WorkingSetSize: SIZE_T,
+    pub QuotaPeakPagedPoolUsage: SIZE_T,
+    pub QuotaPagedPoolUsage: SIZE_T,
+    pub QuotaPeakNonPagedPoolUsage: SIZE_T,
+    pub QuotaNonPagedPoolUsage: SIZE_T,
+    pub PagefileUsage: SIZE_T,
+    pub PeakPagefileUsage: SIZE_T,
+    pub PrivateUsage: SIZE_T,
 }
 pub const PROCESS_POWER_THROTTLING_CURRENT_VERSION: i32 = 1;
 pub const PROCESS_POWER_THROTTLING_EXECUTION_SPEED: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct PROCESS_POWER_THROTTLING_STATE {
-    pub Version: u32,
-    pub ControlMask: u32,
-    pub StateMask: u32,
+    pub Version: ULONG,
+    pub ControlMask: ULONG,
+    pub StateMask: ULONG,
 }
 pub const PROCESS_QUERY_LIMITED_INFORMATION: i32 = 4096;
 pub const PROCESS_TRACE_MODE_EVENT_RECORD: i32 = 268435456;
 pub const PROCESS_TRACE_MODE_RAW_TIMESTAMP: i32 = 4096;
 pub const PROCESS_TRACE_MODE_REAL_TIME: i32 = 256;
 pub type PROPERTY_FLAGS = i32;
-pub type PTIMERAPCROUTINE = Option<
-    unsafe extern "system" fn(
-        lpargtocompletionroutine: *const core::ffi::c_void,
-        dwtimerlowvalue: u32,
-        dwtimerhighvalue: u32,
-    ),
->;
+pub type PTDH_CONTEXT = *mut TDH_CONTEXT;
+pub type PTRACE_EVENT_INFO = *mut TRACE_EVENT_INFO;
+pub type PULONG = *mut u32;
+pub type PVOID = *mut core::ffi::c_void;
 pub const ProcessPowerThrottling: PROCESS_INFORMATION_CLASS = 4;
 pub const PropertyHasCustomSchema: PROPERTY_FLAGS = 128;
 pub const PropertyHasTags: PROPERTY_FLAGS = 64;
@@ -9040,67 +7953,41 @@ pub const PropertyWBEMXmlFragment: PROPERTY_FLAGS = 8;
 pub const QDC_ONLY_ACTIVE_PATHS: i32 = 2;
 pub const QS_ALLINPUT: i32 = 7423;
 #[repr(C)]
-#[derive(Clone, Copy)]
-pub struct REASON_CONTEXT {
-    pub Version: u32,
-    pub Flags: u32,
-    pub Reason: REASON_CONTEXT_0,
-}
-impl Default for REASON_CONTEXT {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub union REASON_CONTEXT_0 {
-    pub Detailed: REASON_CONTEXT_0_0,
-    pub SimpleReasonString: windows_core::PWSTR,
-}
-impl Default for REASON_CONTEXT_0 {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct REASON_CONTEXT_0_0 {
-    pub LocalizedReasonModule: HMODULE,
-    pub LocalizedReasonId: u32,
-    pub ReasonStringCount: u32,
-    pub ReasonStrings: *mut windows_core::PWSTR,
-}
-#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
-    pub left: i32,
-    pub top: i32,
-    pub right: i32,
-    pub bottom: i32,
+    pub left: LONG,
+    pub top: LONG,
+    pub right: LONG,
+    pub bottom: LONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECTL {
-    pub left: i32,
-    pub top: i32,
-    pub right: i32,
-    pub bottom: i32,
+    pub left: LONG,
+    pub top: LONG,
+    pub right: LONG,
+    pub bottom: LONG,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct RETURN_TYPE(pub u32);
+pub type RETURN_TYPE = u32;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SECURITY_ATTRIBUTES {
-    pub nLength: u32,
-    pub lpSecurityDescriptor: *mut core::ffi::c_void,
+    pub nLength: DWORD,
+    pub lpSecurityDescriptor: LPVOID,
     pub bInheritHandle: windows_core::BOOL,
 }
+impl Default for SECURITY_ATTRIBUTES {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type SHORT = i16;
+pub type SIZE_T = usize;
 pub const SM_CXVIRTUALSCREEN: i32 = 78;
 pub const SM_CYVIRTUALSCREEN: i32 = 79;
 pub const SM_XVIRTUALSCREEN: i32 = 76;
 pub const SM_YVIRTUALSCREEN: i32 = 77;
-pub const STILL_ACTIVE: i32 = 259;
+pub const STILL_ACTIVE: windows_core::NTSTATUS = windows_core::NTSTATUS(0x103_u32 as _);
 pub const SWP_NOACTIVATE: i32 = 16;
 pub const SWP_NOMOVE: i32 = 2;
 pub const SWP_NOOWNERZORDER: i32 = 512;
@@ -9110,24 +7997,22 @@ pub const SW_SHOWNA: i32 = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct SYSTEMTIME {
-    pub wYear: u16,
-    pub wMonth: u16,
-    pub wDayOfWeek: u16,
-    pub wDay: u16,
-    pub wHour: u16,
-    pub wMinute: u16,
-    pub wSecond: u16,
-    pub wMilliseconds: u16,
+    pub wYear: WORD,
+    pub wMonth: WORD,
+    pub wDayOfWeek: WORD,
+    pub wDay: WORD,
+    pub wHour: WORD,
+    pub wMinute: WORD,
+    pub wSecond: WORD,
+    pub wMilliseconds: WORD,
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct TDHSTATUS(pub u32);
+pub type TDHSTATUS = u32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TDH_CONTEXT {
-    pub ParameterValue: u64,
+    pub ParameterValue: ULONGLONG,
     pub ParameterType: TDH_CONTEXT_TYPE,
-    pub ParameterSize: u32,
+    pub ParameterSize: ULONG,
 }
 pub type TDH_CONTEXT_TYPE = i32;
 pub const TDH_INTYPE_ANSICHAR: _TDH_IN_TYPE = 307;
@@ -9171,17 +8056,16 @@ pub type TEMPLATE_FLAGS = i32;
 pub const TH32CS_SNAPMODULE: i32 = 8;
 pub const TH32CS_SNAPPROCESS: i32 = 2;
 pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
-pub const TIMER_ALL_ACCESS: i32 = 2031619;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TIME_ZONE_INFORMATION {
-    pub Bias: i32,
-    pub StandardName: [u16; 32],
+    pub Bias: LONG,
+    pub StandardName: [WCHAR; 32],
     pub StandardDate: SYSTEMTIME,
-    pub StandardBias: i32,
-    pub DaylightName: [u16; 32],
+    pub StandardBias: LONG,
+    pub DaylightName: [WCHAR; 32],
     pub DaylightDate: SYSTEMTIME,
-    pub DaylightBias: i32,
+    pub DaylightBias: LONG,
 }
 impl Default for TIME_ZONE_INFORMATION {
     fn default() -> Self {
@@ -9195,20 +8079,20 @@ pub struct TRACE_EVENT_INFO {
     pub EventGuid: windows_core::GUID,
     pub EventDescriptor: EVENT_DESCRIPTOR,
     pub DecodingSource: DECODING_SOURCE,
-    pub ProviderNameOffset: u32,
-    pub LevelNameOffset: u32,
-    pub ChannelNameOffset: u32,
-    pub KeywordsNameOffset: u32,
-    pub TaskNameOffset: u32,
-    pub OpcodeNameOffset: u32,
-    pub EventMessageOffset: u32,
-    pub ProviderMessageOffset: u32,
-    pub BinaryXMLOffset: u32,
-    pub BinaryXMLSize: u32,
+    pub ProviderNameOffset: ULONG,
+    pub LevelNameOffset: ULONG,
+    pub ChannelNameOffset: ULONG,
+    pub KeywordsNameOffset: ULONG,
+    pub TaskNameOffset: ULONG,
+    pub OpcodeNameOffset: ULONG,
+    pub EventMessageOffset: ULONG,
+    pub ProviderMessageOffset: ULONG,
+    pub BinaryXMLOffset: ULONG,
+    pub BinaryXMLSize: ULONG,
     pub Anonymous: TRACE_EVENT_INFO_0,
     pub Anonymous2: TRACE_EVENT_INFO_1,
-    pub PropertyCount: u32,
-    pub TopLevelPropertyCount: u32,
+    pub PropertyCount: ULONG,
+    pub TopLevelPropertyCount: ULONG,
     pub Anonymous3: TRACE_EVENT_INFO_2,
     pub EventPropertyInfoArray: [EVENT_PROPERTY_INFO; 1],
 }
@@ -9220,8 +8104,8 @@ impl Default for TRACE_EVENT_INFO {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union TRACE_EVENT_INFO_0 {
-    pub EventNameOffset: u32,
-    pub ActivityIDNameOffset: u32,
+    pub EventNameOffset: ULONG,
+    pub ActivityIDNameOffset: ULONG,
 }
 impl Default for TRACE_EVENT_INFO_0 {
     fn default() -> Self {
@@ -9231,8 +8115,8 @@ impl Default for TRACE_EVENT_INFO_0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union TRACE_EVENT_INFO_1 {
-    pub EventAttributesOffset: u32,
-    pub RelatedActivityIDNameOffset: u32,
+    pub EventAttributesOffset: ULONG,
+    pub RelatedActivityIDNameOffset: ULONG,
 }
 impl Default for TRACE_EVENT_INFO_1 {
     fn default() -> Self {
@@ -9256,40 +8140,40 @@ pub struct TRACE_EVENT_INFO_2_0 {
     pub _bitfield: u32,
 }
 impl TRACE_EVENT_INFO_2_0 {
-    pub fn Reserved(&self) -> u32 {
-        (self._bitfield << 28) >> 28
+    pub fn Reserved(&self) -> ULONG {
+        (self._bitfield) & 15
     }
-    pub fn set_Reserved(&mut self, value: u32) {
+    pub fn set_Reserved(&mut self, value: ULONG) {
         self._bitfield = (self._bitfield & !15) | (value & 15);
     }
-    pub fn Tags(&self) -> u32 {
+    pub fn Tags(&self) -> ULONG {
         self._bitfield >> 4
     }
-    pub fn set_Tags(&mut self, value: u32) {
+    pub fn set_Tags(&mut self, value: ULONG) {
         self._bitfield = (self._bitfield & !(268435455 << 4)) | ((value & 268435455) << 4);
     }
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TRACE_LOGFILE_HEADER {
-    pub BufferSize: u32,
+    pub BufferSize: ULONG,
     pub Anonymous: TRACE_LOGFILE_HEADER_0,
-    pub ProviderVersion: u32,
-    pub NumberOfProcessors: u32,
-    pub EndTime: i64,
-    pub TimerResolution: u32,
-    pub MaximumFileSize: u32,
-    pub LogFileMode: u32,
-    pub BuffersWritten: u32,
+    pub ProviderVersion: ULONG,
+    pub NumberOfProcessors: ULONG,
+    pub EndTime: LARGE_INTEGER,
+    pub TimerResolution: ULONG,
+    pub MaximumFileSize: ULONG,
+    pub LogFileMode: ULONG,
+    pub BuffersWritten: ULONG,
     pub Anonymous2: TRACE_LOGFILE_HEADER_1,
     pub LoggerName: windows_core::PWSTR,
     pub LogFileName: windows_core::PWSTR,
     pub TimeZone: TIME_ZONE_INFORMATION,
-    pub BootTime: i64,
-    pub PerfFreq: i64,
-    pub StartTime: i64,
-    pub ReservedFlags: u32,
-    pub BuffersLost: u32,
+    pub BootTime: LARGE_INTEGER,
+    pub PerfFreq: LARGE_INTEGER,
+    pub StartTime: LARGE_INTEGER,
+    pub ReservedFlags: ULONG,
+    pub BuffersLost: ULONG,
 }
 impl Default for TRACE_LOGFILE_HEADER {
     fn default() -> Self {
@@ -9299,7 +8183,7 @@ impl Default for TRACE_LOGFILE_HEADER {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union TRACE_LOGFILE_HEADER_0 {
-    pub Version: u32,
+    pub Version: ULONG,
     pub VersionDetail: TRACE_LOGFILE_HEADER_0_0,
 }
 impl Default for TRACE_LOGFILE_HEADER_0 {
@@ -9310,10 +8194,10 @@ impl Default for TRACE_LOGFILE_HEADER_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TRACE_LOGFILE_HEADER_0_0 {
-    pub MajorVersion: u8,
-    pub MinorVersion: u8,
-    pub SubVersion: u8,
-    pub SubMinorVersion: u8,
+    pub MajorVersion: UCHAR,
+    pub MinorVersion: UCHAR,
+    pub SubVersion: UCHAR,
+    pub SubMinorVersion: UCHAR,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9329,18 +8213,30 @@ impl Default for TRACE_LOGFILE_HEADER_1 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TRACE_LOGFILE_HEADER_1_0 {
-    pub StartBuffers: u32,
-    pub PointerSize: u32,
-    pub EventsLost: u32,
-    pub CpuSpeedInMHz: u32,
+    pub StartBuffers: ULONG,
+    pub PointerSize: ULONG,
+    pub EventsLost: ULONG,
+    pub CpuSpeedInMHz: ULONG,
 }
+pub type UCHAR = u8;
+pub type UINT = u32;
+pub type UINT16 = u16;
+pub type UINT32 = u32;
+pub type UINT64 = u64;
+pub type UINT8 = u8;
+pub type ULONG = u32;
+pub type ULONG64 = u64;
+pub type ULONGLONG = u64;
+pub type ULONG_PTR = usize;
 pub const USER_DEFAULT_SCREEN_DPI: i32 = 96;
+pub type USHORT = u16;
 pub const VK_LBUTTON: i32 = 1;
 pub const VK_MBUTTON: i32 = 4;
 pub const VK_RBUTTON: i32 = 2;
 pub const VK_XBUTTON1: i32 = 5;
 pub const VK_XBUTTON2: i32 = 6;
-pub const WAIT_OBJECT_0: i32 = 0;
+pub const WAIT_OBJECT_0: windows_core::NTSTATUS = windows_core::NTSTATUS(0x0_u32 as _);
+pub type WCHAR = u16;
 pub const WHEEL_DELTA: i32 = 120;
 pub const WHITE_BRUSH: i32 = 0;
 pub const WICBITMAPENCODERCACHEOPTION_FORCE_DWORD: WICBitmapEncoderCacheOption = 2147483647;
@@ -9349,7 +8245,6 @@ pub type WICBitmapEncoderCacheOption = i32;
 pub const WICBitmapEncoderCacheTempFile: WICBitmapEncoderCacheOption = 1;
 pub const WICBitmapEncoderNoCache: WICBitmapEncoderCacheOption = 2;
 pub type WICPixelFormatGUID = windows_core::GUID;
-pub const WM_APP: i32 = 32768;
 pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DISPLAYCHANGE: i32 = 126;
@@ -9367,10 +8262,10 @@ pub const WM_SYSCHAR: i32 = 262;
 pub const WM_SYSKEYDOWN: i32 = 260;
 pub const WM_SYSKEYUP: i32 = 261;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct WNDCLASSEXW {
-    pub cbSize: u32,
-    pub style: u32,
+    pub cbSize: UINT,
+    pub style: UINT,
     pub lpfnWndProc: WNDPROC,
     pub cbClsExtra: i32,
     pub cbWndExtra: i32,
@@ -9382,20 +8277,30 @@ pub struct WNDCLASSEXW {
     pub lpszClassName: windows_core::PCWSTR,
     pub hIconSm: HICON,
 }
+impl Default for WNDCLASSEXW {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 pub type WNDPROC = Option<
-    unsafe extern "system" fn(param0: HWND, param1: u32, param2: WPARAM, param3: LPARAM) -> LRESULT,
+    unsafe extern "system" fn(
+        param0: HWND,
+        param1: UINT,
+        param2: WPARAM,
+        param3: LPARAM,
+    ) -> LRESULT,
 >;
 pub const WNODE_FLAG_TRACED_GUID: i32 = 131072;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WNODE_HEADER {
-    pub BufferSize: u32,
-    pub ProviderId: u32,
+    pub BufferSize: ULONG,
+    pub ProviderId: ULONG,
     pub Anonymous: WNODE_HEADER_0,
     pub Anonymous2: WNODE_HEADER_1,
     pub Guid: windows_core::GUID,
-    pub ClientContext: u32,
-    pub Flags: u32,
+    pub ClientContext: ULONG,
+    pub Flags: ULONG,
 }
 impl Default for WNODE_HEADER {
     fn default() -> Self {
@@ -9405,7 +8310,7 @@ impl Default for WNODE_HEADER {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union WNODE_HEADER_0 {
-    pub HistoricalContext: u64,
+    pub HistoricalContext: ULONG64,
     pub Anonymous: WNODE_HEADER_0_0,
 }
 impl Default for WNODE_HEADER_0 {
@@ -9416,26 +8321,70 @@ impl Default for WNODE_HEADER_0 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct WNODE_HEADER_0_0 {
-    pub Version: u32,
-    pub Linkage: u32,
+    pub Version: ULONG,
+    pub Linkage: ULONG,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub union WNODE_HEADER_1 {
-    pub CountLost: u32,
+    pub CountLost: ULONG,
     pub KernelHandle: HANDLE,
-    pub TimeStamp: i64,
+    pub TimeStamp: LARGE_INTEGER,
 }
 impl Default for WNODE_HEADER_1 {
     fn default() -> Self {
         unsafe { core::mem::zeroed() }
     }
 }
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct WPARAM(pub usize);
+pub type WORD = u16;
+pub type WPARAM = usize;
 pub const WS_EX_APPWINDOW: i32 = 262144;
 pub const WS_EX_NOACTIVATE: i32 = 134217728;
 pub const WS_MINIMIZE: i32 = 536870912;
 pub const WS_POPUP: u32 = 2147483648;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct _EVENT_TRACE_LOGFILEW {
+    pub LogFileName: windows_core::PWSTR,
+    pub LoggerName: windows_core::PWSTR,
+    pub CurrentTime: LONGLONG,
+    pub BuffersRead: ULONG,
+    pub Anonymous: _EVENT_TRACE_LOGFILEW_0,
+    pub CurrentEvent: EVENT_TRACE,
+    pub LogfileHeader: TRACE_LOGFILE_HEADER,
+    pub BufferCallback: PEVENT_TRACE_BUFFER_CALLBACKW,
+    pub BufferSize: ULONG,
+    pub Filled: ULONG,
+    pub EventsLost: ULONG,
+    pub Anonymous2: _EVENT_TRACE_LOGFILEW_1,
+    pub IsKernelTrace: ULONG,
+    pub Context: PVOID,
+}
+impl Default for _EVENT_TRACE_LOGFILEW {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union _EVENT_TRACE_LOGFILEW_0 {
+    pub LogFileMode: ULONG,
+    pub ProcessTraceMode: ULONG,
+}
+impl Default for _EVENT_TRACE_LOGFILEW_0 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union _EVENT_TRACE_LOGFILEW_1 {
+    pub EventCallback: PEVENT_CALLBACK,
+    pub EventRecordCallback: PEVENT_RECORD_CALLBACK,
+}
+impl Default for _EVENT_TRACE_LOGFILEW_1 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 pub type _TDH_IN_TYPE = i32;

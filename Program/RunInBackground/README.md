@@ -16,29 +16,22 @@ The program opens with `--display`, `--no-activate` and `--no-input`, which ever
 [Library/gui-1](../../Library/gui-1/README.md) or [Library/gui-2](../../Library/gui-2/README.md)
 takes, so it opens beneath the other windows on that display, without taking focus, and typing in
 the window that has focus stays there. It doesn't start GameInput, or the helper process that
-GameInput starts to read keyboards and mice. A program on Library/gui-1 opens with `--vsync` too,
-and those on Library/gui-2 always wait for vertical sync, so its frames come at most one a refresh,
-and it waits between them instead of spinning, which keeps it light on the GPU and the CPU for
-someone who's using the computer, like playing a game. Without focus, programs ignore all input. A run fails if the
-program's window ever becomes the foreground window, which would mean that it took focus from you.
-Windows reports every change of the foreground window to RunInBackground, so even one that lasts a
-moment counts, and RunInBackground stops the program as soon as it does, so that it has focus for
-as short a time as can be.
+GameInput starts to read keyboards and mice. Its frames have no vertical sync of their own, and
+NVIDIA's Max Frame Rate holds them under the display's refresh rate, as the [README's
+prerequisites](../../README.md#prerequisites) say, and it waits between them instead of spinning,
+which keeps it light on the GPU and the CPU for someone who's using the computer, like playing a
+game. Without focus, programs ignore all input. A run fails if the program's window ever becomes the
+foreground window, which would mean that it took focus from you. Windows reports every change of the
+foreground window to RunInBackground, so even one that lasts a moment counts, and RunInBackground
+stops the program as soon as it does, so that it has focus for as short a time as can be.
 
-A run's `--vsync` turns vertical sync on even if a gui-1 program's Settings.json says
-`"VerticalSync": false`. A run also starts a program on Library/gui-1 light, with `--theme Light`,
-whatever its `Theme` setting says, so that its scripts and screenshots start the same way whatever
-you set for yourself. `--arguments`, which come after it, can say otherwise, like
-`--arguments "--theme Dark"`. Other programs don't get it: SpinningCarTest2, on Library/gui-2, has
-no themes.
+A run starts a program on Library/gui-1 light, with `--theme Light`, whatever its `Theme` setting
+says, so that its scripts and screenshots start the same way whatever you set for yourself.
+`--arguments`, which come after it, can say otherwise, like `--arguments "--theme Dark"`. Other
+programs don't get it: SpinningCarTest2, on Library/gui-2, has no themes.
 
-Scripts run on their own fixed clock, so their frames and expectations are the same with vertical
-sync or without. `--no-vsync` runs a program on Library/gui-1 with `--no-vsync`, as fast as it can
-draw, like for measuring frame times, which keeps a core and the GPU busy. It can't run one on
-Library/gui-2, and says so. A script's `Ctrl+Shift+Alt+F10` in a gui-1 program switches vertical
-sync as the user's would, so the program draws as fast as it can from then until the script
-switches it back, or ends. The state's `VerticalSync` says which. It starts on, or off with
-`--no-vsync`, and UiShowcase's `VerticalSync.json` expects it to start on.
+Scripts run on their own fixed clock, so their frames and expectations are the same however fast the
+frames come.
 
 RunInBackground runs [lightly](../RunLightly/README.md), and so do the build and the program that it
 starts: only on the CPU's efficiency cores, at idle priority, with at most a third of the CPU's time.
@@ -53,19 +46,18 @@ job's limits until it's stopped.
 The script only runs `RunInBackground.cs`, a .NET file-based app, with `dotnet run`, which
 builds it into its own cache first. It needs the .NET 10 SDK.
 
-| Argument              | Value                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its exe has its package's name, like `game-input-demo.exe`  |
-| `--display <id>`      | The identifier of the display to open on. `CVVNY2` by default                                                                    |
-| `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default                                                                    |
-| `--screenshot <path>` | Where to save the screenshot, as a PNG. `target\RunInBackground\<program>.png` by default                                        |
-| `--keep-open`         | Leaves the program running after the screenshot                                                                                  |
-| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer                                                            |
-| `--no-vsync`          | Runs without vertical sync, drawing frames as fast as it can. Runs are vertically synced by default, and always on Library/gui-2 |
-| `--script <path>`     | Runs the program with a script of input instead, and saves what it captures in `target\RunInBackground\<program>\<script>`       |
-| `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time                                                                     |
-| `--timeout <seconds>` | How long a script may run before it fails. 60 by default                                                                         |
-| `--arguments <text>`  | More arguments for the program, after the others, like `"--theme Dark"`                                                          |
+| Argument              | Value                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its exe has its package's name, like `game-input-demo.exe` |
+| `--display <id>`      | The identifier of the display to open on. `015JSG` by default                                                                   |
+| `--seconds <seconds>` | How long the program runs before the screenshot. 3 by default                                                                   |
+| `--screenshot <path>` | Where to save the screenshot, as a PNG. `target\RunInBackground\<program>.png` by default                                       |
+| `--keep-open`         | Leaves the program running after the screenshot                                                                                 |
+| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer                                                           |
+| `--script <path>`     | Runs the program with a script of input instead, and saves what it captures in `target\RunInBackground\<program>\<script>`      |
+| `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time                                                                    |
+| `--timeout <seconds>` | How long a script may run before it fails. 60 by default                                                                        |
+| `--arguments <text>`  | More arguments for the program, after the others, like `"--theme Dark"`                                                         |
 
 The screenshot is of what the program draws in its window's client area. It comes
 from `PrintWindow`, so it doesn't matter if other windows are in front of the program's. What

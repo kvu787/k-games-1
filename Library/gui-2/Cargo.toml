@@ -14,11 +14,11 @@ antialiasing = { path = "../antialiasing" }
 aseprite = { path = "../aseprite" }
 displays = { path = "../displays" }
 game-input = { path = "../game-input" }
-game-input-raw = { path = "../game-input-raw" }
+gameinput-bindings-raw = { path = "../gameinput-bindings-raw" }
 graphics = { path = "../graphics" }
 json = { path = "../json" }
 present-timing = { path = "../present-timing" }
-windows-api-raw = { path = "../windows-api-raw" }
+windows-bindings-raw = { path = "../windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

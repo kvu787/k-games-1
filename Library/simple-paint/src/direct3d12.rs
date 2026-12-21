@@ -7,7 +7,7 @@
 // way, so they draw with it too, with its colors at b1.
 
 use graphics::{Gpu, UploadBuffer, bytecode, create_buffer, transition};
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, Result, s};
 
 use crate::orthographic::ObjectTransforms;
@@ -69,7 +69,7 @@ impl Pipeline {
     ) -> Result<Self> {
         unsafe {
             let root_signature: ID3D12RootSignature =
-                device.CreateRootSignature(0, vertex_shader)?;
+                device.CreateRootSignature(0, vertex_shader.as_ptr().cast(), vertex_shader.len())?;
             // Matches Vertex.
             let input_elements = [
                 D3D12_INPUT_ELEMENT_DESC {
@@ -148,9 +148,7 @@ impl Pipeline {
         unsafe {
             list.SetPipelineState(&self.state);
             list.SetGraphicsRootSignature(&self.root_signature);
-            list.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(
-                D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
-            ));
+            list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         }
     }
 }
@@ -196,22 +194,22 @@ impl Mesh {
             // The upload buffer must outlive the copy, which run waits for.
             gpu.run(|list| {
                 list.CopyBufferRegion(&buffer, 0, &upload.resource, 0, size as u64);
-                list.ResourceBarrier(&[transition(
+                list.ResourceBarrier(1, &transition(
                     &buffer,
                     D3D12_RESOURCE_STATE_COPY_DEST,
                     D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER
                         | D3D12_RESOURCE_STATE_INDEX_BUFFER,
-                )]);
+                ));
             })?;
-            let start = buffer.GetGPUVirtualAddress().0;
+            let start = buffer.GetGPUVirtualAddress();
             Ok(Self {
                 vertex_view: D3D12_VERTEX_BUFFER_VIEW {
-                    BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS(start),
+                    BufferLocation: start,
                     SizeInBytes: vertex_bytes as u32,
                     StrideInBytes: size_of::<Vertex>() as u32,
                 },
                 index_view: D3D12_INDEX_BUFFER_VIEW {
-                    BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS(start + vertex_bytes as u64),
+                    BufferLocation: start + vertex_bytes as u64,
                     SizeInBytes: index_bytes as u32,
                     Format: DXGI_FORMAT_R32_UINT,
                 },
@@ -233,7 +231,7 @@ impl Mesh {
         unsafe {
             list.SetGraphicsRootConstantBufferView(0, object);
             list.SetGraphicsRootConstantBufferView(1, materials);
-            list.IASetVertexBuffers(0, Some(&[self.vertex_view]));
+            list.IASetVertexBuffers(0, 1, Some(&self.vertex_view));
             list.IASetIndexBuffer(Some(&self.index_view));
             list.DrawIndexedInstanced(self.index_count, 1, 0, 0, 0);
         }

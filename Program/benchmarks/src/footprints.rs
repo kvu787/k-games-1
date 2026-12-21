@@ -12,7 +12,7 @@
 use std::path::Path;
 
 use graphics::{AdapterChoice, Gpu, Offscreen};
-use gui_1::tokens::{BODY, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::tokens::{BODY, SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_1::{Draw, Font, Fonts, Headless, Point, Program, Rect, TextStyle, Tree, Ui, Weight, Widget};
 use polygon_mesh::{Mesh, Shading, primitives};
 
@@ -287,13 +287,15 @@ pub fn video(_budget: Budget) -> Report {
         non_local: empty[1].used,
         note: format!("{} MiB of budget", empty[0].budget / (1024 * 1024)),
     });
-    let mut target = Offscreen::new(&gpu, WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, [0.0; 4]).expect("an offscreen target");
+    // The window's client area, in the screen's pixels.
+    let (width, height) = ((WINDOW_WIDTH * SCALE) as u32, (WINDOW_HEIGHT * SCALE) as u32);
+    let mut target = Offscreen::new(&gpu, width, height, [0.0; 4]).expect("an offscreen target");
     let base = gpu.video_memory().expect("the GPU's memory");
     video.push(Video {
         name: "memory/gpu/target".to_string(),
         local: base[0].used - empty[0].used,
         non_local: base[1].used.saturating_sub(empty[1].used),
-        note: format!("{} x {} target, over an idle device", WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32),
+        note: format!("{width} x {height} target, over an idle device"),
     });
     video.push(drawn(&Showcase, &mut gpu, &mut target));
     video.push(drawn(&Modeler { levels: 4 }, &mut gpu, &mut target));

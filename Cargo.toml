@@ -8,8 +8,7 @@ members = [
     "Library/aseprite",
     "Library/displays",
     "Library/game-input",
-    "Library/game-input-raw",
-    "Library/game-input-raw/bindings-generator",
+    "Library/gameinput-bindings-raw",
     "Library/gltf",
     "Library/graphics",
     "Library/gui-1",
@@ -24,11 +23,12 @@ members = [
     "Library/shader-compiler",
     "Library/simple-paint",
     "Library/windows-api",
-    "Library/windows-api-raw",
-    "Library/windows-api-raw/bindings-generator",
+    "Library/windows-bindings-raw",
     "Program/benchmarks",
     "Program/frame-times",
     "Program/game-input-demo",
+    "Program/generate-gameinput-bindings",
+    "Program/generate-windows-bindings",
     "Program/gui-prototype",
     "Program/identify-displays",
     "Program/mesh-modeler",
@@ -71,14 +71,14 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 # Microsoft's crate under the Windows API bindings, without its proc macros
 # (for implementing COM interfaces in Rust), which nothing here needs.
-windows-core = { version = "0.100", default-features = false, features = ["std"] }
-# Writes Library/windows-api-raw/src/bindings.rs and
-# Library/game-input-raw/src/lib.rs for this version of windows-core, so
-# upgrade the three together, and regenerate the bindings.
-windows-bindgen = "0.100"
-# Writes the metadata that Library/game-input-raw's bindings-generator gives
-# windows-bindgen, in windows-bindgen's version of its format.
-windows-metadata = "0.100"
+windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
+# Writes Library/windows-bindings-raw/src/bindings.rs and
+# Library/gameinput-bindings-raw/src/bindings.rs for this version of
+# windows-core, so upgrade them together, and regenerate the bindings.
+windows-bindgen = "0.104.0"
+# Compiles Library/gameinput-bindings-raw's .rdl files to the metadata that
+# Program/generate-gameinput-bindings gives windows-bindgen.
+windows-rdl = "0.102.0"
 
 # Lints for every package, which each takes with [lints] workspace = true.
 [workspace.lints.clippy]
@@ -86,3 +86,7 @@ windows-metadata = "0.100"
 # not for what their callers must do, and the code's comments are //
 # comments, which clippy doesn't read as docs.
 missing_safety_doc = "allow"
+# windows-bindgen gives Windows' handles, like HWND, HMONITOR and HANDLE, as
+# raw pointers, which Windows checks and never lets its callers dereference,
+# so a function that takes one and hands it to Windows needn't be unsafe.
+not_unsafe_ptr_arg_deref = "allow"

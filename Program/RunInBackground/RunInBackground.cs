@@ -6,12 +6,11 @@
 //     at all.
 //   - It opens with --no-activate, so it opens without taking focus from the
 //     window that has it, and typing there stays there.
-//   - It opens with --vsync, whatever its settings say, so it draws at most
-//     one frame a refresh, and waits between them instead of spinning, which
-//     keeps it light on the GPU and the CPU, for someone who's using the
-//     computer, like playing a game. --no-vsync opens it with --no-vsync
-//     instead, like for measuring frame times. A program on Library/gui-2
-//     always waits for vertical sync, and takes neither.
+//   - Its frames have no vertical sync of their own, and NVIDIA's Max Frame
+//     Rate holds them under the display's refresh rate, as the README's
+//     prerequisites say, and it waits between them instead of spinning,
+//     which keeps it light on the GPU and the CPU, for someone who's using
+//     the computer, like playing a game.
 //   - It opens with --no-input, so it doesn't start GameInput, or the helper
 //     process that GameInput starts to read keyboards and mice. Without
 //     focus, it would ignore all input anyway.
@@ -50,7 +49,7 @@ const string Usage = """
                               of its folder in Program
 
       --display <identifier>  The display to open on, as IdentifyDisplays prints
-                              it. CVVNY2 by default
+                              it. 015JSG by default
       --seconds <seconds>     How long the program runs before the screenshot. 3
                               by default
       --screenshot <path>     Where to save the screenshot of the window's
@@ -59,9 +58,6 @@ const string Usage = """
       --keep-open             Leaves the program running after the screenshot
       --debug-build           Builds with Cargo's dev profile, which turns on the
                               D3D12 debug layer
-      --no-vsync              Runs without vertical sync, drawing frames as fast
-                              as it can. Runs are vertically synced by default,
-                              and always on Library/gui-2
 
       --script <path>         Runs a script of input instead, and saves what it
                               captures in target\RunInBackground\<program>\<script>
@@ -81,13 +77,13 @@ try {
 }
 
 static void Run(string[] arguments) {
+    ProgramWindow.SeeScreenPixels();
     string? program = null;
-    var display = "CVVNY2";
+    var display = "015JSG";
     var seconds = 3.0;
     string? screenshot = null;
     var keepOpen = false;
     var debugBuild = false;
-    var verticalSync = true;
     var scripts = new List<string>();
     var allScripts = false;
     var timeout = 60.0;
@@ -113,9 +109,6 @@ static void Run(string[] arguments) {
             break;
         case "--debug-build":
             debugBuild = true;
-            break;
-        case "--no-vsync":
-            verticalSync = false;
             break;
         case "--script":
             // A path given on the command line is relative to the current directory.
@@ -179,27 +172,20 @@ static void Run(string[] arguments) {
         throw new FailureException($"cargo build failed with exit code {cargoExit}");
     }
     var exe = Path.Combine(target, debugBuild ? "debug" : "release", $"{package}.exe");
-    // Vertically synced, or not with --no-vsync, except on Library/gui-2, whose programs
-    // always are, and take neither.
-    var gui2 = DependsOn(manifest, "gui-2");
-    if (gui2 && !verticalSync) {
-        throw new FailureException($"{program} is on Library/gui-2, whose programs always wait for vertical sync, so --no-vsync can't run it without");
-    }
-    var sync = gui2 ? "" : verticalSync ? " --vsync" : " --no-vsync";
     // Light, whatever the program's settings say, so that every run starts the same way.
     // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
     // need it: gui-2's have no themes.
     var light = DependsOn(manifest, "gui-1") ? " --theme Light" : "";
 
     if (scripts.Count > 0) {
-        RunScripts(program, exe, display, sync + light + extraArguments, scripts, Path.Combine(output, program), timeout);
+        RunScripts(program, exe, display, light + extraArguments, scripts, Path.Combine(output, program), timeout);
         return;
     }
 
     // The program has no console, but writes why it couldn't start to standard error.
     var outputLog = Path.Combine(output, $"{program}Output.log");
     var errorLog = Path.Combine(output, $"{program}Errors.log");
-    using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate --no-input{sync}{light}{extraArguments}", outputLog, errorLog, keepOpen);
+    using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate --no-input{light}{extraArguments}", outputLog, errorLog, keepOpen);
     // From the start, as a window could take focus as soon as it opens.
     using var watch = new FocusWatch(process);
 
@@ -815,8 +801,13 @@ static partial class ProgramWindow {
     private static partial bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetForegroundWindow();
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetProcessDpiAwarenessContext(IntPtr context);
 
     const uint PW_CLIENTONLY = 1;
+    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
+    static readonly IntPtr PerMonitorAwareV2 = -4;
     // Asks the desktop compositor for the window's contents, so that
     // PrintWindow gets what Direct3D draws, which it doesn't without it.
     // WinUser.h defines it, but PrintWindow's documentation doesn't list it.
@@ -839,6 +830,17 @@ static partial class ProgramWindow {
             }
         }
         return IntPtr.Zero;
+    }
+
+    // Makes Windows give this process the sizes of windows in the screen's
+    // pixels, as the programs, which are per-monitor DPI aware, see them. On
+    // a display at 150%, Windows otherwise scales them down to 96 DPI, so a
+    // 3840 x 2160 window's client area is 2560 x 1440, and PrintWindow
+    // captures only that much of it.
+    public static void SeeScreenPixels() {
+        if (!SetProcessDpiAwarenessContext(PerMonitorAwareV2)) {
+            throw new Win32Exception();
+        }
     }
 
     // The window that has focus, or none.

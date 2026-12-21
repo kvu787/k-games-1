@@ -27,10 +27,10 @@
 // "Focus" gives the window focus or takes it away, which it has from the
 // start, at the frame's time, as a script's focus has no time.
 
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use gui_1::Key;
 use json::Value;
-use windows_api_raw::{MAPVK_VK_TO_VSC_EX, MapVirtualKeyW};
+use windows_bindings_raw::{MAPVK_VK_TO_VSC_EX, MapVirtualKeyW};
 use windows_core::GUID;
 
 use crate::device_tree::Tree;

@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 game-input = { path = "../../Library/game-input" }
-game-input-raw = { path = "../../Library/game-input-raw" }
+gameinput-bindings-raw = { path = "../../Library/gameinput-bindings-raw" }
 game-input-demo = { path = "../../Program/game-input-demo" }
 gui-1 = { path = "../../Library/gui-1" }
 json = { path = "../../Library/json" }

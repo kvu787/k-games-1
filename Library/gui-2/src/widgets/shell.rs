@@ -21,9 +21,8 @@
 // number that isn't known yet, like the input latency's before the first
 // present, is a dash where its last digit goes, and one too wide for its
 // field fills it with #. Without input latency, the bar says why at its end,
-// after Late, so that the stats before it stay in place when it comes and
-// goes. What it says changes every frame (application/performance.rs), and
-// Pacer and Late on the frame that Ctrl+Shift+Alt+F9 switches the pacer.
+// after Flip, so that the stats before it stay in place when it comes and
+// goes. What it says changes every frame (application/performance.rs).
 //
 // Its right end has the window's buttons, for its cursor mode and closing
 // (widgets/buttons.rs). The text stops 2 pixels before them, at the last
@@ -118,14 +117,11 @@ pub const MODE_WIDTH: usize = {
 // How the display took the newest frame: at once, when Windows' events say
 // that its flip was immediate, or at its next refresh. An immediate flip
 // tears without a variable refresh rate, but not with G-SYNC, which starts a
-// new refresh for the frame, so it's immediate with vertical sync on too.
+// new refresh for the frame, so it's immediate with the NVIDIA Control
+// Panel's vertical sync on too.
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
-// The cap that the pacer keeps frames to, in frames a second, like 115.0 at
-// 119.998 Hz, or off.
-pub const PACER_WIDTH: usize = "115.0".len();
-pub const LATE_WIDTH: usize = 3;
 
 // A number with so many decimals, padded on its left to a field so many
 // characters wide, or a dash where its last digit would go if it isn't
@@ -145,28 +141,20 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// The bar's sections, for the stats, with the cap that the pacer keeps frames
-// to while it paces them.
-pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> {
+// The bar's sections, for the stats.
+pub fn perf_bar_sections(summary: &Summary) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
     let lookback = number(Some(WINDOW_SECONDS), 1, LOOKBACK_WIDTH);
     let mode = words(measuring.then_some(summary.mode.name()), MODE_WIDTH);
     let flip = words(measuring.then_some(if summary.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH);
-    let pacer = match pacing {
-        Some(rate) => number(Some(rate), 1, PACER_WIDTH),
-        None => words(Some("off"), PACER_WIDTH),
-    };
-    let late = number(pacing.map(|_| summary.late as f64), 0, LATE_WIDTH);
     let mut sections = vec![
         format!("FPS = {fps}"),
         format!("Input latency = {latency} ms"),
         format!("Lookback = {lookback} s"),
         format!("Mode = {mode}"),
         format!("Flip = {flip}"),
-        format!("Pacer = {pacer}"),
-        format!("Late = {late}"),
     ];
     let reason = match &summary.latency {
         LatencyState::Unavailable(reason) => Some(reason.as_str()),
@@ -180,15 +168,15 @@ pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> 
 }
 
 // What the bar says.
-pub fn perf_bar_text(summary: &Summary, pacing: Option<f64>) -> String {
-    text_of(&perf_bar_sections(summary, pacing))
+pub fn perf_bar_text(summary: &Summary) -> String {
+    text_of(&perf_bar_sections(summary))
 }
 
 impl Interface {
     // The PerfBar's sections this frame.
     pub fn perf_bar_sections(&self) -> Option<Vec<String>> {
         let performance = self.performance.as_ref()?;
-        Some(perf_bar_sections(performance.summary(), self.pacing()))
+        Some(perf_bar_sections(performance.summary()))
     }
 
     // What the PerfBar says this frame.
@@ -243,7 +231,7 @@ pub fn unsupported_setup(problems: &[String]) -> Tree {
 }
 
 // The line above what's wrong.
-pub const SUPPORTED: &str = "This setup isn't supported. Programs support only borderless fullscreen on a 2560 x 1440 display at 100 percent scale.";
+pub const SUPPORTED: &str = "This setup isn't supported. Programs support only borderless fullscreen on a 3840 x 2160 display at 150 percent scale.";
 
 struct UnsupportedSetup {
     problems: Vec<String>,

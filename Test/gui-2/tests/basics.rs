@@ -232,8 +232,8 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
     assert!(files >= 1, "found no gui-2 program's Settings.json in {}", programs.display());
 }
 
-// Every frame waits for vertical sync, so the command line has no say in it:
-// gui-1's --vsync and --no-vsync are unknown arguments.
+// Programs have no vertical sync of their own, so the command line has no
+// say in it: --vsync and --no-vsync are unknown arguments.
 #[test]
 fn the_command_line_says_what_it_takes() {
     let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);

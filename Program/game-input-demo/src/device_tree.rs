@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 
 // A device's nodes, nearest first, or why there are none, once they're
 // looked up. Clones share the lookup.
@@ -86,13 +86,13 @@ fn nodes(pnp_path: &str) -> Result<Vec<Node>, String> {
             )
         })
         .map_err(|code| format!("Windows has no device interface at the PnP path ({code})"))?;
-        let mut node = DEVNODE::default();
+        let mut node: DEVINST = 0;
         let code = CM_Locate_DevNodeW(
             &mut node,
-            Some(instance_id.as_ptr()),
+            instance_id.as_mut_ptr(),
             CM_LOCATE_DEVNODE_NORMAL as u32,
         );
-        if code.0 != CR_SUCCESS as u32 {
+        if code != CR_SUCCESS as u32 {
             return Err(format!(
                 "Windows has no device {} ({})",
                 text(&instance_id),
@@ -101,7 +101,7 @@ fn nodes(pnp_path: &str) -> Result<Vec<Node>, String> {
         }
 
         let mut nodes = Vec::new();
-        let mut current = DEVINST(node.0);
+        let mut current = node;
         loop {
             let class = string(current, &DEVPKEY_Device_Class);
             if !nodes.is_empty() && SYSTEM_CLASSES.contains(&class.as_str()) {
@@ -124,11 +124,11 @@ fn nodes(pnp_path: &str) -> Result<Vec<Node>, String> {
                 hardware_ids: strings(current, &DEVPKEY_Device_HardwareIds),
             });
             // The root of the tree has no parent.
-            let mut parent = DEVNODE::default();
-            if CM_Get_Parent(&mut parent, current, 0).0 != CR_SUCCESS as u32 {
+            let mut parent: DEVINST = 0;
+            if CM_Get_Parent(&mut parent, current, 0) != CR_SUCCESS as u32 {
                 break;
             }
-            current = DEVINST(parent.0);
+            current = parent;
         }
         Ok(nodes)
     }
@@ -163,27 +163,27 @@ unsafe fn strings(node: DEVINST, key: &DEVPROPKEY) -> Vec<String> {
 // configuration manager's function for it, which first says how big it is.
 unsafe fn read_property(
     buffer: &mut Vec<u16>,
-    get: impl Fn(*mut DEVPROPTYPE, Option<*mut u8>, *mut u32) -> CONFIGRET,
+    get: impl Fn(*mut DEVPROPTYPE, *mut u8, *mut u32) -> CONFIGRET,
 ) -> Result<(), String> {
     let mut kind = DEVPROPTYPE::default();
     let mut size = 0u32;
-    let code = get(&mut kind, None, &mut size);
-    if code.0 != CR_BUFFER_SMALL as u32 {
+    let code = get(&mut kind, std::ptr::null_mut(), &mut size);
+    if code != CR_BUFFER_SMALL as u32 {
         return Err(describe(code));
     }
     buffer.resize((size as usize).div_ceil(2), 0);
-    let code = get(&mut kind, Some(buffer.as_mut_ptr().cast()), &mut size);
-    if code.0 != CR_SUCCESS as u32 {
+    let code = get(&mut kind, buffer.as_mut_ptr().cast(), &mut size);
+    if code != CR_SUCCESS as u32 {
         return Err(describe(code));
     }
-    if !matches!(kind.0 as i32, DEVPROP_TYPE_STRING | DEVPROP_TYPE_STRING_LIST) {
-        return Err(format!("property of type {}", kind.0));
+    if !matches!(kind as i32, DEVPROP_TYPE_STRING | DEVPROP_TYPE_STRING_LIST) {
+        return Err(format!("property of type {kind}"));
     }
     Ok(())
 }
 
 fn describe(code: CONFIGRET) -> String {
-    format!("CONFIGRET {}", code.0)
+    format!("CONFIGRET {code}")
 }
 
 fn wide(text: &str) -> Vec<u16> {

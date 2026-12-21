@@ -21,7 +21,7 @@ use graphics::{Gpu, Image, Offscreen};
 use crate::application::performance::Performance;
 use crate::application::program::{Program, Startup};
 use crate::core::interface::{Interface, Request};
-use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
+use crate::design::tokens::{SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::renderer::Renderer;
 use crate::input::devices::{Gamepad, Key, Modifiers};
@@ -67,7 +67,7 @@ impl<P: Program> Headless<P> {
         headless
     }
 
-    // The window's client area, the supported setup's.
+    // The window's client area, the supported setup's, in the art's pixels.
     pub fn size(&self) -> Size {
         Size::new(WINDOW_WIDTH, WINDOW_HEIGHT)
     }
@@ -76,13 +76,6 @@ impl<P: Program> Headless<P> {
     // why there's no input latency at length.
     pub fn set_performance(&mut self, performance: Performance) -> &mut Self {
         self.ui.performance = Some(performance);
-        self
-    }
-
-    // Has the frames be as a live run's that paces them at `rate` frames a
-    // second, or as a run's that doesn't, for the PerfBar.
-    pub fn set_pacer_rate(&mut self, rate: Option<f64>) -> &mut Self {
-        self.ui.environment.pacer_rate = rate;
         self
     }
 
@@ -276,11 +269,12 @@ impl<P: Program> Headless<P> {
     }
 
     // Draws the last frame offscreen, as the window would, over white: the
-    // program's 3D, then the interface. The first call prepares the program.
+    // program's 3D, then the interface, in the screen's pixels, SCALE × SCALE
+    // of them in each of the art's. The first call prepares the program.
     pub fn render(&mut self, gpu: &mut Gpu) -> windows_core::Result<Image> {
         let size = self.size();
         let clear = [1.0; 4];
-        let mut target = Offscreen::new(gpu, size.width as u32, size.height as u32, clear)?;
+        let mut target = Offscreen::new(gpu, size.width as u32 * SCALE, size.height as u32 * SCALE, clear)?;
         let frame = target.begin()?;
         unsafe { frame.clear(clear) };
         if self.renderer.is_none() {

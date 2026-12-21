@@ -12,8 +12,10 @@ test = false
 [dependencies]
 # Finds the display that --display names.
 displays = { path = "../../Library/displays" }
+# Creates the COM objects that DXGI's and D3D12's functions give.
+windows-api = { path = "../../Library/windows-api" }
 # The Windows API bindings that every crate in the repo uses.
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

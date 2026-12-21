@@ -4,27 +4,27 @@
 // failed Present returns its error, and the main loop ends, so the value
 // must be kept before then, or the buffers would go while the GPU still
 // draws into them, and it waits for the value before it returns, as what the
-// frame's commands use goes with the error. How it presents, with vertical sync or without. When the
+// frame's commands use goes with the error. How it presents: at once, allowed to tear. When the
 // next frame can begin: only once the GPU has finished the last one. And how
 // the main loop waits for that.
 
+use std::ptr::null_mut;
 use std::time::{Duration, Instant};
 
-use graphics::{AdapterChoice, Gpu, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
-use windows_api_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
-use windows_core::{Error, HRESULT};
+use graphics::{AdapterChoice, Gpu, PRESENT_ARGUMENTS, frame_can_begin, present_then_signal, wait_for_frame};
+use windows_bindings_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
+use windows_core::{Error, HRESULT, PCWSTR};
 
 const FAILED: HRESULT = HRESULT(0x887A0001_u32 as i32);
 
 // DXGI_PRESENT_ALLOW_TEARING.
 const ALLOW_TEARING: u32 = 0x200;
 
-// Vertical sync on never tears, and off always may: there's no third way, of
-// frames that don't wait and don't tear either.
+// Every frame presents at once, allowed to tear, without vertical sync of its
+// own: the NVIDIA Control Panel's syncs it.
 #[test]
-fn frames_wait_for_vertical_sync_or_may_tear() {
-    assert_eq!(present_arguments(true), (1, 0));
-    assert_eq!(present_arguments(false), (0, ALLOW_TEARING));
+fn frames_present_at_once_and_may_tear() {
+    assert_eq!(PRESENT_ARGUMENTS, (0, ALLOW_TEARING));
 }
 
 // A frame that presents doesn't wait for the GPU: the next one does, once it
@@ -140,8 +140,8 @@ fn the_wait_for_a_frame_ends_with_its_time_while_the_gpu_is_busy() {
     let hold = Hold::new(&gpu);
     let last_frame = gpu.signal().unwrap();
     Release::after(&hold, Duration::from_secs(5));
-    let event = unsafe { CreateEventW(None, false, false, None) };
-    assert!(!event.0.is_null());
+    let event = unsafe { CreateEventW(null_mut(), false.into(), false.into(), PCWSTR::null()) };
+    assert!(!event.is_null());
 
     let start = Instant::now();
     let taken = wait_for_frame(&gpu, last_frame, event, None, 50).unwrap();
@@ -152,7 +152,7 @@ fn the_wait_for_a_frame_ends_with_its_time_while_the_gpu_is_busy() {
 
     // DXGI's waitable object, signaled, ends it at once, and its signal is
     // taken.
-    let waitable = unsafe { CreateEventW(None, true, true, None) };
+    let waitable = unsafe { CreateEventW(null_mut(), true.into(), true.into(), PCWSTR::null()) };
     let start = Instant::now();
     assert!(wait_for_frame(&gpu, last_frame, event, Some(waitable), INFINITE).unwrap());
     assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());

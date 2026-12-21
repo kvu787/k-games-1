@@ -8,10 +8,17 @@
 // the last asks DirectWrite for nothing. Each glyph is rasterized once, with
 // grayscale antialiasing as WinUI's text is, at a quarter-pixel horizontal
 // offset, into an 8-bit atlas that the GPU reads.
+//
+// Layouts are in logical pixels, like the rest of the interface, and glyphs
+// are rasterized in the screen's pixels, SCALE of them in each logical pixel,
+// at their size times SCALE, as DirectWrite renders at the display's DPI, and
+// placed on the screen's pixels, so that text is as sharp as the screen.
 
-use windows_api_raw::*;
-use windows_core::{BOOL, GUID, HRESULT, IUnknown_Vtbl, Interface, PCWSTR, Result};
+use windows_bindings_raw::*;
+use windows_api::create;
+use windows_core::{BOOL, GUID, HRESULT, IUnknown_Vtbl, Interface, Result};
 
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::{Point, Size};
 use crate::drawing::hashing::QuickMap;
 use crate::platform::window::wide;
@@ -177,7 +184,8 @@ pub fn byte_index(text: &str, utf16: usize) -> usize {
     text.len()
 }
 
-// A glyph's pixels to draw: where on screen, and where in the atlas.
+// A glyph's pixels to draw: where on screen, in logical pixels, which are
+// whole pixels of the screen, and where in the atlas, in its texels.
 #[derive(Clone, Copy, Debug)]
 pub struct GlyphQuad {
     pub x: f32,
@@ -300,7 +308,7 @@ pub struct Fonts {
 impl Fonts {
     pub fn new() -> Result<Self> {
         unsafe {
-            let factory: IDWriteFactory2 = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let factory: IDWriteFactory2 = create(|iid, factory| DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, iid, factory))?;
             let mut collection = None;
             factory.GetSystemFontCollection(&mut collection, false).ok()?;
             let collection = collection.ok_or_else(windows_core::Error::empty)?;
@@ -341,7 +349,7 @@ impl Fonts {
         let mut index = 0;
         let mut exists = BOOL(0);
         let name = wide(family);
-        unsafe { self.collection.FindFamilyName(PCWSTR(name.as_ptr()), &mut index, &mut exists).ok()? };
+        unsafe { self.collection.FindFamilyName(name.as_ptr(), &mut index, &mut exists).ok()? };
         Ok(exists.as_bool().then_some(index))
     }
 
@@ -369,13 +377,13 @@ impl Fonts {
             let family = wide(&self.resolved[&style.font]);
             let locale = wide("en-us");
             let format = self.factory.CreateTextFormat(
-                PCWSTR(family.as_ptr()),
+                family.as_ptr(),
                 None,
                 style.weight.value(),
                 DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,
                 style.size,
-                PCWSTR(locale.as_ptr()),
+                locale.as_ptr(),
             )?;
             // Every line is the style's line height, with the font's ascent
             // and descent centered in it, as XAML sets the type ramp.
@@ -442,7 +450,7 @@ impl Fonts {
             // Room that's less than none, like what a wide label leaves
             // beside it, is no room, and not a width that DirectWrite
             // refuses.
-            let layout = self.factory.CreateTextLayout(&units, &format, wrap.unwrap_or(1.0e6).max(0.0), 1.0e6)?;
+            let layout = self.factory.CreateTextLayout(units.as_ptr(), units.len() as u32, &format, wrap.unwrap_or(1.0e6).max(0.0), 1.0e6)?;
             if wrap.is_none() {
                 layout.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP).ok()?;
             }
@@ -480,8 +488,9 @@ impl Fonts {
         let atlas = &mut self.atlas;
         let faces = &self.faces.faces;
         for placed in &layout.glyphs {
-            let x = origin.x + placed.x;
-            let baseline = (origin.y + placed.y).round();
+            // In the screen's pixels, which the glyph is rasterized in.
+            let x = (origin.x + placed.x) * SCALE;
+            let baseline = ((origin.y + placed.y) * SCALE).round();
             let mut pixel = x.floor();
             let mut offset = ((x - pixel) * 4.0).round() as u8;
             if offset == 4 {
@@ -508,10 +517,10 @@ impl Fonts {
                 && glyph.width > 0
             {
                 emit(GlyphQuad {
-                    x: pixel + glyph.left as f32,
-                    y: baseline + glyph.top as f32,
-                    width: glyph.width as f32,
-                    height: glyph.height as f32,
+                    x: (pixel + glyph.left as f32) / SCALE,
+                    y: (baseline + glyph.top as f32) / SCALE,
+                    width: glyph.width as f32 / SCALE,
+                    height: glyph.height as f32 / SCALE,
                     atlas_x: glyph.x as f32,
                     atlas_y: glyph.y as f32,
                 });
@@ -575,7 +584,8 @@ fn rasterize(factory: &IDWriteFactory2, face: &IDWriteFontFace, placed: &PlacedG
         let advance = 0.0f32;
         let run = DWRITE_GLYPH_RUN {
             fontFace: std::mem::transmute_copy(face),
-            fontEmSize: placed.size,
+            // In the screen's pixels.
+            fontEmSize: placed.size * SCALE,
             glyphCount: 1,
             glyphIndices: &placed.glyph,
             glyphAdvances: &advance,
@@ -589,13 +599,14 @@ fn rasterize(factory: &IDWriteFactory2, face: &IDWriteFontFace, placed: &PlacedG
                 None,
                 DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC,
                 DWRITE_MEASURING_MODE_NATURAL,
-                grid_fit(face, placed.size),
+                grid_fit(face, placed.size * SCALE),
                 DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
                 offset as f32 / 4.0,
                 0.0,
             )
             .ok()?;
-        let bounds = analysis.GetAlphaTextureBounds(DWRITE_TEXTURE_ALIASED_1x1).ok()?;
+        let mut bounds = RECT::default();
+        analysis.GetAlphaTextureBounds(DWRITE_TEXTURE_ALIASED_1x1, &mut bounds).ok().ok()?;
         let width = (bounds.right - bounds.left).max(0) as u32;
         let height = (bounds.bottom - bounds.top).max(0) as u32;
         if width == 0 || height == 0 {

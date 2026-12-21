@@ -35,7 +35,7 @@ fn what_frames_that_the_demo_missed_did_to_the_devices() {
 // connecting, in the first frames, which a demo that starts in a wrong
 // window setup doesn't run in. It shows them once it runs, rather than
 // none, and drops no reading of them as one of a device that isn't
-// connected. Needs GameInput 4.1.324, as every program does, and a device
+// connected. Needs GameInput 4.1.327, as every program does, and a device
 // connected, like this computer's keyboard. A test doesn't have focus, so
 // it reads no readings.
 #[test]

@@ -28,7 +28,7 @@ polygon-mesh = { path = "../../Library/polygon-mesh" }
 present-timing = { path = "../../Library/present-timing" }
 ui-showcase = { path = "../ui-showcase" }
 veehiicuul = { path = "../veehiicuul" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [lints]
 workspace = true

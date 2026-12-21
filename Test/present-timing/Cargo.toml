@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 present-timing = { path = "../../Library/present-timing" }
-windows-api-raw = { path = "../../Library/windows-api-raw" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true

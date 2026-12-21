@@ -14,12 +14,13 @@
 // to 2 seconds later.
 
 use std::ffi::c_void;
+use std::ptr::null_mut;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{GUID, PCWSTR, PWSTR};
 
 use crate::StartError;
@@ -133,12 +134,12 @@ impl Session {
         let name: Vec<u16> = format!("{PREFIX}{program} {}", unsafe { GetCurrentProcessId() }).encode_utf16().chain([0]).collect();
         unsafe {
             stop_leftovers();
-            let mut control = CONTROLTRACE_ID(0);
+            let mut control: CONTROLTRACE_ID = 0;
             let mut properties = session_properties();
             let mut status = StartTraceW(&mut control, PCWSTR(name.as_ptr()), &mut properties.properties);
             if status == ERROR_ALREADY_EXISTS as u32 {
                 // Left over by a run that didn't stop it.
-                stop(CONTROLTRACE_ID(0), &name);
+                stop(0, &name);
                 properties = session_properties();
                 status = StartTraceW(&mut control, PCWSTR(name.as_ptr()), &mut properties.properties);
             }
@@ -166,7 +167,7 @@ impl Session {
             logfile.Anonymous2.EventRecordCallback = Some(on_event);
             logfile.Context = context as *mut c_void;
             let trace = OpenTraceW(&mut logfile);
-            if trace.0 == u64::MAX {
+            if trace == u64::MAX {
                 drop(Box::from_raw(context));
                 stop(control, &name);
                 return Err(StartError::Failed(format!("OpenTrace failed: {}", windows_core::Error::from_thread())));
@@ -176,7 +177,7 @@ impl Session {
                 .name("PresentTiming".to_string())
                 .spawn(move || {
                     // Returns once the session stops, or the trace closes.
-                    let _ = ProcessTrace(&[trace], None, None);
+                    let _ = ProcessTrace(&trace, 1, null_mut(), null_mut());
                     drop(Box::from_raw(context as *mut Context));
                 });
             let thread = match thread {
@@ -213,17 +214,17 @@ pub fn read_file(path: &std::path::Path, callback: Callback) -> Result<i64, Stri
         logfile.Anonymous2.EventRecordCallback = Some(on_event);
         logfile.Context = &mut context as *mut Context as *mut c_void;
         let trace = OpenTraceW(&mut logfile);
-        if trace.0 == u64::MAX {
+        if trace == u64::MAX {
             return Err(format!("OpenTrace failed: {}", windows_core::Error::from_thread()));
         }
-        let frequency = match file_clock(logfile.LogfileHeader.ReservedFlags, logfile.LogfileHeader.PerfFreq) {
+        let frequency = match file_clock(logfile.LogfileHeader.ReservedFlags, logfile.LogfileHeader.PerfFreq.QuadPart) {
             Ok(frequency) => frequency,
             Err(message) => {
                 let _ = CloseTrace(trace);
                 return Err(message);
             }
         };
-        let status = ProcessTrace(&[trace], None, None);
+        let status = ProcessTrace(&trace, 1, null_mut(), null_mut());
         let _ = CloseTrace(trace);
         if status != 0 {
             return Err(format!("ProcessTrace failed with error {status}"));
@@ -266,7 +267,7 @@ impl Drop for Session {
                     0,
                     0,
                     0,
-                    None,
+                    null_mut(),
                 );
             }
             stop(self.control, &self.name);
@@ -326,7 +327,7 @@ unsafe fn stop_leftovers() {
             continue;
         }
         let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
-        unsafe { stop(CONTROLTRACE_ID(0), &wide) };
+        unsafe { stop(0, &wide) };
     }
 }
 
@@ -335,14 +336,14 @@ unsafe fn stop_leftovers() {
 // taken as alive.
 unsafe fn process_is_gone(process: u32) -> bool {
     unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION as u32, false, process);
-        if handle.0.is_null() {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION as u32, false.into(), process);
+        if handle.is_null() {
             // ERROR_INVALID_PARAMETER, which E_INVALIDARG is as an HRESULT:
             // no process has the ID.
             return windows_core::Error::from_thread().code() == E_INVALIDARG;
         }
         let mut code = 0u32;
-        let running = GetExitCodeProcess(handle, &mut code).as_bool() && code == STILL_ACTIVE as u32;
+        let running = GetExitCodeProcess(handle, &mut code).as_bool() && code == STILL_ACTIVE.0 as u32;
         let _ = CloseHandle(handle);
         !running
     }
@@ -403,7 +404,7 @@ unsafe fn enable(control: CONTROLTRACE_ID, source: GUID, provider: GUID, level: 
             any,
             all,
             0,
-            Some(&parameters),
+            &parameters as *const ENABLE_TRACE_PARAMETERS as *mut ENABLE_TRACE_PARAMETERS,
         )
     }
 }

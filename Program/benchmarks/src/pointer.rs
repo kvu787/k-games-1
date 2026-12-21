@@ -5,7 +5,7 @@
 // alone, from when the GPU has finished the quads.
 
 use graphics::{Gpu, GpuTimer, Offscreen};
-use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_2::tokens::{SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::{PointerSprite, cursor_path};
 use gui_2::{Context, DrawList, Headless, InfoCard, Point, Program, Renderer, Tree, Ui};
 
@@ -42,7 +42,8 @@ pub fn pointer(gpu: &mut Gpu, budget: Budget) -> Vec<Measurement> {
     app.draw_pointer(false);
     let sprite = PointerSprite::load(&cursor_path()).expect("the pointer's sprite");
     let mut renderer = Renderer::new(gpu, app.ui.fonts(), &sprite).expect("a renderer");
-    let mut target = Offscreen::new(gpu, WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, [1.0; 4]).expect("an offscreen target");
+    // The window's client area, in the screen's pixels.
+    let mut target = Offscreen::new(gpu, WINDOW_WIDTH as u32 * SCALE, WINDOW_HEIGHT as u32 * SCALE, [1.0; 4]).expect("an offscreen target");
     let mut timer = GpuTimer::new(gpu, 2).expect("a GPU timer");
     let card = app.area(InfoCard::NAME);
     let mut pointer = DrawList::default();

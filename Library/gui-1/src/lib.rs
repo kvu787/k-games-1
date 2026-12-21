@@ -114,7 +114,7 @@ pub use input::events::{Event, FrameInput, Input};
 pub use platform::input_devices::{Device, Devices, Reading, Stream, Walked, Walker};
 pub use platform::cursor::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
 pub use platform::window::{CursorMove, FocusChange, Window};
-pub use testing::headless::Headless;
+pub use testing::headless::{Headless, logical_pixel, screen_pixels};
 pub use testing::script::{Script, ScriptRunner};
 pub use widgets::buttons::{Button, ButtonStyle, HyperlinkButton, ToggleButton};
 pub use widgets::card::{Card, CardArea, CardStyle};
@@ -141,6 +141,6 @@ pub use widgets::widget::{Elevation, Reaction, StateColors};
 
 // The crates that programs use with the interface, so that they share them.
 pub use game_input;
-pub use game_input_raw;
+pub use gameinput_bindings_raw;
 pub use graphics;
 pub use json;

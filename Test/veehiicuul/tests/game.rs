@@ -6,7 +6,7 @@
 
 use gui_1::graphics::{AdapterChoice, Gpu, Image};
 use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use gui_1::{Gamepad, GamepadButtons, Headless, Key, Modifiers, Point, Startup};
+use gui_1::{Gamepad, GamepadButtons, Headless, Key, Modifiers, Point, Startup, logical_pixel};
 use veehiicuul::camera::{self, to_ground};
 use veehiicuul::controls::Controls;
 use veehiicuul::game::PAUSE;
@@ -320,7 +320,7 @@ fn the_view_draws_the_scene_under_the_interface() {
     let exact = image.pixels.as_chunks::<4>().0.iter().filter(|bgra| bgra[..3] == [blue, green, red]).count();
     assert!(exact > total / 20, "{exact} of {total}");
     // The app bar, under the PerfBar, is opaque over it.
-    let bar = image.pixel(1000, (PERF_BAR_HEIGHT + APP_BAR_HEIGHT / 2.0) as u32);
+    let bar = logical_pixel(&image, 1000, (PERF_BAR_HEIGHT + APP_BAR_HEIGHT / 2.0) as u32);
     assert!(bar[0] > 240 && bar[1] > 240 && bar[2] > 240, "{bar:?}");
     // The Vehicles tab shows the yellow car, big, in the middle of the
     // window, on the theme's background.
@@ -334,7 +334,7 @@ fn the_view_draws_the_scene_under_the_interface() {
         .filter(|bgra| bgra[2] > 180 && bgra[1] > 150 && bgra[0] < 80)
         .count();
     assert!(yellow > total / 50, "{yellow} of {total}");
-    assert_ne!(image.pixel(image.width / 2, image.height / 2), image.pixel(image.width / 2, 100));
+    assert_ne!(image.pixel(image.width / 2, image.height / 2), logical_pixel(&image, WINDOW_WIDTH as u32 / 2, 100));
     assert!(count(&image, [0xF3, 0xF3, 0xF3]) > total / 4);
 }
 

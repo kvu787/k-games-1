@@ -5,7 +5,7 @@
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use gui_2::graphics::{AdapterChoice, Gpu, write_png};
-use gui_2::tokens::{CORNER_MARGIN, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_2::tokens::{CORNER_MARGIN, SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::{Color, Headless, InfoCard, Rect};
 use spinning_car_test_2::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
 use spinning_car_test_2::settings::SceneSettings;
@@ -97,37 +97,40 @@ fn a_frame_draws_the_scene_under_the_card() {
     let height = WINDOW_HEIGHT;
     let image = app.render(&mut gpu).unwrap();
     write_png(&folder.join("SpinningCarTest2.png"), &image).unwrap();
-    assert_eq!((image.width, image.height), (WINDOW_WIDTH as u32, height as u32));
+    assert_eq!((image.width, image.height), (WINDOW_WIDTH as u32 * SCALE, height as u32 * SCALE));
+    // The frame's pixel at the top left of the art's pixel at x and y, which
+    // is SCALE × SCALE of the frame's.
+    let pixel = |x: u32, y: u32| image.pixel(x * SCALE, y * SCALE);
 
     // The background, at the top right corner under the PerfBar, which
     // nothing covers.
-    let corner = (2550, app.ui.content_top() as u32 + 10);
-    assert!(close(image.pixel(corner.0, corner.1), background), "{:?}", image.pixel(corner.0, corner.1));
+    let corner = (WINDOW_WIDTH as u32 - 10, app.ui.content_top() as u32 + 10);
+    assert!(close(pixel(corner.0, corner.1), background), "{:?}", pixel(corner.0, corner.1));
     // The sphere, in its dark blue, under the light at its middle.
     let [x, y] = to_screen(SPHERE_CENTER, WINDOW_WIDTH, height);
     let below = y + SPHERE_RADIUS * height / VIEW_HEIGHT * 0.6;
-    let [red, green, blue, _] = image.pixel(x as u32, below as u32);
+    let [red, green, blue, _] = pixel(x as u32, below as u32);
     assert!(blue > green && green > red, "{:?}", [red, green, blue]);
     // The cube, unlit, in its one color on its top and on its +X
     // side, and the ground in its, behind the cube, away from the car.
     for (point, color) in [([0.0, 1.0, -1.5], CUBE_COLOR), ([0.5, 0.5, -1.5], CUBE_COLOR), ([-2.0, 0.0, -2.0], GROUND_COLOR)] {
         let [x, y] = to_screen(point, WINDOW_WIDTH, height);
-        let drawn = image.pixel(x as u32, y as u32);
+        let drawn = pixel(x as u32, y as u32);
         let expected = color.map(|channel| (channel * 255.0).round() as u8);
         assert!(drawn.iter().zip(expected).take(3).all(|(a, b)| a.abs_diff(b) <= 1), "{drawn:?} at {point:?}, not {expected:?}");
     }
     // The car, in its blue, in front of the ground's green.
     let middle = car_on_screen(app.program.placement, WINDOW_WIDTH, height).center();
-    let [red, green, blue, _] = image.pixel(middle.x as u32, middle.y as u32);
+    let [red, green, blue, _] = pixel(middle.x as u32, middle.y as u32);
     assert!(blue > green && blue > red, "{:?}", [red, green, blue]);
     // The card, opaque: its border black, 2 pixels thick, and inside that
     // white.
     let card = app.area(InfoCard::NAME);
     let (left, top, right, bottom) = (card.x as u32, card.y as u32, card.right() as u32, card.bottom() as u32);
     for (x, y) in [(left, top), (left + 1, top + 1), (right - 1, bottom - 1), (right - 2, bottom - 2)] {
-        assert_eq!(image.pixel(x, y), Color::BLACK.to_bytes(), "at {x}, {y}");
+        assert_eq!(pixel(x, y), Color::BLACK.to_bytes(), "at {x}, {y}");
     }
     for (x, y) in [(left + 2, top + 2), (right - 3, top + 2), (right - 3, bottom - 3)] {
-        assert_eq!(image.pixel(x, y), Color::WHITE.to_bytes(), "at {x}, {y}");
+        assert_eq!(pixel(x, y), Color::WHITE.to_bytes(), "at {x}, {y}");
     }
 }

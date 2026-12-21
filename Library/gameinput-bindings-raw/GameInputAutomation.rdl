@@ -1,0 +1,66 @@
+//
+// This file describes the API that `GameInputAutomation.h` of Microsoft.GameInput declares.
+//
+// This file is the source of `src/bindings.rs`. After you change it, run:
+//
+//     cargo run -p generate-gameinput-bindings
+//
+// It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package.
+// It keeps the order of that header so that the two are easy to compare.
+//
+// The copyright and MIT license notice of that header, in `GameInput-LICENSE.txt`, also applies to
+// this file.
+//
+// See `GameInput.rdl` for how this file is used and how the header maps to RDL.
+//
+
+// We need `use Windows::Win32::*` for `APP_LOCAL_DEVICE_ID` and `IUnknown`.
+use Windows::Win32::*;
+
+#[win32]
+mod GameInput {
+    mod v4 {
+        // IGameInputAutomation is a development and validation feature. It adds synthetic devices
+        // and injects readings through them, so that a game's input handling can be exercised by
+        // automated tests without physical hardware. It is not intended for use in shipping
+        // gameplay, and games must not depend on it being available. Obtain it by calling
+        // QueryInterface on IGameInput.
+        //
+        // The interface is only available when the GAMEINPUT_AUTOMATION_ENABLE environment
+        // variable is set to a positive integer before GameInput is first created in the process,
+        // and the process is not running as SYSTEM. Otherwise QueryInterface returns
+        // E_NOINTERFACE.
+        #[guid(0xac2b5c4a_2b8d_49a1_9ecb_69ff8b7466b0)]
+        interface IGameInputAutomation: IUnknown {
+            fn AddDevice(
+                &self,
+                supportedInput: GameInputKind,
+                #[out] deviceId: *mut APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+
+            fn RemoveDevice(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+
+            fn InjectGamepadReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                #[in] #[read_only] state: *const GameInputGamepadState,
+            ) -> HRESULT;
+
+            fn InjectKeyboardReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                keyCount: u32,
+                #[buffer(keyCount)] #[in] #[read_only] keys: *const GameInputKeyState,
+            ) -> HRESULT;
+
+            fn InjectMouseReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                #[in] #[read_only] state: *const GameInputMouseState,
+            ) -> HRESULT;
+        }
+    }
+}

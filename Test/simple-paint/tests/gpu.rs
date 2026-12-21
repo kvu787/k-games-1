@@ -15,8 +15,8 @@ use reference::Case;
 use simple_paint::direct3d12::{Pipeline, Target};
 use simple_paint::orthographic::{ObjectTransforms, build_object_transforms, make_projection};
 use simple_paint::{GpuMaterial, Material, Parameters, Vertex};
-use windows_api::check_handle;
-use windows_api_raw::*;
+use windows_api::{check_handle, create};
+use windows_bindings_raw::*;
 use windows_core::{Interface, PCWSTR, Result};
 
 static VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintVertex.cso"));
@@ -55,9 +55,8 @@ fn main() {
         set_gpu_priority(priority).unwrap();
     }
     unsafe {
-        let mut debug: Option<ID3D12Debug> = None;
-        if D3D12GetDebugInterface(&mut debug).is_ok() {
-            debug.unwrap().EnableDebugLayer();
+        if let Ok(debug) = create::<ID3D12Debug>(|iid, debug| D3D12GetDebugInterface(iid, debug)) {
+            debug.EnableDebugLayer();
         }
         if benchmark {
             run(Adapter::Hardware, true).unwrap();
@@ -70,7 +69,7 @@ fn main() {
 
 unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
     unsafe {
-        let factory: IDXGIFactory6 = CreateDXGIFactory2(0)?;
+        let factory: IDXGIFactory6 = create(|iid, factory| CreateDXGIFactory2(0, iid, factory))?;
         let adapter: IDXGIAdapter1 = match adapter {
             Adapter::Hardware => {
                 factory.EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE)?
@@ -81,9 +80,8 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
         adapter.GetDesc1(&mut description).ok()?;
         let name = &description.Description;
         let name = String::from_utf16_lossy(&name[..name.iter().position(|&c| c == 0).unwrap_or(name.len())]);
-        let mut device: Option<ID3D12Device> = None;
-        D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut device)?;
-        let device = device.unwrap();
+        let device: ID3D12Device =
+            create(|iid, device| D3D12CreateDevice(adapter.as_raw(), D3D_FEATURE_LEVEL_11_0, iid, device))?;
         let info: Option<ID3D12InfoQueue> = device.cast().ok();
 
         let pipeline = Pipeline::new(
@@ -236,11 +234,12 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
         list.OMSetRenderTargets(1, Some(&raw const rtv), false, None);
         list.IASetVertexBuffers(
             0,
-            Some(&[D3D12_VERTEX_BUFFER_VIEW {
+            1,
+            Some(&D3D12_VERTEX_BUFFER_VIEW {
                 BufferLocation: vertex_buffer.gpu_address(0),
                 SizeInBytes: size_of_val(vertices.as_slice()) as u32,
                 StrideInBytes: size_of::<Vertex>() as u32,
-            }]),
+            }),
         );
         for i in 0..count {
             let (x, y) = ((i % width as usize) as i32, (i / width as usize) as i32);
@@ -249,20 +248,20 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
             } else {
                 ([x as f32, y as f32, 1.0, 1.0], [x, y, x + 1, y + 1])
             };
-            list.RSSetViewports(&[D3D12_VIEWPORT {
+            list.RSSetViewports(1, &D3D12_VIEWPORT {
                 TopLeftX: viewport[0],
                 TopLeftY: viewport[1],
                 Width: viewport[2],
                 Height: viewport[3],
                 MinDepth: 0.0,
                 MaxDepth: 1.0,
-            }]);
-            list.RSSetScissorRects(&[D3D12_RECT {
+            });
+            list.RSSetScissorRects(1, &D3D12_RECT {
                 left: scissor[0],
                 top: scissor[1],
                 right: scissor[2],
                 bottom: scissor[3],
-            }]);
+            });
             let offset = i * size_of::<Constants>();
             list.SetGraphicsRootConstantBufferView(0, constant_buffer.gpu_address(offset));
             list.SetGraphicsRootConstantBufferView(1, constant_buffer.gpu_address(offset + 256));
@@ -285,11 +284,11 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
         if let Some((heap, readback)) = &timestamps {
             list.ResolveQueryData(heap, D3D12_QUERY_TYPE_TIMESTAMP, 0, 4, readback, 0);
         }
-        list.ResourceBarrier(&[transition(
+        list.ResourceBarrier(1, &transition(
             &target,
             D3D12_RESOURCE_STATE_RENDER_TARGET,
             D3D12_RESOURCE_STATE_COPY_SOURCE,
-        )]);
+        ));
         let destination = D3D12_TEXTURE_COPY_LOCATION {
             pResource: std::mem::transmute_copy(&readback),
             Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
@@ -306,23 +305,24 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
         };
         list.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
         list.Close().ok()?;
-        queue.ExecuteCommandLists(&[Some(list.cast()?)]);
+        queue.ExecuteCommandLists(1, &Some(list.cast()?));
         let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
         queue.Signal(&fence, 1).ok()?;
-        let event = CreateEventW(None, false, false, PCWSTR::null());
-        check_handle(event.0)?;
+        let event = CreateEventW(std::ptr::null_mut(), false.into(), false.into(), PCWSTR::null());
+        check_handle(event)?;
         fence.SetEventOnCompletion(1, event).ok()?;
         let wait = WaitForSingleObject(event, 60_000);
         let _ = CloseHandle(event);
-        assert!(wait == WAIT_OBJECT_0 as u32, "GPU test fence timeout");
+        assert!(wait == WAIT_OBJECT_0.0 as u32, "GPU test fence timeout");
 
         if let Some((_, readback)) = &timestamps {
             let mut mapped = std::ptr::null_mut();
             readback
-                .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 4 * size_of::<u64>() }), &mut mapped)
+                .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 4 * size_of::<u64>() }), Some(&mut mapped))
                 .ok()?;
             let ticks = std::slice::from_raw_parts(mapped as *const u64, 4);
-            let frequency = queue.GetTimestampFrequency()?;
+            let mut frequency = 0;
+            queue.GetTimestampFrequency(&mut frequency).ok()?;
             for (i, label) in ["Zero shift", "Shift 0.6"].into_iter().enumerate() {
                 let milliseconds = 1000.0 * (ticks[i * 2 + 1] - ticks[i * 2]) as f64
                     / frequency as f64
@@ -338,7 +338,7 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
 
         let mut mapped = std::ptr::null_mut();
         readback
-            .Map(0, Some(&D3D12_RANGE { Begin: 0, End: read_size as usize }), &mut mapped)
+            .Map(0, Some(&D3D12_RANGE { Begin: 0, End: read_size as usize }), Some(&mut mapped))
             .ok()?;
         let (mut max_linear, mut max_srgb) = (0.0f64, 0.0f64);
         for (i, case) in cases.iter().enumerate() {

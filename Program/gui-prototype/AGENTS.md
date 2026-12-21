@@ -6,4 +6,4 @@ Run the program with `Program\RunInBackground\RunInBackground.ps1 gui-prototype`
 - It's always a game-like program: a main loop that handles the window's messages and then draws a whole frame with Direct3D 12, on every pass, whether anything changed or not. Never make it wait for something to change before it draws, or draw with GDI.
 - Keep its pacing the same as KGames' other programs', after [Library/graphics](../../Library/graphics/README.md#pacing): the main loop waits only in `Renderer::wait_ready`, which messages end, and begins a frame only once `Renderer::poll_ready` says so. Never block the loop anywhere else, like on the GPU after a present.
 - It isn't built on gui-1 or gui-2, and doesn't use their code. Its code stays in this program until the user asks to move a part of it into a library.
-- Keep `--display`, `--no-activate` and `--vsync`, which RunInBackground needs, and the window class `MainWindow`, by which RunInBackground finds the window.
+- Keep `--display`, `--no-activate` and `--no-input`, which RunInBackground passes, and the window class `MainWindow`, by which RunInBackground finds the window.

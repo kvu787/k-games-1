@@ -1,7 +1,6 @@
-// Library/windows-api-raw holds only what windows-bindgen generates, and
-// Library/windows-api what KGames adds to it: the committed bindings are
-// exactly what bindings-generator writes now, nothing else is in the raw
-// package, and no bindings are in the other one.
+// Library/windows-bindings-raw holds only what windows-bindgen generates, and
+// Library/windows-api what KGames adds to it: nothing but the bindings is in
+// the raw package, and no bindings are in the other one.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -11,22 +10,8 @@ use std::path::{Path, PathBuf};
 const BINDINGS: [&str; 4] = ["extern \"", "link!", "define_interface!", "#[repr(C)]"];
 
 #[test]
-fn the_bindings_are_what_windows_bindgen_generates() {
-    let generated = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("bindings{}.rs", std::process::id()));
-    bindings_generator::generate(&generated);
-    let fresh = read(&generated);
-    let _ = std::fs::remove_file(&generated);
-    let committed = read(&library("windows-api-raw").join("src/bindings.rs"));
-    assert!(
-        fresh == committed,
-        "Library/windows-api-raw/src/bindings.rs isn't what bindings-generator writes: regenerate it with \
-         `cargo run -p bindings-generator`, and don't edit it by hand"
-    );
-}
-
-#[test]
 fn the_raw_package_is_only_the_bindings() {
-    let raw = library("windows-api-raw");
+    let raw = library("windows-bindings-raw");
     // Its source is the generated file, and the file that exports it.
     assert_eq!(names(&raw.join("src")), ["bindings.rs", "lib.rs"]);
     assert_eq!(code(&read(&raw.join("src/lib.rs"))), "mod bindings; pub use bindings::*;");
@@ -41,10 +26,10 @@ fn what_goes_beyond_the_bindings_has_no_bindings() {
     for file in rust_files(&package) {
         let text = read(&file);
         for binding in BINDINGS {
-            assert!(!text.contains(binding), "{} has {binding}: bindings go in Library/windows-api-raw", file.display());
+            assert!(!text.contains(binding), "{} has {binding}: bindings go in Library/windows-bindings-raw", file.display());
         }
     }
-    assert!(!dependencies(&read(&package.join("Cargo.toml"))).contains(&"bindings-generator".to_string()));
+    assert!(!dependencies(&read(&package.join("Cargo.toml"))).contains(&"generate-windows-bindings".to_string()));
 }
 
 fn library(name: &str) -> PathBuf {

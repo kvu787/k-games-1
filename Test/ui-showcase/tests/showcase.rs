@@ -4,8 +4,8 @@
 use gui_1::json::Value;
 use gui_1::controls::{INFO_BAR_MIN_HEIGHT, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
 use gui_1::graphics::{AdapterChoice, Gpu};
-use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, TOOLTIP_DELAY, WINDOW_HEIGHT};
-use gui_1::{Cursor, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Rect, Startup, Theme, ThemeKind, slider_rail};
+use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, SCALE, TOOLTIP_DELAY, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Cursor, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Rect, Startup, Theme, ThemeKind, screen_pixels, slider_rail};
 use ui_showcase::showcase::Showcase;
 
 fn showcase() -> Headless<Showcase> {
@@ -23,7 +23,7 @@ fn every_widget_fits_in_the_window_in_both_themes() {
         app.frame();
         for target in app.ui.targets().iter().filter(|target| target.listed) {
             let rect = target.rect;
-            assert!(rect.x >= 0.0 && rect.y >= 0.0 && rect.right() <= 2560.0 && rect.bottom() <= WINDOW_HEIGHT, "{} is at {rect:?}", target.name);
+            assert!(rect.x >= 0.0 && rect.y >= 0.0 && rect.right() <= WINDOW_WIDTH && rect.bottom() <= WINDOW_HEIGHT, "{} is at {rect:?}", target.name);
         }
     }
 }
@@ -313,7 +313,7 @@ fn the_menu_bar_lines_up_with_the_cards_under_the_title() {
     // cards' right edge.
     let theme = app.target("Theme");
     assert_eq!(theme.center().y, file.center().y);
-    assert_eq!(theme.right(), 2560.0 - PAGE_PADDING);
+    assert_eq!(theme.right(), WINDOW_WIDTH - PAGE_PADDING);
 }
 
 #[test]
@@ -354,12 +354,11 @@ fn the_dialog_asks_and_takes_the_page_until_answered() {
 fn interface_rows_changed_a_frame_later(app: &mut Headless<Showcase>, gpu: &mut Gpu) -> usize {
     let details = app.target("Details");
     let top = PERF_BAR_HEIGHT + APP_BAR_HEIGHT + MENU_BAR_HEIGHT;
-    let rows = Rect::new(details.x, top, 2560.0 - PAGE_PADDING - details.x, details.y - top);
+    let rows = Rect::new(details.x, top, WINDOW_WIDTH - PAGE_PADDING - details.x, details.y - top);
     let drawn = app.render(gpu).unwrap();
     app.frame();
     let after = app.render(gpu).unwrap();
-    let pixels = (rows.y as u32..rows.bottom() as u32).flat_map(|y| (rows.x as u32..rows.right() as u32).map(move |x| (x, y)));
-    pixels.filter(|&(x, y)| drawn.pixel(x, y) != after.pixel(x, y)).count()
+    screen_pixels(rows).filter(|&(x, y)| drawn.pixel(x, y) != after.pixel(x, y)).count()
 }
 
 // The Interface card says what the frame that it's drawn in has: the frame
@@ -430,7 +429,8 @@ fn the_cursors_card_draws_every_cursor_in_its_area() {
         let accent = Theme::new(kind).accent.to_bytes();
         let is_accent = |x: u32, y: u32| image.pixel(x, y).iter().zip(accent).take(3).all(|(a, b)| (*a as i32 - b as i32).abs() <= 2);
         for cursor in Cursor::ALL {
-            let rect = app.target(&format!("Cursor/{}", cursor.name()));
+            // In the screen's pixels.
+            let rect = app.target(&format!("Cursor/{}", cursor.name())).scale(SCALE).round();
             let (left, top, right, bottom) = (rect.x as u32, rect.y as u32, rect.right() as u32, rect.bottom() as u32);
             let inside = (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y))).filter(|&(x, y)| is_accent(x, y)).count();
             assert!(inside > 0, "{} isn't drawn, in the {} theme", cursor.name(), kind.name());
@@ -476,15 +476,15 @@ fn ctrl_r_resets_every_widget() {
     assert_eq!(app.program.log.front().map(String::as_str), Some("Reset every widget"));
 }
 
+// Vertical sync is the NVIDIA Control Panel's, so the View menu has nothing
+// to switch it with, and the state says nothing of it.
 #[test]
-fn ctrl_shift_alt_f10_and_the_view_menu_switch_vertical_sync() {
+fn the_view_menu_has_no_vertical_sync() {
     let mut app = showcase();
-    assert!(app.vertical_sync());
-    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-    assert!(!app.vertical_sync());
-    assert_eq!(interface(&app, "VerticalSync"), Some(Value::Bool(false)));
-    app.click("Menu/View").click("Menu/View/Menu/VSync");
-    assert!(app.vertical_sync());
+    app.click("Menu/View");
+    assert!(app.has_target("Menu/View/Menu/Theme"));
+    assert!(!app.has_target("Menu/View/Menu/VSync"));
+    assert_eq!(interface(&app, "VerticalSync"), None);
 }
 
 #[test]

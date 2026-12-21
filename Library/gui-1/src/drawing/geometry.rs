@@ -1,5 +1,6 @@
-// Points, sizes, rectangles, insets and colors, in the window's pixels, with
-// +y down. Cards are laid out in fixed pixels by cutting rectangles apart:
+// Points, sizes, rectangles, insets and colors, in the window's logical
+// pixels, SCALE of the screen's each, with +y down. Cards are laid out in
+// fixed pixels by cutting rectangles apart:
 //
 //     let mut area = card.content;
 //     let first = area.cut_top(32.0, SPACE_S);
@@ -364,6 +365,12 @@ impl Rect {
         let left = self.x.round();
         let top = self.y.round();
         Rect::new(left, top, (self.right()).round() - left, (self.bottom()).round() - top)
+    }
+
+    // In units `factor` times smaller, like from logical pixels to the
+    // screen's, which there are SCALE of in each.
+    pub fn scale(&self, factor: f32) -> Rect {
+        Rect::new(self.x * factor, self.y * factor, self.width * factor, self.height * factor)
     }
 
     pub fn lerp(&self, other: Rect, t: f32) -> Rect {

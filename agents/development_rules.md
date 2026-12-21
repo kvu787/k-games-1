@@ -9,10 +9,6 @@
 
 - For 3D models, only use SimplePaint or unlit shader.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
-  - `Ctrl + Shift + Alt + F9`: Toggles the frame pacer on and off, in `Library/gui-2` only.
-    - `Library/gui-1` has no frame pacer, so there it's keys like any others.
-  - `Ctrl + Shift + Alt + F10`: Toggles VSync on and off, in `Library/gui-1` only.
-    - `Library/gui-2`'s frames always wait for VSync, so there it's keys like any others.
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
   - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
     - Closing the window from its taskbar button does the same.
@@ -24,14 +20,15 @@
 # Supported window setup
 
 - To keep development simple for now, programs mostly only support my own setup.
-- For now, this means this window setup:
+- For now, this means this window setup, which is display 015JSG's:
   - Borderless fullscreen
-  - 2560 × 1440 monitor at 100% scaling (96 DPI)
-  - Where logical and physical pixels are the same
-  - Client area of 2560 × 1440 that covers the whole monitor
+  - 3840 × 2160 monitor at 150% scaling (144 DPI)
+  - Client area of 3840 × 2160 that covers the whole monitor
+  - `Library/gui-1` lays out in 2560 × 1440 logical pixels, 1.5 of the screen's pixels each, and draws in the screen's pixels
+  - `Library/gui-2` lays out in 1920 × 1080 pixels of its pixel art, 2 × 2 of the screen's pixels each
 - In any other setup, the window shows an error that says what's wrong.
   - `Library/gui-1` and `Library/gui-2` do the check.
-- Don't add DPI scaling, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size.
+- Don't add other scales, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size.
 - Don't keep programs working in other setups beyond showing the error.
 
 # Testing input

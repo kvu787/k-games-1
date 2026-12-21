@@ -28,10 +28,10 @@
 // display's flips are timed on.
 
 use std::ffi::c_void;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use game_input::Runtime;
-use game_input_raw::*;
+use gameinput_bindings_raw::*;
 use windows_core::{GUID, HRESULT, Interface};
 
 use crate::platform::clock;
@@ -97,7 +97,7 @@ type DeviceQueue = Mutex<Vec<(GameInputDeviceEvent, IGameInputDevice)>>;
 // event, and the main thread takes it in `read`.
 unsafe extern "system" fn on_device_event(
     _token: GameInputCallbackToken,
-    context: *const c_void,
+    context: *mut c_void,
     event: GameInputDeviceEvent,
     device: windows_core::Ref<IGameInputDevice>,
 ) {
@@ -111,8 +111,11 @@ pub struct Devices {
     game_input: IGameInput,
     runtime: Runtime,
     callback_token: GameInputCallbackToken,
-    // The queue that the callback fills, which it holds a reference to.
-    queue: *const DeviceQueue,
+    // The queue that the callback fills, which it holds a pointer to. It's
+    // GameInput's thread that pushes the devices that the main thread takes:
+    // GameInput's objects can be used from any thread, though its bindings
+    // don't say that they're Send and Sync.
+    queue: *mut DeviceQueue,
     // Where the walk of the stream is.
     walker: Walker<IGameInput>,
     // How many times a frame's walk lost its place in the stream, and started
@@ -148,19 +151,19 @@ impl Devices {
     // connected.
     pub fn new() -> Result<Devices, String> {
         let (game_input, runtime) = game_input::create()?;
-        let queue = Arc::into_raw(Arc::new(DeviceQueue::default()));
+        let queue = Box::into_raw(Box::new(DeviceQueue::default()));
         let mut callback_token = GameInputCallbackToken::default();
         let registered = unsafe {
             game_input.RegisterDeviceCallback(
                 None::<&IGameInputDevice>,
                 KINDS,
-                Some(queue as *const c_void),
+                Some(queue as *mut c_void),
                 Some(on_device_event),
                 Some(&mut callback_token),
             )
         };
         if let Err(error) = registered.ok() {
-            drop(unsafe { Arc::from_raw(queue) });
+            drop(unsafe { Box::from_raw(queue) });
             return Err(format!("GameInput couldn't listen for devices: {} ({})", error.message(), error.code()));
         }
         // GameInput's background input stays off, as it is by default, so
@@ -348,7 +351,9 @@ impl Devices {
             // The device's object is kept, even if its device event hasn't
             // come yet, so that no other device can get its address, and with
             // it its ID.
-            let device = reading.GetDevice().ok().map(|device| self.device(&device).id);
+            let mut device = None;
+            reading.GetDevice(&mut device);
+            let device = device.map(|device| self.device(&device).id);
             let mut data = Reading {
                 device,
                 timestamp: reading.GetTimestamp(),
@@ -573,7 +578,9 @@ impl Stream for IGameInput {
     }
 
     fn device(&self, reading: &IGameInputReading) -> Option<IGameInputDevice> {
-        unsafe { reading.GetDevice().ok() }
+        let mut device = None;
+        unsafe { reading.GetDevice(&mut device) };
+        device
     }
 }
 
@@ -583,7 +590,7 @@ impl Drop for Devices {
             // Once it returns, the callback doesn't run again, so its queue
             // can go.
             self.game_input.UnregisterCallback(self.callback_token);
-            drop(Arc::from_raw(self.queue));
+            drop(Box::from_raw(self.queue));
         }
     }
 }
@@ -604,10 +611,14 @@ unsafe fn describe(device: &IGameInputDevice) -> Device {
         let name = utf8(|size, buffer| device.GetDisplayName(size, buffer));
         let name = if name.is_empty() { "Unnamed device".to_string() } else { name };
         let (vendor_id, product_id) = (device.GetVendorId(), device.GetProductId());
-        let usage = device.GetUsage();
-        let hardware_version = device.GetHardwareVersion();
-        let firmware_version = device.GetFirmwareVersion();
-        let container_id = device.GetContainerId();
+        let mut usage = GameInputUsage::default();
+        device.GetUsage(&mut usage);
+        let mut hardware_version = GameInputVersion::default();
+        device.GetHardwareVersion(&mut hardware_version);
+        let mut firmware_version = GameInputVersion::default();
+        device.GetFirmwareVersion(&mut firmware_version);
+        let mut container_id = GUID::default();
+        device.GetContainerId(&mut container_id);
         let mut xinput_index = 0;
         let mut keyboard = GameInputKeyboardInfo::default();
         let mut mouse = GameInputMouseInfo::default();
@@ -639,10 +650,10 @@ unsafe fn describe(device: &IGameInputDevice) -> Device {
 // A string that a GameInput method writes as UTF-8 with a terminating zero,
 // into a buffer of the size it's given, after saying how big it is when given
 // no buffer.
-fn utf8(get: impl Fn(u32, Option<*mut u8>) -> u32) -> String {
+fn utf8(get: impl Fn(u32, Option<*mut i8>) -> u32) -> String {
     let mut buffer = vec![0u8; get(0, None) as usize];
     if !buffer.is_empty() {
-        get(buffer.len() as u32, Some(buffer.as_mut_ptr()));
+        get(buffer.len() as u32, Some(buffer.as_mut_ptr().cast()));
     }
     String::from_utf8_lossy(&buffer).trim_end_matches('\0').to_string()
 }

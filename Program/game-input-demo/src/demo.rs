@@ -3,11 +3,10 @@
 //
 // The demo reads its input from the devices that Library/gui-1 reads
 // with GameInput, or from a script's Program steps in a scripted run, its
-// shortcuts F2 and F3 too. F9 and Ctrl+Shift+Alt+F10 are the library's, from
-// the same readings, and Ctrl+Shift+Alt+F11 and Ctrl+Shift+Alt+F12 the
-// platform's, which switch the cursor and quit. Without GameInput the window
-// still opens, and the library's notice under the app bar says why there's no
-// input.
+// shortcuts F2 and F3 too. F9 is the library's, from the same readings, and
+// Ctrl+Shift+Alt+F11 and Ctrl+Shift+Alt+F12 the platform's, which switch the
+// cursor and quit. Without GameInput the window still opens, and the
+// library's notice under the app bar says why there's no input.
 
 use gui_1::testing::script::DEFAULT_FRAME_TIME;
 use gui_1::{Context, Program, Startup, Tree, Ui};

@@ -41,11 +41,12 @@
 //   so after that the fills change nothing.
 
 use std::cell::Cell;
-use std::ptr::NonNull;
+use std::ptr::{NonNull, null, null_mut};
 
-use windows_api_raw::*;
+use windows_bindings_raw::*;
 use windows_core::{Error, PCWSTR, Result, w};
 
+use crate::design::tokens::SCALE;
 use crate::drawing::geometry::Point;
 use crate::platform::clock;
 use crate::platform::cursor::{CursorAction, CursorFacts, CursorKeeper, CursorMode};
@@ -55,11 +56,14 @@ const CLASS: PCWSTR = w!("MainWindow");
 
 // What the window shows until its first frame is presented: white, as GDI's
 // 0x00BBGGRR.
-const BACKGROUND: COLORREF = COLORREF(0x00FF_FFFF);
+const BACKGROUND: COLORREF = 0x00FF_FFFF;
 
-// The one supported display.
-pub const DISPLAY_WIDTH: i32 = 2560;
-pub const DISPLAY_HEIGHT: i32 = 1440;
+// The one supported display, in the screen's pixels, SCALE of them across
+// each of the art's, which makes it WINDOW_WIDTH × WINDOW_HEIGHT of those,
+// and its scale, as DPI: 150%.
+pub const DISPLAY_WIDTH: i32 = 3840;
+pub const DISPLAY_HEIGHT: i32 = 2160;
+pub const DISPLAY_DPI: u32 = 144;
 
 // The window got focus, or lost it, at a time on the counter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,12 +154,12 @@ impl Window {
                 area.top,
                 area.right - area.left,
                 area.bottom - area.top,
-                None,
-                None,
-                Some(GetModuleHandleW(None)),
-                None,
+                null_mut(),
+                null_mut(),
+                GetModuleHandleW(PCWSTR::null()),
+                null_mut(),
             );
-            if hwnd.0.is_null() {
+            if hwnd.is_null() {
                 return Err(Error::from_thread());
             }
             Ok(Window::wrap(hwnd, mice))
@@ -164,7 +168,7 @@ impl Window {
 
     unsafe fn wrap(hwnd: HWND, mice: bool) -> Window {
         unsafe {
-            let arrow = LoadCursorW(None, IDC_ARROW);
+            let arrow = LoadCursorW(null_mut(), IDC_ARROW);
             let shared = Box::new(Shared {
                 focus_changes: Cell::new(Vec::new()),
                 focused: Cell::new(false),
@@ -214,7 +218,7 @@ impl Window {
                 SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE as isize);
                 let _ = ShowWindow(self.hwnd, SW_SHOWNA);
                 let flags = (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER) as u32;
-                let _ = SetWindowPos(self.hwnd, Some(HWND_BOTTOM), 0, 0, 0, 0, flags);
+                let _ = SetWindowPos(self.hwnd, HWND_BOTTOM, 0, 0, 0, 0, flags);
             }
             let _ = UpdateWindow(self.hwnd);
         }
@@ -225,7 +229,7 @@ impl Window {
     pub fn pump(&mut self) -> bool {
         unsafe {
             let mut message = MSG::default();
-            while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE as u32).as_bool() {
+            while PeekMessageW(&mut message, null_mut(), 0, 0, PM_REMOVE as u32).as_bool() {
                 if message.message == WM_QUIT as u32 {
                     return false;
                 }
@@ -249,19 +253,20 @@ impl Window {
         self.shared().focus_changes.take()
     }
 
-    // Where the interface's pointer is placed, in the client area, as the
-    // window last started to keep Windows' cursor since the last call, if it
-    // did: where the cursor was, or the middle (see platform/cursor.rs).
+    // Where the interface's pointer is placed, in the client area, in the
+    // art's pixels, as the window last started to keep Windows' cursor since
+    // the last call, if it did: where the cursor was, or the middle (see
+    // platform/cursor.rs).
     pub fn take_pointer_placed(&mut self) -> Option<Point> {
-        self.pointer_placed.take().map(|at| Point::new(at.x as f32, at.y as f32))
+        self.pointer_placed.take().map(in_art)
     }
 
-    // Where the interface's pointer is, in the client area, where Windows'
-    // cursor shows as it's let go of.
+    // Where the interface's pointer is, in the client area, in the art's
+    // pixels, where Windows' cursor shows as it's let go of.
     pub fn set_pointer(&mut self, at: Point) {
         self.cursor.set_pointer(POINT {
-            x: at.x.floor() as i32,
-            y: at.y.floor() as i32,
+            x: (at.x * SCALE as f32).floor() as i32,
+            y: (at.y * SCALE as f32).floor() as i32,
         });
     }
 
@@ -316,7 +321,7 @@ impl Window {
         if let Some(at) = self.cursor.follow(cursor, area) {
             self.cursor_moves.push(CursorMove {
                 time: clock::now(),
-                at: Point::new(at.x as f32, at.y as f32),
+                at: in_art(at),
             });
         }
     }
@@ -330,16 +335,16 @@ impl Window {
             unsafe {
                 match *action {
                     CursorAction::Confine(area) => {
-                        let _ = ClipCursor(Some(&area));
+                        let _ = ClipCursor(&area);
                     }
                     CursorAction::Release => {
-                        let _ = ClipCursor(None);
+                        let _ = ClipCursor(null());
                     }
                     // Hidden at once, as Windows asks for its shape only as
                     // it moves.
                     CursorAction::Hide => {
                         shared.cursor_hidden.set(true);
-                        SetCursor(None);
+                        SetCursor(null_mut());
                     }
                     CursorAction::Show => {
                         shared.cursor_hidden.set(false);
@@ -358,7 +363,7 @@ impl Window {
         // it, which is over its client area then, is set at once.
         if shown && self.cursor.keeps() && !self.shared().cursor_hidden.get() {
             unsafe {
-                SetCursor(Some(self.shared().arrow));
+                SetCursor(self.shared().arrow);
             }
         }
     }
@@ -436,7 +441,7 @@ impl Window {
     }
 
     // What's wrong with the setup, if anything. Programs support only
-    // borderless fullscreen on a 2560 × 1440 display at 100% scale: the
+    // borderless fullscreen on a 3840 × 2160 display at 150% scale: the
     // client area must be the whole display, where it is and its size, as a
     // window can be moved, or the displays arranged anew under it.
     pub fn setup_problems(&self) -> Vec<String> {
@@ -446,11 +451,13 @@ impl Window {
             let monitor = info.rcMonitor;
             let (width, height) = (monitor.right - monitor.left, monitor.bottom - monitor.top);
             if (width, height) != (DISPLAY_WIDTH, DISPLAY_HEIGHT) {
-                problems.push(format!("The display is {width} × {height} pixels. It must be {DISPLAY_WIDTH} × {DISPLAY_HEIGHT}."));
+                problems.push(format!("The display is {width} x {height} pixels. It must be {DISPLAY_WIDTH} x {DISPLAY_HEIGHT}."));
             }
             let dpi = GetDpiForWindow(self.hwnd);
-            if dpi != USER_DEFAULT_SCREEN_DPI as u32 {
-                problems.push(format!("The display's scale is {}%. It must be 100%.", dpi * 100 / USER_DEFAULT_SCREEN_DPI as u32));
+            if dpi != DISPLAY_DPI {
+                // In words, as the pixel font has only ASCII's characters.
+                let percent = |dpi: u32| dpi * 100 / USER_DEFAULT_SCREEN_DPI as u32;
+                problems.push(format!("The display's scale is {} percent. It must be {} percent.", percent(dpi), percent(DISPLAY_DPI)));
             }
             let area = cursor_area(self.hwnd).unwrap_or_default();
             if area != monitor {
@@ -485,6 +492,11 @@ impl Drop for Window {
             drop(Box::from_raw(self.shared.as_ptr()));
         }
     }
+}
+
+// A point in the client area's pixels, in the art's pixels.
+fn in_art(at: POINT) -> Point {
+    Point::new(at.x as f32 / SCALE as f32, at.y as f32 / SCALE as f32)
 }
 
 pub(crate) fn wide(text: &str) -> Vec<u16> {
@@ -527,7 +539,7 @@ unsafe fn set_power_throttling(throttle: bool) {
         let _ = SetProcessInformation(
             GetCurrentProcess(),
             ProcessPowerThrottling,
-            &state as *const PROCESS_POWER_THROTTLING_STATE as *const core::ffi::c_void,
+            &state as *const PROCESS_POWER_THROTTLING_STATE as *mut core::ffi::c_void,
             size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
         );
     }
@@ -538,12 +550,12 @@ unsafe fn register_class() -> Result<()> {
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(window_procedure),
-            hInstance: GetModuleHandleW(None),
+            hInstance: GetModuleHandleW(PCWSTR::null()),
             lpszClassName: CLASS,
             ..Default::default()
         };
         // ERROR_CLASS_ALREADY_EXISTS: a second window of the class.
-        if RegisterClassExW(&class).0 == 0 {
+        if RegisterClassExW(&class) == 0 {
             let error = Error::from_thread();
             if error.code().0 as u32 != 0x8007_0582 {
                 return Err(error);
@@ -558,7 +570,7 @@ unsafe fn register_class() -> Result<()> {
 unsafe fn fill_background(hdc: HDC, rect: &RECT) {
     unsafe {
         SetDCBrushColor(hdc, BACKGROUND);
-        FillRect(hdc, rect, HBRUSH(GetStockObject(DC_BRUSH).0));
+        FillRect(hdc, rect, GetStockObject(DC_BRUSH) as HBRUSH);
     }
 }
 
@@ -635,22 +647,22 @@ unsafe extern "system" fn window_procedure(hwnd: HWND, message: u32, wparam: WPA
             // the menu's keyboard mode, Alt+Space into the window's menu, and
             // Alt+F4 into a close. Alt+F4 is only two keys to KGames, and
             // Ctrl+Shift+Alt+F12 quits instead (see input/reader.rs).
-            WM_SYSKEYDOWN | WM_SYSKEYUP | WM_SYSCHAR => LRESULT(0),
+            WM_SYSKEYDOWN | WM_SYSKEYUP | WM_SYSCHAR => 0,
             // Hidden over the client area while the window keeps it in
             // GameInput's cursor mode, where the interface draws its own
             // pointer, and the arrow otherwise.
             WM_SETCURSOR => {
-                if low_word(lparam.0) == HTCLIENT {
-                    let cursor = if shared.cursor_hidden.get() { None } else { Some(shared.arrow) };
+                if low_word(lparam) == HTCLIENT {
+                    let cursor = if shared.cursor_hidden.get() { null_mut() } else { shared.arrow };
                     SetCursor(cursor);
-                    LRESULT(1)
+                    1
                 } else {
                     DefWindowProcW(hwnd, message as u32, wparam, lparam)
                 }
             }
             WM_SIZE => {
                 shared.setup_changed.set(true);
-                LRESULT(0)
+                0
             }
             WM_MOVE | WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {
                 shared.setup_changed.set(true);
@@ -659,7 +671,7 @@ unsafe extern "system" fn window_procedure(hwnd: HWND, message: u32, wparam: WPA
             WM_DPICHANGED => {
                 // It keeps its size: the check says what's wrong instead.
                 shared.setup_changed.set(true);
-                LRESULT(0)
+                0
             }
             // The background, until the first frame is presented: see the
             // top. WM_PAINT fills what it paints itself, and Windows asks for
@@ -668,19 +680,19 @@ unsafe extern "system" fn window_procedure(hwnd: HWND, message: u32, wparam: WPA
             WM_ERASEBKGND => {
                 let mut client = RECT::default();
                 let _ = GetClientRect(hwnd, &mut client);
-                fill_background(HDC(wparam.0 as *mut core::ffi::c_void), &client);
-                LRESULT(1)
+                fill_background(wparam as HDC, &client);
+                1
             }
             WM_PAINT => {
                 let mut paint = PAINTSTRUCT::default();
                 let hdc = BeginPaint(hwnd, &mut paint);
                 fill_background(hdc, &paint.rcPaint);
                 let _ = EndPaint(hwnd, &paint);
-                LRESULT(0)
+                0
             }
             WM_CLOSE => {
                 shared.close_requested.set(true);
-                LRESULT(0)
+                0
             }
             // A click on the window without focus, which activates it, as
             // Windows' default handling says, unless the window mustn't take
