@@ -5,5 +5,12 @@ edition = "2024"
 license.workspace = true
 publish = false
 
+[dependencies]
+windows-api = { path = "../../Library/windows-api" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
 [lints]
 workspace = true
