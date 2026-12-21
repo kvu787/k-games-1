@@ -26,19 +26,11 @@ This decision was primarily motivated by my experience working with those depend
 
 # Prerequisites
 
-Running KGames needs an NVIDIA GPU, for NVIDIA Reflex, which paces every frame of the programs on
-[Library/gui-2](Library/gui-2/README.md), and without which they don't start. It also needs these
-settings in the NVIDIA Control Panel, for every program, where `R` is the display's refresh rate in
-Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG, that KGames is developed on.
-KGames doesn't check them.
-
-| Page               | Setting            | Value                                     |
-| ------------------ | ------------------ | ----------------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC      | On                                        |
-| Manage 3D settings | Monitor Technology | G-SYNC Compatible                         |
-| Manage 3D settings | Vertical sync      | On                                        |
-| Manage 3D settings | Max Frame Rate     | `floor(R - R² / 3600)`: 224 FPS at 240 Hz |
-| Manage 3D settings | Low Latency Mode   | On                                        |
+Running KGames needs what [AGENTS.md's Display config](AGENTS.md#display-config) lists, and Enable
+G-SYNC on, in the NVIDIA Control Panel's Set up G-SYNC page. KGames doesn't check them. The programs
+on [Library/gui-2](Library/gui-2/README.md) don't start without an NVIDIA GPU, as NVIDIA Reflex paces
+every frame of them. In Max Frame Rate's formula, `R` is the display's refresh rate in Hz as Windows
+says it is, not rounded: 240 for the XG27UQDMS, 015JSG, that KGames is developed on.
 
 # References
 
@@ -54,14 +46,8 @@ KGames doesn't check them.
 
 # Design
 
-- Folders
-  - Program: Contains things that are runnable.
-  - Library: Contains things that aren't runnable and are shared.
-  - Test: Contains all tests.
 - GUI apps
-  - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
-  - Borderless fullscreen on a 3840 x 2160 display at 150% scale, the one window setup
   - No program has VSync of its own: the NVIDIA Control Panel's syncs every frame
   - Programs on Library/gui-2 pace every frame with NVIDIA Reflex, through NVIDIA Streamline, and
     don't run without it
@@ -72,7 +58,7 @@ interface library for Win32, Direct3D 12 and DirectWrite after Microsoft's Fluen
 with WinUI 3's own colors and sizes but none of its animations: its main loop runs them, its widgets are their
 controls, and they look and act like Windows 11's, in light or dark. [UiShowcase](Program/ui-showcase/README.md) shows every widget. GUI programs ignore
 input without focus, including gamepads, and a click that gives a window focus does only that. The
-library's README has the details, and the one window setup that programs support.
+library's README has the details.
 [Library/gui-2](Library/gui-2/README.md) is a second one, standalone, with few widgets so far, in
 the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws, whole pixels in one
 pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
@@ -143,8 +129,7 @@ KGames doesn't build without it, and programs don't start without it.
 Each folder in `Test` tests the library or program of the same name. A GUI program's folder
 also has `Scripts`, which run the real program with input from a script instead of yours, on a
 fixed clock, without taking focus (see [RunInBackground](Program/RunInBackground/README.md#scripts)).
-Every Rust package is in one Cargo workspace, whose `Cargo.lock` and `target` folder are at the
-root.
+The Cargo workspace's `Cargo.lock` and `target` folder are at the root.
 
 ```powershell
 cargo build --release --workspace
