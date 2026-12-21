@@ -5,8 +5,5 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-[dependencies]
-generate-windows-bindings = { path = "../../Program/generate-windows-bindings" }
-
 [lints]
 workspace = true

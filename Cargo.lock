@@ -124,7 +124,6 @@ version = "0.1.0"
 dependencies = [
  "game-input",
  "gameinput-bindings-raw",
- "generate-gameinput-bindings",
  "windows-bindings-raw",
  "windows-core",
 ]
@@ -141,7 +140,7 @@ name = "generate-gameinput-bindings"
 version = "0.1.0"
 dependencies = [
  "windows-bindgen",
- "windows-metadata",
+ "windows-rdl",
 ]
 
 [[package]]
@@ -195,6 +194,7 @@ dependencies = [
  "json",
  "present-timing",
  "shader-compiler",
+ "windows-api",
  "windows-bindings-raw",
  "windows-core",
 ]
@@ -244,6 +244,7 @@ name = "gui-prototype"
 version = "0.1.0"
 dependencies = [
  "displays",
+ "windows-api",
  "windows-bindings-raw",
  "windows-core",
 ]
@@ -472,6 +473,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "syn"
+version = "2.0.119"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
+
+[[package]]
 name = "ui-showcase"
 version = "0.1.0"
 dependencies = [
@@ -530,18 +542,20 @@ dependencies = [
 name = "windows-api-tests"
 version = "0.1.0"
 dependencies = [
- "generate-windows-bindings",
+ "windows-api",
+ "windows-bindings-raw",
+ "windows-core",
 ]
 
 [[package]]
 name = "windows-bindgen"
-version = "0.100.0"
+version = "0.104.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6bb7c22ca81c6dc1554fd328c12697b4b0ad5c45081df2c3c9a3f89cc467da2"
+checksum = "5e867aa8d7088b0ca33e438ae436aef51e8ba6d7149ffe63172baab57e5edeb5"
 dependencies = [
  "proc-macro2",
  "quote",
- "windows-default",
+ "windows-default 0.103.0",
  "windows-metadata",
 ]
 
@@ -554,9 +568,9 @@ dependencies = [
 
 [[package]]
 name = "windows-core"
-version = "0.100.0"
+version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "803590c6856f51d15fa2e9fabe4f4703122c8737f72ef2741b4ac09d4c2192f5"
+checksum = "27abecb0bac0f1602c4e0d0c885aca58e9a2a25d852135b96e4d0f9daf989aac"
 dependencies = [
  "windows-link",
  "windows-result",
@@ -565,36 +579,55 @@ dependencies = [
 
 [[package]]
 name = "windows-default"
-version = "0.100.0"
+version = "0.102.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d4882bb065b03115aa8891d44d076bbe843d286d8bfd0b55caaa4b049141a712"
+checksum = "647413398b9a677ab6a4b532c5d7ccbbaa4b67b32c144a57d439af83b7e86c1f"
+
+[[package]]
+name = "windows-default"
+version = "0.103.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a488f62275089623dc45deebec55c04eddc5f54c8083e65461b684847bcd132"
 
 [[package]]
 name = "windows-link"
-version = "0.100.0"
+version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
+checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
 
 [[package]]
 name = "windows-metadata"
-version = "0.100.0"
+version = "0.102.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d3a758dc1da4ae61aa7f93afbb505d564c72dd6431e513ed581377857896a72"
+checksum = "c2273170091edfe338bd42860f569d8714e59c25dade78e8a8e586a062aa8fe3"
+
+[[package]]
+name = "windows-rdl"
+version = "0.102.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a496c67cd01dec96667118452c7d53a3cd60f1d3d07ca7995f0697a8ab4d580"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+ "windows-default 0.102.1",
+ "windows-metadata",
+]
 
 [[package]]
 name = "windows-result"
-version = "0.100.0"
+version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44873a1ef61c85d5e2991db91fe656cfcf0731097e00dff1ac860f1cb3b752a0"
+checksum = "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7"
 dependencies = [
  "windows-link",
 ]
 
 [[package]]
 name = "windows-strings"
-version = "0.100.0"
+version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a70b590c684f1d2854f74999896f7c0558f1bdde62f599088599e20ea1d2f60"
+checksum = "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95"
 dependencies = [
  "windows-link",
 ]

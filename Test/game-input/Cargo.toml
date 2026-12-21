@@ -12,7 +12,6 @@ publish = false
 [dependencies]
 game-input = { path = "../../Library/game-input" }
 gameinput-bindings-raw = { path = "../../Library/gameinput-bindings-raw" }
-generate-gameinput-bindings = { path = "../../Program/generate-gameinput-bindings" }
 windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
 
 [dependencies.windows-core]

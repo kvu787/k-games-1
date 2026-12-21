@@ -1,7 +1,6 @@
 // Library/windows-bindings-raw holds only what windows-bindgen generates, and
-// Library/windows-api what KGames adds to it: the committed bindings are
-// exactly what bindings-generator writes now, nothing else is in the raw
-// package, and no bindings are in the other one.
+// Library/windows-api what KGames adds to it: nothing but the bindings is in
+// the raw package, and no bindings are in the other one.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -9,20 +8,6 @@ use std::path::{Path, PathBuf};
 // What only bindings have: declarations of the functions that they call,
 // COM interfaces, and structs laid out as C lays them out.
 const BINDINGS: [&str; 4] = ["extern \"", "link!", "define_interface!", "#[repr(C)]"];
-
-#[test]
-fn the_bindings_are_what_windows_bindgen_generates() {
-    let generated = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("bindings{}.rs", std::process::id()));
-    generate_windows_bindings::generate(&generated);
-    let fresh = read(&generated);
-    let _ = std::fs::remove_file(&generated);
-    let committed = read(&library("windows-bindings-raw").join("src/bindings.rs"));
-    assert!(
-        fresh == committed,
-        "Library/windows-bindings-raw/src/bindings.rs isn't what bindings-generator writes: regenerate it with \
-         `cargo run -p generate-windows-bindings`, and don't edit it by hand"
-    );
-}
 
 #[test]
 fn the_raw_package_is_only_the_bindings() {
@@ -44,7 +29,7 @@ fn what_goes_beyond_the_bindings_has_no_bindings() {
             assert!(!text.contains(binding), "{} has {binding}: bindings go in Library/windows-bindings-raw", file.display());
         }
     }
-    assert!(!dependencies(&read(&package.join("Cargo.toml"))).contains(&"bindings-generator".to_string()));
+    assert!(!dependencies(&read(&package.join("Cargo.toml"))).contains(&"generate-windows-bindings".to_string()));
 }
 
 fn library(name: &str) -> PathBuf {

@@ -5,20 +5,16 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-# Writes Library/gameinput-bindings-raw/src/lib.rs. Only Test/game-input depends on
-# it, to check that file, so building a program never compiles it.
-[lib]
-# Every test is in Test.
-test = false
-doctest = false
-
+# Writes Library/gameinput-bindings-raw/src/bindings.rs, which is checked in, so
+# building a program never compiles this.
 [[bin]]
 name = "generate-gameinput-bindings"
+# Every test is in Test.
 test = false
 
 [dependencies]
 windows-bindgen.workspace = true
-windows-metadata.workspace = true
+windows-rdl.workspace = true
 
 [lints]
 workspace = true

@@ -2,9 +2,12 @@
 name = "gameinput-bindings-raw"
 version = "0.1.0"
 edition = "2024"
-license.workspace = true
+# The .rdl files, src/bindings.rs and external/GameInput.lib come from
+# Microsoft's MIT-licensed GameInput package (see GameInput-LICENSE.txt).
+license = "GPL-3.0-or-later AND MIT"
 
 [lib]
+# Every test is in Test.
 test = false
 doctest = false
 

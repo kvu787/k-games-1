@@ -5,15 +5,11 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-# Writes Library/windows-bindings-raw/src/bindings.rs. Only Test/windows-api depends
-# on it, to check that file, so building a program never compiles it.
-[lib]
-# Every test is in Test.
-test = false
-doctest = false
-
+# Writes Library/windows-bindings-raw/src/bindings.rs, which is checked in, so
+# building a program never compiles this.
 [[bin]]
 name = "generate-windows-bindings"
+# Every test is in Test.
 test = false
 
 [dependencies]
