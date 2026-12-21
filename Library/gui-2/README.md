@@ -233,7 +233,10 @@ says can't tell readings apart. GameInput's history is short, about 513 readings
 gamepad that reads thousands of times a second, so a frame that takes longer than that loses its
 place, and starts over from the history's start, after the newest reading of each device that has
 none left in it. Only the readings that left the history are lost, and no device keeps what it
-held before them, like a key let go of in them.
+held before them, like a key let go of in them. A device's newest reading from before the history,
+of a device that the walk hands out a reading of for the first time, is only its state, from
+whenever it last read, like as the program started, which no [input latency](#perfbar) starts at.
+The first walk, and every walk until the process's first input, start over too.
 
 The library leaves GameInput's background input off, as it is by default, so GameInput gives a
 program input only while it has focus. On, it would give input without focus too, but GameInput
@@ -553,7 +556,10 @@ that reached the screen a second ago or longer, and shows the mean of the rest.
 
 Every reading counts, of every kind alike: a mouse that reports 8000 times a second as it moves
 gives 8000 samples a second. Readings of the gamepad count only in programs whose
-`Options::gamepad` is on. To see the latency of key presses or clicks alone, keep the mouse still,
+`Options::gamepad` is on. A device's state as the walk of GameInput's stream first finds it, like
+each keyboard's and mouse's at rest from as the program started, which the walk hands out with the
+first input after it, isn't input, and doesn't count (see [Input](#input)).
+ To see the latency of key presses or clicks alone, keep the mouse still,
 and disconnect the gamepads.
 
 A frame that never reaches the screen, like one that a newer one replaced, passes its readings on to

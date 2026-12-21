@@ -11,7 +11,8 @@
 // reached the screen a second ago or longer are dropped, and the PerfBar
 // shows the mean of the rest. Every reading that a frame took counts, of every
 // kind alike, so a mouse that reports 8000 times a second as it moves gives
-// 8000 samples a second. A frame that never reaches the screen, like one that
+// 8000 samples a second, but for a device's state as the walk of GameInput's
+// stream first found it, which isn't input (see input/reader.rs). A frame that never reaches the screen, like one that
 // a newer frame replaced, passes its readings on to the next frame that does,
 // as that's when they first show.
 

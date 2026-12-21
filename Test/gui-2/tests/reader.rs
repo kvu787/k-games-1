@@ -936,6 +936,20 @@ fn a_frame_s_input_times_are_all_its_readings_in_the_stream_s_order() {
     assert_eq!(frame.input_times, Vec::<i64>::new());
 }
 
+// A device's state as the walk first found it, from before GameInput's
+// history, like a keyboard's at rest from as the program started, isn't
+// input of the frame's, so no input latency starts at it, which would be as
+// long as the program had run. What it holds counts as any reading's does.
+#[test]
+fn a_device_s_state_as_the_walk_first_found_it_starts_no_input_latency() {
+    let mut reader = focused();
+    let (time, mut state) = keyboard(10, &[A]);
+    state.state = true;
+    let frame = reader.read(&[(time, state), keyboard(20, &[])], &[], &window(None));
+    assert_eq!(frame.input_times, [20]);
+    assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A), Event::KeyReleased(Key::A)]);
+}
+
 #[test]
 fn the_gamepad_counts_as_input_only_for_a_program_that_reads_it() {
     let mut reader = InputReader::new(false);
@@ -1089,6 +1103,31 @@ fn a_frame_that_loses_its_place_starts_over_from_the_history_s_start() {
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 17), (PAD, 18), (PAD, 19)], true));
 }
 
+// A walk that starts over hands out each device's newest reading from before
+// the history, so that what it holds is known. Of a device that the walk
+// hands out a reading of for the first time, that's only its state, from
+// whenever it last read, like as the program started: no input since the
+// last walk. Of a device that the walk knew, it came since the last walk,
+// like a key let go of while a frame took longer than the history lasts:
+// that's input.
+#[test]
+fn readings_from_before_the_history_are_states_only_of_devices_found_anew() {
+    let stream = Stream {
+        readings: vec![(MICE, 1), (KEYS, 2), (PAD, 3), (KEYS, 4), (PAD, 5)],
+        kept: 4,
+    };
+    let mut walker = gui_2::Walker::default();
+    let walked = walker.walk(&stream, &[PAD, KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![0, 1, 2, 3, 4], vec![0]));
+
+    let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 3 };
+    let mut walker = gui_2::Walker::default();
+    assert_eq!(walker.walk(&stream, &[PAD, KEYS]).states, Vec::<usize>::new());
+    stream.readings.extend([(KEYS, 0), (PAD, 10), (PAD, 11), (PAD, 12), (PAD, 13), (PAD, 14)]);
+    let walked = walker.walk(&stream, &[PAD, KEYS]);
+    assert_eq!((walked.readings, walked.states, walked.restarted), (vec![1, 4, 5, 6], vec![], true));
+}
+
 // A key tapped while a frame took longer than the history lasts isn't lost
 // if the history still has it, though the last reading handed out left it.
 #[test]
@@ -1129,11 +1168,14 @@ fn the_walk_starts_from_the_state_at_rest_that_gameinput_gives_before_any_readin
     }
     let mut stream = Starting(Stream { readings: Vec::new(), kept: 100 });
     let mut walker = gui_2::Walker::default();
-    assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, [AT_REST + MICE as usize]);
+    // The state at rest is only a state, which no input latency starts at.
+    let walked = walker.walk(&stream, &[KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![AT_REST + MICE as usize], vec![AT_REST + MICE as usize]));
     assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, Vec::<usize>::new());
-    // A key's tap and the mouse's motion, in one frame.
+    // A key's tap and the mouse's motion, in one frame, which are input.
     stream.0.readings.extend([(KEYS, 1), (KEYS, 0), (MICE, 5)]);
-    assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, [0, 1, 2]);
+    let walked = walker.walk(&stream, &[KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![0, 1, 2], vec![]));
     stream.0.readings.push((KEYS, 7));
     let walked = walker.walk(&stream, &[KEYS, MICE]);
     assert_eq!((walked.readings, walked.restarted), (vec![3], false));

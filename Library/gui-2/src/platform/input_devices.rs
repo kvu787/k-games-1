@@ -85,6 +85,12 @@ pub struct Reading {
     pub keys: Vec<GameInputKeyState>,
     // The buttons held, and running totals of the motion and the wheels.
     pub mouse: GameInputMouseState,
+    // Whether it's only its device's state as the walk first found the
+    // device, from before GameInput's history, like a device's state at rest
+    // from before the process's first input (see Walker): what the device
+    // holds, but no input of the frame's, so that no input latency starts at
+    // it.
+    pub state: bool,
 }
 
 // The kinds of input that every frame reads, in one walk of the stream: a
@@ -277,7 +283,14 @@ impl Devices {
         if walked.restarted {
             self.restarts += 1;
         }
-        self.readings = walked.readings.iter().map(|reading| unsafe { self.reading(reading) }).collect();
+        self.readings = walked
+            .readings
+            .iter()
+            .map(|reading| Reading {
+                state: walked.states.contains(reading),
+                ..unsafe { self.reading(reading) }
+            })
+            .collect();
     }
 
     // How many frames have read input, which tells a program whether it has
@@ -388,6 +401,13 @@ pub trait Stream {
 pub struct Walked<R> {
     // The readings to hand out, in the stream's order.
     pub readings: Vec<R>,
+    // Those of them that are only their devices' states as the walk first
+    // found the devices, from before the history, and no input since the
+    // last walk: the newest reading of a device that has none in the history,
+    // or GameInput's newest reading before the process's first, which isn't
+    // in it, when the walk has handed out none of the device's before. They
+    // can be from long before, like from as the program started.
+    pub states: Vec<R>,
     // Whether the walk lost its place and started over, which loses the
     // readings that left the history meanwhile, if any did.
     pub restarted: bool,
@@ -409,7 +429,11 @@ pub struct Walked<R> {
 //   this keeps what the history still has, so only the readings that left it
 //   are lost, which a frame that took longer than the history lasts can't
 //   help, and no device keeps what it held before them, like a key that was
-//   let go of in them.
+//   let go of in them. A reading from before the history, of a device that
+//   the walk has handed out none of before, is only the device's state, and
+//   no input since the last walk: it's among the walk's `states`. One of a
+//   device that the walk knew came since the last walk, like a key let go of
+//   while a frame took longer than the history lasts, and is input.
 // - Until the process has its first reading, GetCurrentReading gives one
 //   that isn't in the history, a device's state at rest, from which
 //   GetNextReading and GetPreviousReading fail, as measured with GameInput
@@ -442,12 +466,11 @@ impl<S: Stream> Walker<S> {
     pub fn walk(&mut self, stream: &S, devices: &[S::Device]) -> Walked<S::Reading> {
         let mut walked = Walked {
             readings: Vec::new(),
+            states: Vec::new(),
             restarted: false,
         };
         let Some(mut from) = self.last.clone() else {
-            for reading in self.start(stream, devices, None) {
-                self.hand_out(stream, reading, &mut walked.readings);
-            }
+            self.start_over(stream, devices, None, &mut walked);
             return walked;
         };
         loop {
@@ -462,9 +485,7 @@ impl<S: Stream> Walker<S> {
                 }
                 Err(_) => {
                     walked.restarted = true;
-                    for reading in self.start(stream, devices, Some(&from)) {
-                        self.hand_out(stream, reading, &mut walked.readings);
-                    }
+                    self.start_over(stream, devices, Some(&from), &mut walked);
                     break;
                 }
             }
@@ -482,16 +503,31 @@ impl<S: Stream> Walker<S> {
         readings.push(reading);
     }
 
+    // Starts the walk over, and hands out what `start` finds, with the
+    // devices' states among the walk's `states`.
+    fn start_over(&mut self, stream: &S, devices: &[S::Device], from: Option<&S::Reading>, walked: &mut Walked<S::Reading>) {
+        for (reading, state) in self.start(stream, devices, from) {
+            if state {
+                walked.states.push(reading.clone());
+            }
+            self.hand_out(stream, reading, &mut walked.readings);
+        }
+    }
+
     // Starts the walk over, after `from`, the last reading handed out, if any:
     // the newest reading of each device that has none in the history, which
     // is older than it, then every reading in the history after `from`, in
     // the stream's order, the newest last, leaving out those handed out
-    // already.
-    fn start(&mut self, stream: &S, devices: &[S::Device], from: Option<&S::Reading>) -> Vec<S::Reading> {
+    // already. Each with whether it's only its device's state: from before
+    // the history, of a device that the walk hasn't handed out a reading of.
+    fn start(&mut self, stream: &S, devices: &[S::Device], from: Option<&S::Reading>) -> Vec<(S::Reading, bool)> {
         let Ok(newest) = stream.current(None) else {
             self.last = None;
             return Vec::new();
         };
+        // Before the process's first reading, the newest is a device's state
+        // at rest, outside the history, which GetNextReading fails from.
+        let newest_outside = matches!(stream.next(&newest, None), Err(code) if code != GAMEINPUT_E_READING_NOT_FOUND);
         // The readings in the history, met walking back from the newest, as
         // far as `from` or the history's start.
         let mut met: Vec<(Option<S::Device>, S::Reading)> = vec![(stream.device(&newest), newest.clone())];
@@ -525,13 +561,22 @@ impl<S: Stream> Walker<S> {
                 older.push((Some(device.clone()), current));
             }
         }
+        let known = |device: &Option<S::Device>| self.latest.iter().any(|(known, _)| known == device);
+        let outside = older.into_iter().map(|(device, reading)| (device, reading, true));
+        let inside = met.into_iter().map(|(device, reading)| {
+            let outside = newest_outside && reading == newest;
+            (device, reading, outside)
+        });
+        let found = outside
+            .chain(inside)
+            .filter(|(device, reading, _)| !self.latest.iter().any(|(known, latest)| known == device && latest == reading))
+            .map(|(device, reading, outside)| {
+                let state = outside && !known(&device);
+                (reading, state)
+            })
+            .collect();
         self.last = Some(newest);
-        older
-            .into_iter()
-            .chain(met)
-            .filter(|(device, reading)| !self.latest.iter().any(|(known, latest)| known == device && latest == reading))
-            .map(|(_, reading)| reading)
-            .collect()
+        found
     }
 }
 

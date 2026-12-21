@@ -524,8 +524,10 @@ impl InputReader {
             self.gamepads_changed(&mut frame.events);
         }
         // Input that reaches the interface, where the input latency starts:
-        // not the mice's while their input is stopped.
-        let counts = kinds & GameInputKindKeyboard != 0 || (kinds & GameInputKindMouse != 0 && self.mouse_open()) || (self.gamepad && kinds & GameInputKindGamepad != 0);
+        // not the mice's while their input is stopped, and not a device's
+        // state as the walk first found it, which isn't input of the frame's,
+        // and can be from long before, like from as the program started.
+        let counts = !reading.state && (kinds & GameInputKindKeyboard != 0 || (kinds & GameInputKindMouse != 0 && self.mouse_open()) || (self.gamepad && kinds & GameInputKindGamepad != 0));
         if self.focused && counts {
             frame.input_times.push(time);
         }
