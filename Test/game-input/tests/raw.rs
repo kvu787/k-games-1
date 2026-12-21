@@ -1,30 +1,18 @@
-// Library/gameinput-bindings-raw holds the bindings that windows-bindgen
-// generates for GameInput, and GameInputCreate, which the header's inline
-// function of that name is, and nothing else, and Library/game-input what
-// KGames adds to them: GameInputInitialize is declared as a function that the
-// linker finds in GameInput.lib, a static library, not one that's imported
-// from a DLL, and no bindings are in the other package.
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-// What only bindings have: declarations of the functions that they call,
-// COM interfaces, and structs laid out as C lays them out.
+// What only bindings have.
 const BINDINGS: [&str; 4] = ["extern \"", "link!", "define_interface!", "#[repr(C)]"];
 
 #[test]
 fn the_raw_package_is_only_the_bindings() {
     let raw = library("gameinput-bindings-raw");
-    // Its source is the generated file, and the file that exports it, with
-    // GameInputCreate.
     assert_eq!(names(&raw.join("src")), ["bindings.rs", "lib.rs"]);
-    // The bindings need only windows-core. The build script links
-    // GameInput.lib, and has no dependencies.
     assert_eq!(dependencies(&read(&raw.join("Cargo.toml"))), ["windows-core"]);
     assert!(raw.join("external/GameInput.lib").is_file());
 
-    // GameInput.lib's GameInputInitialize is declared with extern, and
-    // nothing is imported from a DLL with link!.
+    // GameInput.lib is a static library, so its function is declared with
+    // extern, and nothing is imported from a DLL with link!.
     let bindings = read(&raw.join("src/bindings.rs"));
     assert!(bindings.contains("unsafe extern \"system\" {\n    pub fn GameInputInitialize("), "{bindings}");
     assert!(!bindings.contains("link!"));
@@ -47,13 +35,11 @@ fn library(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library").join(name)
 }
 
-// A text file, with the line endings that Git may give it on checkout as
-// they're committed.
+// Git may change the line endings on checkout.
 fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display())).replace("\r\n", "\n")
 }
 
-// The names in a folder, in order.
 fn names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
         .unwrap()
@@ -63,7 +49,6 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
-// The package's Rust files: its build script, if it has one, and its source.
 fn rust_files(package: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     let mut folders = vec![package.join("src")];
@@ -81,8 +66,6 @@ fn rust_files(package: &Path) -> Vec<PathBuf> {
     files
 }
 
-// The names of what a package's manifest depends on, of every kind: to build,
-// to run its build script, and to test.
 fn dependencies(manifest: &str) -> Vec<String> {
     let mut names = BTreeSet::new();
     let mut table = String::new();

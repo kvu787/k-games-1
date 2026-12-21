@@ -1,14 +1,10 @@
-// The DLLs that this process has loaded, from a snapshot of its modules.
-
 use std::path::{Path, PathBuf};
 
 use windows_bindings_raw::{CloseHandle, CreateToolhelp32Snapshot, MODULEENTRY32W, Module32FirstW, Module32NextW, TH32CS_SNAPMODULE};
 
-// Windows' ERROR_BAD_LENGTH, which a snapshot of the modules fails with while
-// a DLL loads or unloads. Then it's taken again.
+// ERROR_BAD_LENGTH, which a snapshot fails with while a DLL loads or unloads.
 const ERROR_BAD_LENGTH: i32 = 24;
 
-// The full path of every DLL that the process has loaded, and of its exe.
 pub fn loaded() -> Vec<PathBuf> {
     unsafe {
         let snapshot = loop {
@@ -37,7 +33,6 @@ pub fn loaded() -> Vec<PathBuf> {
     }
 }
 
-// The loaded DLLs with this file name, regardless of case.
 pub fn named(name: &str) -> Vec<PathBuf> {
     loaded()
         .into_iter()
@@ -45,7 +40,6 @@ pub fn named(name: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-// Whether two paths are the same, regardless of case, as Windows' are.
 pub fn same(left: &Path, right: &Path) -> bool {
     left.as_os_str().eq_ignore_ascii_case(right.as_os_str())
 }

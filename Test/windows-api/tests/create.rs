@@ -1,14 +1,10 @@
-// Library/windows-api's create: that it hands a function the interface's IID
-// and a place for the object, and turns what the function gives into the
-// interface, or into the error that it failed with.
-
 use windows_api::create;
 use windows_bindings_raw::{CreateDXGIFactory2, IDXGIFactory6};
 use windows_core::{HRESULT, Interface};
 
-// E_INVALIDARG, which a function could fail with.
+// E_INVALIDARG.
 const INVALID_ARGUMENT: HRESULT = HRESULT(0x80070057_u32 as i32);
-// E_POINTER, which create gives when a function succeeds without an object.
+// E_POINTER.
 const NO_OBJECT: HRESULT = HRESULT(0x80004003_u32 as i32);
 
 #[test]
