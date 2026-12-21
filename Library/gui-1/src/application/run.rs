@@ -36,7 +36,9 @@ pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Re
         Err(message) => {
             // Windows drops what a program without a console writes to one that
             // it isn't attached to.
-            unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+            unsafe {
+                let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+            }
             eprintln!("{}: {message}", options.name);
             ExitCode::FAILURE
         }
