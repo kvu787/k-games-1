@@ -18,14 +18,14 @@ How:
 - Run a GUI program with `Program\RunInBackground\RunInBackground.ps1 <program>`, like `Program\RunInBackground\RunInBackground.ps1 ui-showcase`, from the root of the repository.
   - It builds the program, opens it without activating it, without GameInput, in the light theme whatever the program's `Settings.json` says, and with NVIDIA's Max Frame Rate holding its frames under the display's refresh rate, so that it's light on a computer that someone's playing games on, saves a screenshot of what it draws to `target\RunInBackground\<program>.png`, and closes it.
   - Read the screenshot to see the result.
-- With `--debug-build`, the D3D12 debug layer's warnings and errors go to `target\RunInBackground\<program>Errors.log`.
-  - Check it after changing how a program draws.
+  - With `--debug-build`, the D3D12 debug layer's warnings and errors go to `target\RunInBackground\<program>Errors.log`.
+    - Check it after changing how a program draws.
+  - With `--keep-open`, the program keeps running after the script ends.
+    - Stop it with `Stop-Process` and the process ID the script prints, once you're done with it.
 - Don't start a GUI program any other way, like with `cargo run`.
   - The `HumanRun.cmd` and `HumanRun.ps1` in a program's folder are for the user to launch it and use it. Never run them.
   - Without `--no-activate`, a program's window takes focus.
   - Without `--display ...`, it opens on the display in its `Settings.json`, or on the primary display if that one isn't connected.
-- With `--keep-open`, the program keeps running after the script ends.
-  - Stop it with `Stop-Process` and the process ID the script prints, once you're done with it.
 - Don't send keyboard or mouse input with `SendInput` or anything like it.
   - It goes to the window that has focus, which is the user's, and programs ignore all input without focus anyway.
 - Tests that use the GPU, like `cargo test -p simple-paint-tests`, draw offscreen, without a window, so run them freely, with RunLightly like any other build.
