@@ -1,6 +1,4 @@
-// A JSON parser and writer, for settings files and test scripts, since KGames
-// depends on no crates besides windows-core. The parser follows RFC 8259, and
-// says where in the text a mistake is.
+// A JSON parser and writer. The parser follows RFC 8259.
 
 use std::fmt::Write;
 
@@ -11,7 +9,7 @@ pub enum Value {
     Number(f64),
     String(String),
     Array(Vec<Value>),
-    // Members in the file's order.
+    // In the file's order.
     Object(Vec<(String, Value)>),
 }
 
@@ -28,7 +26,6 @@ impl Value {
         }
     }
 
-    // A member of an object, if this is one and it has the member.
     pub fn get(&self, name: &str) -> Option<&Value> {
         match self {
             Value::Object(members) => members
@@ -39,11 +36,9 @@ impl Value {
         }
     }
 
-    // As JSON text, with each object member on its own line, indented by
-    // two spaces a level. Arrays of numbers, strings and the like stay on
-    // one line, unless it would be longer than LINE_LENGTH, when each item
-    // gets its own. Numbers are written so that they parse back exactly. JSON
-    // has no infinities or NaN, so those are written as null.
+    // Arrays of numbers, strings and the like stay on one line, unless it would
+    // be longer than LINE_LENGTH. Numbers parse back exactly, and infinities
+    // and NaN, which JSON doesn't have, are null.
     pub fn to_json(&self) -> String {
         let mut text = String::new();
         self.write(&mut text, 0);
@@ -54,7 +49,7 @@ impl Value {
         match self {
             Value::Null => text.push_str("null"),
             Value::Bool(value) => text.push_str(if *value { "true" } else { "false" }),
-            // Into the text itself: format! would allocate a String a number.
+            // Without format!, which would allocate a String a number.
             Value::Number(value) if value.is_finite() => _ = write!(text, "{value:?}"),
             Value::Number(_) => text.push_str("null"),
             Value::String(value) => write_string(text, value),
@@ -108,7 +103,6 @@ impl Value {
     }
 }
 
-// The longest line that an array of numbers, strings and the like stays on.
 pub const LINE_LENGTH: usize = 100;
 
 fn newline(text: &mut String, depth: usize) {
@@ -118,9 +112,8 @@ fn newline(text: &mut String, depth: usize) {
     }
 }
 
-// Whether a byte of a string is written, and read, as it is: all but the
-// quote, the backslash and the control characters. The bytes of a character
-// past ASCII are all 0x80 or more, so they are.
+// Whether a byte of a string is written and read as it is. The bytes of a
+// character past ASCII are all 0x80 or more, so they are.
 fn plain(byte: u8) -> bool {
     byte >= 0x20 && byte != b'"' && byte != b'\\'
 }
@@ -130,8 +123,8 @@ fn write_string(text: &mut String, value: &str) {
     let bytes = value.as_bytes();
     let mut position = 0;
     while position < bytes.len() {
-        // A run of plain bytes goes in at once, which is most of any string.
-        // It ends at an ASCII byte or at the end, so it's whole characters.
+        // A run of plain bytes goes in at once. It ends at an ASCII byte or at
+        // the end, so it's whole characters.
         let run = bytes[position..].iter().position(|byte| !plain(*byte)).unwrap_or(bytes.len() - position);
         text.push_str(&value[position..position + run]);
         position += run;
@@ -149,8 +142,6 @@ fn write_string(text: &mut String, value: &str) {
     text.push('"');
 }
 
-// An object with these members, in this order, like
-// object([("Shift", 0.5.into()), ("Name", "Body".into())]).
 pub fn object<const N: usize>(members: [(&str, Value); N]) -> Value {
     Value::Object(
         members
@@ -172,8 +163,7 @@ impl From<f64> for Value {
     }
 }
 
-// The f32's shortest decimal, like 0.1, rather than its exact binary value,
-// like 0.10000000149011612, which reads worse and is no more useful.
+// The f32's shortest decimal, like 0.1, rather than its exact binary value.
 impl From<f32> for Value {
     fn from(value: f32) -> Self {
         Value::Number(value.to_string().parse().unwrap_or(value as f64))
@@ -241,9 +231,8 @@ pub struct Error {
     pub message: String,
 }
 
-// How deep arrays and objects can nest. The parser recurses for each level,
-// so a file nested much deeper would overflow the stack instead of failing.
-// No settings file or script comes close.
+// The parser recurses for each level, so a file nested much deeper would
+// overflow the stack instead of failing.
 const MAX_DEPTH: usize = 128;
 
 pub fn parse(text: &str) -> Result<Value, Error> {
@@ -262,9 +251,8 @@ pub fn parse(text: &str) -> Result<Value, Error> {
 
 struct Parser<'a> {
     text: &'a str,
-    // A byte offset into text.
+    // In bytes.
     position: usize,
-    // How many arrays and objects the position is in.
     depth: usize,
 }
 
@@ -273,7 +261,6 @@ impl Parser<'_> {
         self.text[self.position..].chars().next()
     }
 
-    // Steps past the next character if it's the expected one.
     fn eat(&mut self, expected: char) -> bool {
         let found = self.peek() == Some(expected);
         if found {
@@ -288,7 +275,6 @@ impl Parser<'_> {
         }
     }
 
-    // An error at the current position.
     fn error(&self, message: &str) -> Error {
         let before = &self.text[..self.position];
         Error {
@@ -387,9 +373,7 @@ impl Parser<'_> {
         self.position += 1;
         let mut string = String::new();
         loop {
-            // A run of plain bytes goes in at once, which is most of any
-            // string. It ends at an ASCII byte or at the end, so it's whole
-            // characters.
+            // It ends at an ASCII byte or at the end, so it's whole characters.
             let rest = &self.text.as_bytes()[self.position..];
             let run = rest.iter().position(|byte| !plain(*byte)).unwrap_or(rest.len());
             string.push_str(&self.text[self.position..self.position + run]);
@@ -424,7 +408,7 @@ impl Parser<'_> {
                     self.position += 1;
                     string.push(escaped);
                 }
-                // Like a line break. They must be escaped, like \n.
+                // They must be escaped.
                 '\0'..='\u{1F}' => {
                     self.position = start;
                     return Err(self.error("strings can't contain control characters"));
@@ -494,8 +478,8 @@ impl Parser<'_> {
                 return Err(self.error("expected a digit in the exponent"));
             }
         }
-        // Rust parses every number that JSON allows, to infinity past
-        // what a double holds, which the file would read back as null.
+        // Rust gives infinity past what a double holds, which would be written
+        // back as null.
         let number: f64 = self.text[start..self.position].parse().unwrap();
         if !number.is_finite() {
             self.position = start;
@@ -504,7 +488,6 @@ impl Parser<'_> {
         Ok(Value::Number(number))
     }
 
-    // Steps past a run of digits, and returns how many there were.
     fn digits(&mut self) -> usize {
         let start = self.position;
         while self

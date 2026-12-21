@@ -1,7 +1,4 @@
-// Reads Aseprite's .aseprite files: the first frame of an RGBA sprite, as
-// its canvas shows it, with its visible layers flattened, or one of its
-// layers on its own. See README.md for
-// what it reads, and the file format's specification:
+// Reads the first frame of Aseprite's .aseprite files:
 // https://github.com/aseprite/aseprite/blob/main/docs/ase-file-specs.md
 
 mod inflate;
@@ -19,21 +16,17 @@ const CHUNK_HEADER_SIZE: usize = 6;
 const LAYER_CHUNK: u16 = 0x2004;
 const CEL_CHUNK: u16 = 0x2005;
 
-// The header's flag that says its layers' opacity is valid.
+// Whether layers' opacity is valid.
 const LAYER_OPACITY_VALID: u32 = 1;
-// Layers' flags.
 const LAYER_VISIBLE: u16 = 1;
 const LAYER_REFERENCE: u16 = 64;
-// Layers' types.
 const NORMAL_LAYER: u16 = 0;
 const TILEMAP_LAYER: u16 = 2;
-// Cels' types.
 const RAW_CEL: u16 = 0;
 const LINKED_CEL: u16 = 1;
 const COMPRESSED_CEL: u16 = 2;
 
-// A sprite's first frame, as its canvas shows it: red, green, blue and
-// alpha, not premultiplied, a row at a time from the top.
+// Red, green, blue and alpha, not premultiplied, a row at a time from the top.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Canvas {
     pub width: u32,
@@ -42,7 +35,6 @@ pub struct Canvas {
 }
 
 impl Canvas {
-    // A canvas of transparent pixels.
     pub fn new(width: u32, height: u32) -> Canvas {
         Canvas {
             width,
@@ -51,22 +43,18 @@ impl Canvas {
         }
     }
 
-    // Red, green, blue and alpha of a pixel.
     pub fn pixel(&self, x: u32, y: u32) -> [u8; 4] {
         self.pixels[y as usize * self.width as usize + x as usize]
     }
 }
 
-// The first frame of the .aseprite file at the path.
 pub fn load(path: &Path) -> Result<Canvas, String> {
     let bytes = std::fs::read(path).map_err(|error| format!("Couldn't read {}: {error}", path.display()))?;
     read(&bytes).map_err(|error| format!("Couldn't read {}: {error}", path.display()))
 }
 
-// The first frame of an .aseprite file's bytes: its visible layers' cels,
-// flattened onto a transparent canvas with Aseprite's Normal blend mode.
-// Only RGBA sprites are read. Reference layers, which Aseprite doesn't
-// export, are left out.
+// The visible layers, flattened. Reference layers are left out, as Aseprite
+// doesn't export them.
 pub fn read(bytes: &[u8]) -> Result<Canvas, String> {
     let frame = Frame::read(bytes)?;
     let mut canvas = Canvas::new(frame.width, frame.height);
@@ -86,18 +74,13 @@ pub fn read(bytes: &[u8]) -> Result<Canvas, String> {
     Ok(canvas)
 }
 
-// One layer of the first frame of the .aseprite file at the path, on its
-// own.
 pub fn load_layer(path: &Path, name: &str) -> Result<Canvas, String> {
     let bytes = std::fs::read(path).map_err(|error| format!("Couldn't read {}: {error}", path.display()))?;
     read_layer(&bytes, name).map_err(|error| format!("Couldn't read {}: {error}", path.display()))
 }
 
-// One layer of the first frame of an .aseprite file's bytes, on its own: the
-// layer named `name`, which has to be the only one with that name, and a
-// layer of pixels, not a group or a tilemap. Its cel is on a transparent
-// canvas, at its opacity, as the canvas would show it if it were the only
-// visible layer, whether it's visible or not.
+// One layer on its own, at its cel's opacity, whether it's visible or not. No
+// other layer can have its name.
 pub fn read_layer(bytes: &[u8], name: &str) -> Result<Canvas, String> {
     let frame = Frame::read(bytes)?;
     let mut named = frame.layers.iter().enumerate().filter(|(_, layer)| layer.name == name);
@@ -115,8 +98,6 @@ pub fn read_layer(bytes: &[u8], name: &str) -> Result<Canvas, String> {
     Ok(canvas)
 }
 
-// The first frame of a file: the canvas's size, the layers, and their cels,
-// bottom to top.
 struct Frame {
     width: u32,
     height: u32,
@@ -175,16 +156,14 @@ impl Frame {
             match kind {
                 LAYER_CHUNK => layers.push(Layer::read(data, &layers, flags)?),
                 CEL_CHUNK => cels.push(Cel::read(data)?),
-                // Palettes, color profiles, tags, slices, user data and the
-                // rest change nothing on the canvas.
+                // Nothing else changes the canvas.
                 _ => {}
             }
             at += size;
         }
 
         // Bottom to top: a cel's order is its layer's index plus its z-index,
-        // and the cel with the lower z-index goes first of two in the same
-        // place.
+        // and the lower z-index goes first of two in the same place.
         cels.sort_by_key(|cel| (cel.layer as i32 + i32::from(cel.z_index), cel.z_index));
         Ok(Frame {
             width: u32::from(width),
@@ -201,17 +180,15 @@ struct Layer {
     child_level: u16,
     blend_mode: u16,
     opacity: u8,
-    // Whether it shows: it's visible, and so is each group it's in, and it
-    // isn't a reference layer.
+    // It's visible, and so is each group it's in, and it isn't a reference
+    // layer.
     shown: bool,
-    // Whether it's visible, and so is each group it's in, which a group's
-    // layers need.
+    // It's visible, and so is each group it's in.
     visible: bool,
 }
 
 impl Layer {
-    // The layer of a layer chunk. The layers before it say which group it's
-    // in: the last one before it a level up.
+    // The layers before it say which group it's in: the last one a level up.
     fn read(data: &[u8], before: &[Layer], header_flags: u32) -> Result<Layer, String> {
         let mut reader = Reader { bytes: data, at: 0 };
         let flags = reader.u16()?;
@@ -239,8 +216,6 @@ impl Layer {
         })
     }
 
-    // The opacity that a cel of the layer blends at: its own times the
-    // layer's.
     fn opacity_of(&self, cel: &Cel) -> u8 {
         ((u32::from(cel.opacity) * u32::from(self.opacity) + 127) / 255) as u8
     }
@@ -286,8 +261,6 @@ impl Cel {
         })
     }
 
-    // Blends the cel's pixels over the canvas, with the opacity, where they
-    // fall on it.
     fn draw(&self, canvas: &mut Canvas, opacity: u8, layer: &str) -> Result<(), String> {
         let pixels = match self.kind {
             RAW_CEL => self.data.clone(),
@@ -320,8 +293,7 @@ impl Cel {
     }
 }
 
-// Aseprite's Normal blend mode: the source over the backdrop, with the
-// source's alpha times the opacity, in colors that aren't premultiplied.
+// Aseprite's Normal blend mode, for colors that aren't premultiplied.
 pub fn blend_normal(backdrop: [u8; 4], source: [u8; 4], opacity: u8) -> [u8; 4] {
     let source_alpha = f32::from(source[3]) * f32::from(opacity) / (255.0 * 255.0);
     if source_alpha <= 0.0 {
@@ -338,7 +310,7 @@ pub fn blend_normal(backdrop: [u8; 4], source: [u8; 4], opacity: u8) -> [u8; 4] 
     result
 }
 
-// Reads the file's little-endian values, and fails as it runs out.
+// Little-endian.
 struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
@@ -375,7 +347,6 @@ impl Reader<'_> {
         Ok(u32::from_le_bytes(self.take()?))
     }
 
-    // A length in a WORD, then that many bytes of UTF-8.
     fn string(&mut self) -> Result<String, String> {
         let length = usize::from(self.u16()?);
         let bytes = self.bytes.get(self.at..self.at + length).ok_or("It ends early.")?;

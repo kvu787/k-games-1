@@ -1,9 +1,7 @@
 'use strict';
 
 (() => {
-  // #2e22bc.
   const START_RGB = [0x2e, 0x22, 0xbc];
-  // Mode 1: snapping off.
   const START_SNAP_MODE = 'off';
 
   const sv = document.getElementById('sv');
@@ -34,14 +32,12 @@
   const snapMode = document.getElementById('snap-mode');
   const resetButton = document.getElementById('reset');
 
-  // The picker position: h in [0, 360] degrees, s and v in [0, 1].
   let pos = { h: 0, s: 0, v: 0 };
-  // The 24-bit color [r, g, b] that pos is exactly, or null when pos is in between colors, which it
-  // can be during a drag, and after one while snapping is off.
+  // The 24-bit color [r, g, b] that pos is exactly, or null when it's in between colors.
   let exactRgb = null;
-  // The drag in progress: { el, pointerId, moveTo }, or null.
+  // { el, pointerId, moveTo }, or null.
   let drag = null;
-  // How far the last snap moved the handles, in CSS pixels, or null.
+  // In CSS pixels, or null.
   let lastSnapPx = null;
 
   function clamp01(x) {
@@ -76,19 +72,9 @@
     pos = { h: 360 * clamp01(1 - (e.clientY - r.top) / r.height), s: pos.s, v: pos.v };
   }
 
-  // Sets exactRgb to the 24-bit color that pos is exactly, if it is one, or else to null. A drag can
-  // land on one, mostly at the square's edges and corners and the slider's ends, where the pointer
-  // is clamped to exactly 0 or 1: the bottom edge is black, the top-left corner white, and so on.
-  //
-  // It can also land on one in between, a whole number of pixels from the top, but dividing by the
-  // picker's height can leave pos off from it by about 1e-16: on a slider whose height is a
-  // multiple of 6, 5/6 of the way down is 59.999999999999986 degrees, not 60. So a pos within EXACT_TOLERANCE of a color counts as
-  // that color, and moves onto its exact position. Distinct 24-bit colors are at least 1/1530 apart,
-  // so the tolerance can't mistake one for another.
-  //
-  // It checks the color that rounding RGB gives, which is quicker than searching for the nearest
-  // position, and gives the same answer: moving pos by d changes each RGB channel by at most about
-  // 6.2 * 255 * d, so a pos within 1e-12 of a color's position rounds to that color.
+  // Dividing by the picker's height can leave pos off from a color's exact position by about 1e-16.
+  // Distinct 24-bit colors are at least 1/1530 apart, so the tolerance can't mistake one for
+  // another, and rounding RGB finds the color this near.
   const EXACT_TOLERANCE = 1e-12;
 
   function updateExactness() {
@@ -101,7 +87,7 @@
     }
   }
 
-  // How far snapping from pos to next would move the handles, in CSS pixels.
+  // In CSS pixels.
   function handleTravelPx(next) {
     return ColorMath.pickerDistance(pos, next) * sv.getBoundingClientRect().height;
   }
@@ -137,9 +123,8 @@
       render();
     });
 
-    // Snap when the left button is released, unless snapping is off, in which case the position
-    // stays exactly where it was released. pointercancel and lostpointercapture end the drag too, so
-    // that the picker never stays in between colors while snapping is on.
+    // pointercancel and lostpointercapture end the drag too, so that the picker never stays in
+    // between colors while snapping is on.
     const end = (e) => {
       if (drag === null || drag.el !== el || drag.pointerId !== e.pointerId) {
         return;
@@ -158,15 +143,13 @@
   }
 
   function render() {
-    // While dragging, the mouse pointer and the handles are hidden, so that the markers can be seen.
     document.documentElement.classList.toggle('dragging', drag !== null);
     sv.style.setProperty('--hue-color', cssRgb(ColorMath.hsvToRgbFloat(pos.h, 1, 1).map((x) => x * 255)));
     svHandle.style.left = `${pos.s * 100}%`;
     svHandle.style.top = `${(1 - pos.v) * 100}%`;
     hueHandle.style.top = `${(1 - pos.h / 360) * 100}%`;
 
-    // In mode 1, a color in between 24-bit colors has no hex value: it takes a snap, as in mode 2 or
-    // 3, to get one. So the hex row is left out, rather than showing a rounded one.
+    // A color in between 24-bit colors has no hex value.
     const hideHex = exactRgb === null && snapMode.value === 'off';
     hexLabel.hidden = hideHex;
     hexOut.hidden = hideHex;
@@ -185,8 +168,6 @@
       lastSnapOut.textContent = 'none yet';
     }
 
-    // What modes 2 and 3 would snap to, for the markers and the "Would snap to" section, or null
-    // when neither shows.
     const showMarkers = drag !== null;
     const showPreviews = snapMode.value === 'off';
     const snaps = showMarkers || showPreviews
@@ -196,15 +177,10 @@
     renderSnapPreviews(showPreviews ? snaps : null);
   }
 
-  // The markers' badges: their size, how far they sit from the point they mark, and the space
-  // between two badges stacked one above the other.
   const BADGE_PX = 16;
   const BADGE_OFFSET_PX = 8;
   const BADGE_SPACING_PX = 2;
 
-  // In every mode, while dragging, marks where each mode would leave the handles on release: mode 1
-  // at pos, and modes 2 and 3 where they would snap to. Each has a point on the square and a line on
-  // the slider. snaps is null when not dragging.
   function renderMarkers(snaps) {
     for (const marker of markers) {
       marker.hidden = snaps === null;
@@ -220,11 +196,8 @@
     placeHueMarker(hueMarkerRgb, snaps.rgb);
   }
 
-  // Puts a marker at a position in the square, with its badge to the right of it, or to the left
-  // near the right edge. The badges go in a column of three slots, centered on the point: mode 1's
-  // at the top, mode 2's in the middle and mode 3's at the bottom, so that all three can be read when
-  // they mark the same point. Near the top or the bottom edge, the column moves down or up to stay
-  // inside the square, the same for all three, so they still don't overlap.
+  // The badges go in a column of three slots, centered on the point but inside the square, so that
+  // they don't overlap when they mark the same point.
   function placeSvMarker(marker, at, slot) {
     const width = sv.clientWidth;
     const height = sv.clientHeight;
@@ -244,8 +217,6 @@
     badge.style.top = `${badgeTop - y}px`;
   }
 
-  // Puts a marker at a position's hue on the slider, with its badge centered on it, but inside the
-  // slider. The CSS puts mode 1's on the left, mode 2's in the middle and mode 3's on the right.
   function placeHueMarker(marker, at) {
     const height = hue.clientHeight;
     const y = (1 - at.h / 360) * height;
@@ -254,8 +225,6 @@
     marker.firstElementChild.style.top = `${badgeTop - y}px`;
   }
 
-  // In mode 1, shows the colors that modes 2 and 3 would snap to from pos, live during a drag too.
-  // snaps is null in modes 2 and 3.
   function renderSnapPreviews(snaps) {
     snapPreviews.hidden = snaps === null;
     if (snaps === null) {
@@ -312,8 +281,7 @@
     vOut.textContent = `${format(pos.v * 100, 4)}%`;
   }
 
-  // Turning snapping back on snaps a position left in between colors, so that while snapping is on,
-  // the picker only rests on exact colors.
+  // While snapping is on, the picker only rests on exact colors.
   snapMode.addEventListener('change', () => {
     if (drag === null && exactRgb === null && snapMode.value !== 'off') {
       snap();
@@ -322,7 +290,6 @@
     }
   });
 
-  // Goes back to the starting color and the starting snap mode.
   function reset() {
     snapMode.value = START_SNAP_MODE;
     lastSnapPx = null;

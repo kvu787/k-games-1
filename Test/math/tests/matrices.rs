@@ -1,4 +1,4 @@
-// Checks Library/math against values that DirectXMath agrees on.
+// The expected values are DirectXMath's.
 
 use math::{Matrix, Vector3, cross, dot, length, normalize};
 
@@ -27,10 +27,8 @@ fn look_at_puts_the_camera_basis_in_the_columns() {
         let actual: Vec<f32> = (0..3).map(|row| view.0[row][column]).collect();
         assert_near(&actual, &axis);
     }
-    // The eye goes to the origin, and the focus straight ahead of it.
     assert_near(&view.transform_point(eye), &[0.0; 3]);
     assert_near(&view.transform_point([0.0; 3]), &[0.0, 0.0, -5.0]);
-    // A view matrix is a rotation: the basis stays right-handed and unit length.
     let rows: Vec<Vector3> = (0..3).map(|row| std::array::from_fn(|column| view.0[row][column])).collect();
     assert!(near(length(rows[0]), 1.0) && near(dot(rows[0], rows[1]), 0.0));
     assert_near(&cross(rows[0], rows[1]), &rows[2]);
@@ -66,7 +64,7 @@ fn orthographic_projection_maps_near_and_far_to_depths_0_and_1() {
 #[test]
 fn normalizing_gives_length_1_or_zero_for_nothing() {
     assert_near(&normalize([3.0, 0.0, 4.0]), &[0.6, 0.0, 0.8]);
-    // XMVector3Normalize gives zero for a vector without length, not NaN.
+    // Not NaN, like XMVector3Normalize.
     assert_eq!(normalize([0.0, 0.0, 0.0]), [0.0, 0.0, 0.0]);
     assert_eq!(normalize([f32::INFINITY, 0.0, 0.0]), [0.0, 0.0, 0.0]);
 }

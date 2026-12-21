@@ -1,7 +1,3 @@
-// .aseprite files that the tests write, a chunk at a time, read into the
-// canvas that Aseprite shows, or a layer of them on its own, and
-// the pixel font's glyphs.aseprite, in Library/gui-2.
-
 use std::path::Path;
 
 use aseprite::{Canvas, adler32, blend_normal, load, load_layer, read, read_layer};
@@ -11,9 +7,7 @@ const BLUE: [u8; 4] = [0, 0, 255, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
 const CLEAR: [u8; 4] = [0; 4];
 
-// The header's flag that says layers' opacity is valid.
 const LAYER_OPACITY_VALID: u32 = 1;
-// Layers' flags and types.
 const VISIBLE: u16 = 1;
 const REFERENCE: u16 = 64;
 const NORMAL: u16 = 0;
@@ -25,7 +19,6 @@ struct Chunk {
     data: Vec<u8>,
 }
 
-// A file of one frame with the chunks, in the format's layout.
 fn file(width: u16, height: u16, depth: u16, flags: u32, chunks: &[Chunk]) -> Vec<u8> {
     let mut frame = Vec::new();
     for chunk in chunks {
@@ -82,7 +75,6 @@ fn cel_header(layer: u16, x: i16, y: i16, opacity: u8, kind: u16, z_index: i16) 
     data
 }
 
-// A raw cel, of pixels `width` wide.
 fn raw_cel(layer: u16, x: i16, y: i16, opacity: u8, z_index: i16, width: u16, pixels: &[[u8; 4]]) -> Chunk {
     let mut data = cel_header(layer, x, y, opacity, 0, z_index);
     data.extend(width.to_le_bytes());
@@ -91,7 +83,7 @@ fn raw_cel(layer: u16, x: i16, y: i16, opacity: u8, z_index: i16, width: u16, pi
     Chunk { kind: 0x2005, data }
 }
 
-// A compressed cel, whose pixels are in a zlib stream of stored blocks.
+// Its zlib stream has stored blocks.
 fn compressed_cel(layer: u16, x: i16, y: i16, width: u16, pixels: &[[u8; 4]]) -> Chunk {
     let mut data = cel_header(layer, x, y, 255, 2, 0);
     data.extend(width.to_le_bytes());
@@ -149,14 +141,11 @@ fn the_parts_of_a_cel_off_the_canvas_are_left_out() {
 #[test]
 fn hidden_layers_layers_in_hidden_groups_and_reference_layers_don_t_show() {
     let chunks = [
-        // 0: a hidden group, with a visible layer in it.
         layer(0, GROUP, 0, 0, 255, "Hidden group"),
         layer(VISIBLE, NORMAL, 1, 0, 255, "In the hidden group"),
-        // 2: a visible group, with a visible layer in it, and a hidden one.
         layer(VISIBLE, GROUP, 0, 0, 255, "Visible group"),
         layer(VISIBLE, NORMAL, 1, 0, 255, "In the visible group"),
         layer(0, NORMAL, 1, 0, 255, "Hidden"),
-        // 5: a reference layer.
         layer(VISIBLE | REFERENCE, NORMAL, 0, 0, 255, "Reference"),
         raw_cel(1, 0, 0, 255, 0, 1, &[RED]),
         raw_cel(3, 1, 0, 255, 0, 1, &[BLUE]),
@@ -195,7 +184,6 @@ fn layers_go_bottom_up_and_blend_at_their_cel_s_and_layer_s_opacity() {
     let canvas = read(&file(2, 1, 32, LAYER_OPACITY_VALID, &chunks(128))).unwrap();
     assert_eq!(canvas.pixels[0], blend_normal(RED, BLUE, 64));
     assert_eq!(canvas.pixels[1], RED);
-    // Without the header's flag, layers' opacity counts for nothing.
     let canvas = read(&file(2, 1, 32, 0, &chunks(128))).unwrap();
     assert_eq!(canvas.pixels[0], blend_normal(RED, BLUE, 128));
 }
@@ -207,7 +195,6 @@ fn normal_blending_mixes_by_the_source_s_alpha() {
     assert_eq!(blend_normal(CLEAR, BLUE, 128), [0, 0, 255, 128]);
     let half = blend_normal(RED, BLUE, 128);
     assert_eq!(half, [127, 0, 128, 255]);
-    // Over half-transparent red, half-transparent blue weighs more.
     let over = blend_normal([255, 0, 0, 128], [0, 0, 255, 128], 255);
     assert_eq!(over[3], 192);
     assert!(over[2] > over[0], "{over:?}");
@@ -234,7 +221,6 @@ fn what_it_can_t_read_fails_and_says_why() {
     assert!(error(&tilemap).contains("tilemap"));
     let multiply = file(1, 1, 32, 0, &[layer(VISIBLE, NORMAL, 0, 1, 255, "Multiply"), cel()]);
     assert!(error(&multiply).contains("blend mode"));
-    // Hidden, they change nothing on the canvas, so they're fine.
     let hidden = file(1, 1, 32, 0, &[layer(0, TILEMAP, 0, 0, 255, "Tiles"), layer(0, NORMAL, 0, 1, 255, "Multiply"), cel()]);
     assert_eq!(read(&hidden).unwrap().pixels, [CLEAR]);
 }
@@ -244,7 +230,6 @@ fn a_layer_on_its_own_is_its_cel_at_its_opacity_hidden_or_not() {
     let chunks = [
         visible_layer("Bottom"),
         layer(0, NORMAL, 0, 0, 128, "Hidden"),
-        // A blend mode changes nothing with nothing under it.
         layer(VISIBLE, NORMAL, 0, 1, 255, "Multiply"),
         raw_cel(0, 0, 0, 255, 0, 2, &[RED, RED]),
         raw_cel(1, 1, 0, 255, 0, 1, &[BLUE]),
@@ -263,7 +248,6 @@ fn a_layer_that_isn_t_one_layer_of_pixels_fails_and_says_why() {
     assert!(error(&[visible_layer("Ink"), visible_layer("Ink")], "Ink").contains("more than one"));
     assert!(error(&[layer(VISIBLE, GROUP, 0, 0, 255, "Group")], "Group").contains("not a layer of pixels"));
     assert!(error(&[layer(VISIBLE, TILEMAP, 0, 0, 255, "Tiles")], "Tiles").contains("not a layer of pixels"));
-    // What the file as a whole can't be read for fails too.
     assert!(error(&[], "Ink").contains("no layer"));
     assert!(read_layer(&file(1, 1, 8, 0, &[visible_layer("Ink")]), "Ink").unwrap_err().contains("Indexed"));
 }

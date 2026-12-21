@@ -1,6 +1,6 @@
 :root {
   --gap: 16px;
-  /* The square's side. The picker is 1.25 sizes wide, plus the gap and its padding. */
+  /* The square's side. */
   --size: 800px;
   --bg: #f2f2f2;
   --fg: #1f1f1f;
@@ -24,8 +24,7 @@ body {
   font: 14px/1.45 system-ui, sans-serif;
 }
 
-/* A fixed size, whatever the window's size: centered in a larger window, and scrolled in a smaller
-   one. */
+/* A fixed size, whatever the window's size. */
 main {
   width: 2160px;
   height: 1040px;
@@ -52,8 +51,7 @@ h1 {
   align-items: flex-start;
 }
 
-/* The picker: the SV square, and to its right the hue slider, as tall as the square and a quarter
-   as wide. Neither has a border, so that the pointer maps to the full box. */
+/* Neither the square nor the slider has a border, so that the pointer maps to the full box. */
 .picker {
   display: flex;
   gap: var(--gap);
@@ -73,8 +71,8 @@ h1 {
   --hue-color: #f00;
   width: var(--size);
   cursor: crosshair;
-  /* Value rises from bottom to top, saturation from left to right. With sRGB interpolation, the
-     result at (s, v) is v * ((1 - s) * white + s * hue color), which is HSV. */
+  /* With sRGB interpolation, the result at (s, v) is v * ((1 - s) * white + s * hue color), which
+     is HSV. */
   background:
     linear-gradient(to top, #000, rgb(0 0 0 / 0)),
     linear-gradient(to right, #fff, var(--hue-color));
@@ -83,7 +81,6 @@ h1 {
 .hue {
   width: calc(var(--size) * 0.25);
   cursor: ns-resize;
-  /* Hue rises from bottom (0 degrees) to top (360 degrees). */
   background: linear-gradient(
     to top,
     #f00 0%,
@@ -119,9 +116,7 @@ h1 {
   pointer-events: none;
 }
 
-/* While dragging, picker.js puts the dragging class on the root element, so that the mouse pointer
-   and the handles get out of the way of the markers. The pointer is hidden on every element, since
-   it can leave the square or the slider during a drag. */
+/* On every element, since the pointer can leave the square or the slider during a drag. */
 .dragging,
 .dragging * {
   cursor: none;
@@ -132,13 +127,7 @@ h1 {
   visibility: hidden;
 }
 
-/* While dragging, where each mode would leave the handles on release: mode 1 where the pointer is,
-   and modes 2 and 3 where they would snap to. Each marker is a point, with a badge saying which mode
-   it is. picker.js places the badges, so that they stay inside the square or the slider.
-
-   Each mode has its color: red for mode 1, green for mode 2 and blue for mode 3. The badges' text is
-   black or white, whichever is easier to read on that color. The dots, the lines and the badges have
-   a white and then a black outline, so that they show on any color in the square or the slider. */
+/* The white and then black outlines show on any color. */
 .marker {
   position: absolute;
   width: 0;
@@ -179,9 +168,7 @@ h1 {
   text-align: center;
 }
 
-/* On the square: a dot at the point. The square's markers are see-through, outlines and all, so
-   that where they overlap, the ones underneath still show. The badges less so than the dots, so
-   that their text stays easy to read. */
+/* See-through, so that where they overlap, the ones underneath still show. */
 .sv-marker::before {
   content: '';
   position: absolute;
@@ -199,10 +186,7 @@ h1 {
   opacity: 0.75;
 }
 
-/* On the slider: a line across a third of it at the hue, the left third for mode 1, the middle
-   third for mode 2 and the right third for mode 3, each with its badge in the middle of the slider
-   or at its edge. When all three are at the same hue, they make one line, with the badges 1, 2 and
-   3 from left to right. */
+/* A line across a third of the slider: the left for mode 1, the middle for 2, the right for 3. */
 .hue-marker {
   left: 0;
   width: 100%;
@@ -245,7 +229,6 @@ h1 {
   border-radius: 8px;
 }
 
-/* Every section of the panel but the first is below a divider. */
 .panel-section + .panel-section {
   margin-top: 16px;
   padding-top: 12px;
@@ -304,7 +287,6 @@ h1 {
   color: var(--muted);
 }
 
-/* A hex value rounded from a color in between 24-bit colors. */
 .readout dd.inexact {
   color: var(--inexact);
 }
@@ -316,8 +298,7 @@ h1 {
   font-weight: normal;
 }
 
-/* Each preview's swatch, label and value fill a column, and share rows with the other preview's, so
-   that they line up when one label wraps and the other doesn't. */
+/* The previews share rows, so that they line up when one label wraps and the other doesn't. */
 .snap-preview-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -346,7 +327,6 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keeps the label, and so the menu, as narrow as its content. */
 .controls {
   display: flex;
   flex-direction: column;
