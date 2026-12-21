@@ -9,7 +9,7 @@
   - https://github.com/microsoft/DirectXMath
 - If you use rtings.com, then ensure that it is a logged-in session because I have an rtings
   rtings membership and you need to be logged in to fully access the site.
-  - If it's not logged in, pause and ask the user the login.
+  - If it's not logged in, pause and ask the user to login.
 
 # Markdown
 
