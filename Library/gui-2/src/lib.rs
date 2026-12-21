@@ -75,9 +75,10 @@ pub mod testing {
 
 // The spacing that every size comes from.
 pub use design::tokens;
-// NVIDIA Reflex's frame pacer, through NVIDIA Streamline, the clock that
-// input, frames and the screen's flips are timed on, and the stats with the
-// input latency that every program's PerfBar shows.
+// NVIDIA Reflex's frame pacer, through NVIDIA Streamline, which paces every
+// frame of every run, at NVIDIA's cap for G-SYNC, the clock that input,
+// frames and the screen's flips are timed on, and the stats with the input
+// latency that every program's PerfBar shows.
 pub use application::reflex::{ReflexPacer, capped_rate};
 pub use application::performance;
 pub use platform::clock;

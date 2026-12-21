@@ -14,12 +14,21 @@
 // borderless fullscreen, the one supported setup.
 //
 // Frames present at once, allowed to tear, without vertical sync of their
-// own: the NVIDIA Control Panel's syncs every flip, with G-SYNC, and
-// NVIDIA's Max Frame Rate holds each frame in Present until its cap lets it
-// go: 224 frames a second on 015JSG, at 240 Hz (see the README's
-// prerequisites). DXGI's queue has room again only once it has let the last
-// frame go, so the loop waits for DXGI and messages, without spinning.
-// Nothing else times the frames.
+// own: the NVIDIA Control Panel's syncs every flip, with G-SYNC. NVIDIA
+// Reflex, through NVIDIA Streamline, paces every frame of every run, scripted
+// or not, and there's no other pacer, and no running without it (see
+// application/reflex.rs). DXGI's queue has room again only once NVIDIA's
+// driver has let the last frame go, so the loop waits for DXGI and the GPU,
+// and messages, without spinning, then the driver holds the thread in
+// Reflex's sleep, without handling messages, until the frame can start late
+// enough that it doesn't wait for NVIDIA's limiter after it reads its input,
+// with Reflex's low latency mode on at NVIDIA's cap for G-SYNC: 224 frames a
+// second on 015JSG, at 240 Hz, which NVIDIA's Max Frame Rate is set to as
+// well (see the README's prerequisites). Streamline starts with the GPU,
+// before the swap chain, whose frames then present through Streamline's
+// proxies (see Library/streamline). Without NVIDIA's driver or GPU, or
+// Streamline, or on a display whose refresh rate isn't known, a program
+// doesn't start, and a run ends once Streamline fails a call.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -42,11 +51,12 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use displays::Display;
-use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
-use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole};
+use graphics::{AdapterChoice, Gpu, Image, PresentStep, Presenter, Readback, write_png};
+use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
+use crate::application::reflex::{ReflexPacer, capped_rate};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::design::tokens::SCALE;
@@ -137,7 +147,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // In the cursor's mode that the Cursor setting says, before the window
     // has focus, so that it keeps the cursor that way from the start.
     window.set_cursor_mode(common.cursor);
-    let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
+    // NVIDIA Streamline, for Reflex, starts with the GPU, before the swap
+    // chain, as NVIDIA asks.
+    let mut gpu = Gpu::with_streamline(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12 with NVIDIA Streamline: {error}"))?;
     let (width, height) = window.client_size();
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
@@ -145,6 +157,16 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
+    // Reflex keeps the frames to NVIDIA's cap for the display's refresh rate,
+    // and the window hands on PC Latency Stats' ping to it.
+    let refresh_rate = display
+        .refresh_rate
+        .ok_or_else(|| format!("Couldn't start NVIDIA Reflex: the refresh rate of the display {}, which its cap comes from, isn't known.", display.identifier))?;
+    let mut reflex = gpu
+        .reflex()
+        .and_then(|reflex| ReflexPacer::new(reflex, capped_rate(refresh_rate)))
+        .map_err(|error| format!("Couldn't start NVIDIA Reflex: {error}"))?;
+    window.set_ping_message(reflex.ping_message());
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
@@ -165,6 +187,12 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // setup is checked again once the window is restored.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
+            // The display's mode, and its refresh rate with it, may have
+            // changed, and Reflex keeps the frames to the new rate's cap, or
+            // the last one's while it isn't known.
+            if let Some(rate) = monitor_refresh_rate(window.monitor()) {
+                reflex.set_rate(capped_rate(rate));
+            }
         }
         // Focus, and Windows' cursor with it, on every pass, whatever woke
         // the loop, before it waits while minimized, so that losing focus
@@ -189,6 +217,18 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
+        // NVIDIA's driver holds the thread in Reflex's sleep until the frame
+        // should start, once the GPU and DXGI are ready, and the frame marks
+        // where it is from then on. Messages that come meanwhile wait for the
+        // frame.
+        reflex.start();
+        // PC Latency Stats' ping, which came before the input that the frame
+        // reads next, which most often came during Reflex's sleep: the frame
+        // marks it, as the one that reads the input that came with it.
+        if window.take_ping() {
+            reflex.pinged();
+        }
+        reflex.check().map_err(reflex_failed)?;
 
         // The input, read as late as it can be, all of it in the cursor's
         // mode that the last frame left the window in. The frame draws the
@@ -238,7 +278,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
 
         let capture = input.script.as_ref().is_some_and(|script| !script.captures.is_empty());
-        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
+        reflex.simulated();
+        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture, |step| reflex.presenting(step))?;
+        reflex.check().map_err(reflex_failed)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
                 inputs: input.input_times,
@@ -253,6 +295,18 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
     }
     finish(&mut gpu, source)
+}
+
+// The run ends once Streamline fails a call of Reflex's, as it does only
+// without NVIDIA's driver or GPU.
+fn reflex_failed(error: String) -> String {
+    format!("NVIDIA Reflex failed: {error}")
+}
+
+// The display's current refresh rate for `monitor`, if known.
+fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
+    let displays = displays::enumerate().ok()?;
+    displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
 }
 
 // The display to open on: --display's, which must be connected, or else the
@@ -277,9 +331,11 @@ fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &
 }
 
 // Draws a frame: white, the program's 3D, unless it's hidden, and the
-// interface over them, and presents it. Returns what the frame shows, if it's
+// interface over them, and presents it, saying to `mark` where it is as it
+// presents, for Reflex's markers. Returns what the frame shows, if it's
 // captured.
-fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool) -> Result<Option<Image>, String> {
+#[allow(clippy::too_many_arguments)]
+fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool, mark: impl FnMut(PresentStep)) -> Result<Option<Image>, String> {
     let target = presenter.begin().map_err(|error| format!("Couldn't begin a frame: {error}"))?;
     unsafe { target.clear([1.0; 4]) };
     if with_program {
@@ -287,7 +343,7 @@ fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Ren
     }
     renderer.draw(gpu, &target, &ui.draw).map_err(|error| format!("Couldn't draw the interface: {error}"))?;
     let readback = if capture { Some(unsafe { Readback::record(&gpu.device, &target) }.map_err(|error| format!("Couldn't capture the frame: {error}"))?) } else { None };
-    let fence = presenter.present(gpu, target).map_err(|error| format!("Couldn't present: {error}"))?;
+    let fence = presenter.present_marked(gpu, target, mark).map_err(|error| format!("Couldn't present: {error}"))?;
     readback.map(|readback| readback.read(gpu, fence).map_err(|error| format!("Couldn't read the frame back: {error}"))).transpose()
 }
 
