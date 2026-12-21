@@ -10,7 +10,7 @@
 - For 3D models, only use SimplePaint or unlit shader.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
-  - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
+  - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking.
     - Closing the window from its taskbar button does the same.
 - This one is owned by `Library/gui-2` alone, and F10's press and release never reach a program:
   - `Ctrl + Shift + Alt + F10`: Toggles NVIDIA Reflex's boost on and off.

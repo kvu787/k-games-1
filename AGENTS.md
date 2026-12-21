@@ -8,7 +8,7 @@
   - https://github.com/microsoft/DirectX-Graphics-Samples
   - https://github.com/microsoft/DirectXMath
 - If you use rtings.com, then ensure that it is a logged-in session because I have an rtings membership and you need to be logged in to fully access the site.
-  - If it's not logged in, pause and ask the user to login.
+  - If it's not logged in, pause and ask the user to log in.
 
 # Markdown
 
@@ -95,7 +95,7 @@ You must ignore `human_notes.md`.
 
 All PowerShell scripts must:
 
-- Run on Powershell 7 or higher.
+- Run on PowerShell 7 or higher.
 - Use `Set-StrictMode -Version Latest`.
 - Use `$ErrorActionPreference = 'Stop'`.
 
