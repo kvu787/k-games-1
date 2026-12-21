@@ -9,8 +9,6 @@
 
 - For 3D models, only use SimplePaint or unlit shader.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
-  - `Ctrl + Shift + Alt + F9`: Toggles the frame pacer on and off, in `Library/gui-2` only.
-    - `Library/gui-1` has no frame pacer, so there it's keys like any others.
   - `Ctrl + Shift + Alt + F10`: Toggles VSync on and off, in `Library/gui-1` only.
     - `Library/gui-2`'s frames always wait for VSync, so there it's keys like any others.
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
