@@ -1,5 +1,4 @@
-// What input comes from: keys and their names, shortcuts like Ctrl+S, mouse
-// buttons, and the gamepad. Scripts name keys and buttons the way these do.
+// Scripts name keys and buttons the way these do.
 
 use crate::drawing::geometry::Point;
 
@@ -126,13 +125,11 @@ impl Key {
         (Key(0xDE), "Quote"),
     ];
 
-    // The key of a letter or a digit.
     pub fn character(character: char) -> Option<Key> {
         let upper = character.to_ascii_uppercase();
         upper.is_ascii_alphanumeric().then_some(Key(upper as u8))
     }
 
-    // Like "A", "F2", "Left" or "Space".
     pub fn name(self) -> String {
         if let Some((_, name)) = Key::NAMES.iter().find(|(key, _)| *key == self) {
             return name.to_string();
@@ -145,7 +142,7 @@ impl Key {
         }
     }
 
-    // A key from its name, without regard to case.
+    // Ignores case.
     pub fn parse(name: &str) -> Option<Key> {
         if let Some((key, _)) = Key::NAMES.iter().find(|(_, known)| known.eq_ignore_ascii_case(name)) {
             return Some(*key);
@@ -176,9 +173,8 @@ impl Key {
         None
     }
 
-    // The key as the interface gets it from a keyboard: Shift, Ctrl and Alt
-    // are the same keys on the left and the right, as the reader reads them,
-    // and every other key is itself.
+    // As the interface gets it from a keyboard: Shift, Ctrl and Alt are the
+    // same keys on the left and the right.
     pub fn merged(self) -> Key {
         match self {
             Key::LEFT_SHIFT | Key::RIGHT_SHIFT => Key::SHIFT,
@@ -209,7 +205,6 @@ impl Modifiers {
     }
 }
 
-// A key with the modifiers held for it, like Ctrl+S.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut {
     pub modifiers: Modifiers,
@@ -217,25 +212,16 @@ pub struct Shortcut {
 }
 
 impl Shortcut {
-    // The platform's, which quits (see input/reader.rs): F12's press while
-    // Ctrl, Shift and Alt are held. It never reaches the interface.
     pub const QUIT: Shortcut = Shortcut::new(Modifiers::new(true, true, true), Key::F12);
 
-    // The interface's, which switches between the pointer that the interface
-    // draws and Windows' cursor (see input/events.rs and platform/cursor.rs):
-    // F11's press while Ctrl, Shift and Alt are held. No program gets it.
     pub const TOGGLE_CURSOR: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
 
-    // The interface's, which switches Reflex's boost on or off (see
-    // application/reflex.rs): F10's press while Ctrl, Shift and Alt are held.
-    // No program gets it.
     pub const TOGGLE_REFLEX_BOOST: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
 
-    // The platform's shortcuts, with what each does, which never reach the
-    // interface.
+    // The platform's shortcuts, which never reach the interface, with what each
+    // does.
     pub const PLATFORM: [(Shortcut, &'static str); 1] = [(Shortcut::QUIT, "quits")];
 
-    // What the shortcut does if it's the platform's.
     pub fn platform(&self) -> Option<&'static str> {
         Shortcut::PLATFORM.iter().find(|(shortcut, _)| shortcut == self).map(|(_, does)| *does)
     }
@@ -244,7 +230,6 @@ impl Shortcut {
         Self { modifiers, key }
     }
 
-    // From its name, like "Ctrl+Shift+S" or "F2".
     pub fn parse(text: &str) -> Option<Shortcut> {
         let parts: Vec<&str> = text.split('+').map(str::trim).collect();
         let (last, held) = parts.split_last()?;
@@ -260,7 +245,6 @@ impl Shortcut {
         Some(Shortcut::new(modifiers, Key::parse(last)?))
     }
 
-    // As Windows writes it in menus, like "Ctrl+Shift+S".
     pub fn name(&self) -> String {
         let mut name = String::new();
         for (held, word) in [(self.modifiers.control, "Ctrl+"), (self.modifiers.shift, "Shift+"), (self.modifiers.alt, "Alt+")] {
@@ -300,7 +284,7 @@ impl MouseButton {
     }
 }
 
-// The gamepad's buttons, as bits, which are GameInput's own.
+// As bits, which are GameInput's own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct GamepadButtons(pub u32);
 
@@ -351,8 +335,8 @@ impl GamepadButtons {
     }
 }
 
-// A gamepad's reading: sticks from -1 to 1 with +y up, and triggers from 0
-// to 1, raw, without dead zones.
+// Sticks are from -1 to 1 with +y up, and triggers from 0 to 1, without dead
+// zones.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Gamepad {
     pub connected: bool,

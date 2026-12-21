@@ -1,6 +1,4 @@
-// A line of text, in the pixel font, black, from its rectangle's top left
-// corner, and cut at its rectangle's right edge. Scripts and tests find a
-// named one, with its text as its label.
+// A line of text, cut at its rectangle's right edge.
 
 use crate::core::tree::{Draw, Widget};
 use crate::drawing::geometry::Color;

@@ -1,16 +1,5 @@
-// Draws a frame's draw list (drawing/painter.rs) with Direct3D 12, over
-// whatever the frame has already, like the program's 3D view: the
-// interface's quads, in order, in one instanced draw of a 4-vertex strip, and
-// then the pointer, antialiased, with Library/antialiasing. The font's glyphs
-// are in a texture of one row, which goes to the GPU once, and so does the
-// pointer's sprite, and the frame's quads go into an upload buffer. No sampler
-// reads the glyphs: the pixel shader loads them by their integer coordinates,
-// so nothing is filtered by the GPU.
-//
-// The draw list is in the art's pixels, each of which the renderer draws as
-// SCALE × SCALE of the screen's: the quads, and the pointer's sprite, which
-// goes to the GPU with each of its pixels that many of the screen's, and is
-// drawn where the pointer is, in the screen's pixels.
+// Draws a frame's draw list over what the frame has already, each of the art's
+// pixels as SCALE × SCALE of the screen's.
 
 use antialiasing::AntialiasedSprite;
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_shader_texture};
@@ -25,26 +14,20 @@ use crate::widgets::pointer::PointerSprite;
 const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsVertex.cso"));
 const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsPixel.cso"));
 
-// Where the atlas's view is in the descriptor heap.
 const ATLAS_VIEW: usize = 0;
 
 pub struct Renderer {
-    // For the interface's quads, through the view that stores colors as they
-    // are.
     root_signature: ID3D12RootSignature,
     pipeline: ID3D12PipelineState,
-    // Kept for the descriptor of it, which the heap has.
+    // Kept for its descriptor, which the heap has.
     _atlas: ID3D12Resource,
     descriptors: DescriptorHeap,
     glyph_width: u32,
     upload: Option<UploadBuffer>,
-    // The pointer's sprite, on the GPU.
     pointer: AntialiasedSprite,
 }
 
 impl Renderer {
-    // Makes the pipelines, and copies the font's glyphs and the pointer's
-    // sprite to the GPU, and waits for the copies.
     pub fn new(gpu: &mut Gpu, fonts: &Fonts, pointer: &PointerSprite) -> Result<Self> {
         let font = fonts.font();
         unsafe {
@@ -71,17 +54,14 @@ impl Renderer {
         }
     }
 
-    // Records the list into the frame, over what it has: the interface's
-    // quads, then the pointer. The GPU must be done with the last frame that
-    // this renderer drew, whose quads the upload buffer has, which the main
-    // loop's pacing and Offscreen::finish make sure of.
+    // The GPU must be done with the last frame that this renderer drew, whose
+    // quads the upload buffer has.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList) -> Result<()> {
         unsafe {
             frame.list.SetDescriptorHeaps(1, &Some(self.descriptors.heap.clone()));
             frame.list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
         }
         self.draw_quads(gpu, frame, list.quads())?;
-        // With its top left corner, its hot spot, at the pointer.
         if let Some(at) = list.pointer() {
             self.pointer.draw(frame, at.x * SCALE as f32, at.y * SCALE as f32);
         }
@@ -94,8 +74,8 @@ impl Renderer {
         }
         let bytes = size_of_val(quads);
         if self.upload.as_ref().is_none_or(|upload| upload.size < bytes) {
-            // Twice as big, so that more text doesn't make a new buffer
-            // every frame.
+            // Twice as big, so that more text doesn't make a new buffer every
+            // frame.
             self.upload = Some(unsafe { UploadBuffer::new(&gpu.device, (bytes * 2).max(64 * 1024))? });
         }
         let upload = self.upload.as_ref().unwrap();
@@ -115,8 +95,7 @@ impl Renderer {
     }
 }
 
-// A sprite's pixels, a row of `width` at a time, with each of them SCALE ×
-// SCALE of them.
+// Each pixel as SCALE × SCALE pixels.
 fn scaled<T: Copy>(pixels: &[T], width: usize) -> Vec<T> {
     let scale = SCALE as usize;
     let mut out = Vec::with_capacity(pixels.len() * scale * scale);
@@ -129,9 +108,7 @@ fn scaled<T: Copy>(pixels: &[T], width: usize) -> Vec<T> {
     out
 }
 
-// A pipeline that draws triangles with the shaders, and their root signature,
-// through a frame's view that stores colors as they are, over what it has,
-// with premultiplied alpha.
+// For a view that stores colors as they are, with premultiplied alpha.
 unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8]) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
         let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader.as_ptr().cast(), vertex_shader.len())?;

@@ -1,23 +1,5 @@
 // KGames' second user interface library, for Win32 and Direct3D 12, in the
-// exact pixel style that its gui.aseprite draws, in which everything is whole
-// pixels of the art, each 2 × 2 of the screen's, in one pixel font, black and
-// white, with nothing antialiased, filtered or blended across pixels' edges,
-// but for the pointer, which is anywhere between them. See README.md.
-//
-// - application: what a program is, its settings, the main loop, NVIDIA
-//   Reflex's frame pacer, and its PerfBar's stats.
-// - platform: the window, Windows' cursor, the clock, and GameInput's
-//   devices.
-// - input: keys, buttons and the gamepad, and a frame's input from GameInput,
-//   in steps.
-// - design: the spacing that every size comes from.
-// - drawing: geometry, the pixel font and its text, the painter of whole
-//   pixels, and the GPU renderer.
-// - core: a frame, in steps, with its messages, and the tree of widgets that
-//   the program shows after them.
-// - widgets: the PerfBar and its buttons, cards, text, a test program's card,
-//   and the pointer.
-// - testing: scripts, and running a program without a window.
+// pixel style that gui.aseprite draws. See README.md.
 
 mod application {
     pub mod performance;
@@ -73,12 +55,7 @@ pub mod testing {
     pub mod script;
 }
 
-// The spacing that every size comes from.
 pub use design::tokens;
-// NVIDIA Reflex's frame pacer, through NVIDIA Streamline, which paces every
-// frame of every run, at NVIDIA's cap for G-SYNC, the clock that input,
-// frames and the screen's flips are timed on, and the stats with the input
-// latency that every program's PerfBar shows.
 pub use application::reflex::{REFLEX_BOOST, ReflexPacer, capped_rate};
 pub use application::performance;
 pub use platform::clock;

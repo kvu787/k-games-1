@@ -1,20 +1,11 @@
-// Made-up input that scripts and Headless share: what a gesture, like a key's
-// press and release, does frame by frame. A gesture is the input of its first
-// frame, then that of each frame after it, which a script schedules on its
-// frames and Headless runs one frame each.
-//
-// Scripts and tests point at places, and the frame's input has only the
-// mice's motion, as the pointer is the interface's (see input/events.rs). So
-// a gesture moves the pointer to a place, and that becomes the motion that
-// takes the pointer there from where it is as the frame's input comes to it,
-// which lands on the place exactly, if it's inside the frame.
+// Made-up input that scripts and Headless share. They point at places, and a
+// frame's input has only the mice's motion, so a move becomes the motion that
+// takes the pointer there from where it is.
 
 use crate::drawing::geometry::Point;
 use crate::input::devices::{Key, Modifiers, MouseButton};
 use crate::input::events::{Event, Input, motion_to};
 
-// Input as a test or a script makes it: events, and moves of the pointer to
-// places.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Made {
     Event(Event),
@@ -23,10 +14,8 @@ pub(crate) enum Made {
 
 pub(crate) type Frames = Vec<Vec<Made>>;
 
-// A frame's events from its made-up input, from the input as the frame's
-// input comes to it: each move becomes the motion that takes the pointer there
-// from where the input before it left it, which this follows by applying each
-// event to its copy of the input, as the interface will.
+// Each event is applied to a copy of the input, to know where the next move
+// starts from.
 pub(crate) fn events(made: Vec<Made>, mut input: Input) -> Vec<Event> {
     made.into_iter()
         .map(|made| {
@@ -40,23 +29,19 @@ pub(crate) fn events(made: Vec<Made>, mut input: Input) -> Vec<Event> {
         .collect()
 }
 
-// Events, as they are.
 pub(crate) fn made(events: &[Event]) -> Vec<Made> {
     events.iter().cloned().map(Made::Event).collect()
 }
 
-// The pointer to the point, and the button down there.
 pub(crate) fn press(at: Point, button: MouseButton) -> Frames {
     vec![vec![Made::PointTo(at), Made::Event(Event::ButtonPressed(button))]]
 }
 
-// The wheel turned over the point, by notches, up for more than 0.
 pub(crate) fn scroll(at: Point, notches: f32) -> Frames {
     vec![vec![Made::PointTo(at), Made::Event(Event::Wheel(Point::new(0.0, notches)))]]
 }
 
-// The key with the modifiers, like Ctrl+S, pressed, and let go of the next
-// frame, but those that are already held, which stay down.
+// Let go of the next frame, but for the keys already held, which stay down.
 pub(crate) fn key(modifiers: Modifiers, key: Key, held: &[Key]) -> Frames {
     let modifier_keys = [(modifiers.control, Key::CONTROL), (modifiers.shift, Key::SHIFT), (modifiers.alt, Key::ALT)];
     let keys: Vec<Key> = modifier_keys

@@ -1,20 +1,4 @@
-// Runs a program's frames without a window, for tests: input that the test
-// makes up, on a fixed clock, through the same interface as a real run. The
-// pixel font lays text out without a GPU. A test that wants to see a frame
-// draws it offscreen with `render`.
-//
-// Each input method runs its input's frames, as if the user did it at 60
-// frames a second, and returns the harness, so that a test reads like what
-// it does:
-//
-//     let mut app = Headless::new(program);
-//     app.key(Key::SPACE).key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
-//     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
-//
-// Most run one frame, whose output came from their input. A key is a gesture
-// of two, the second with the releases. So a test of what a press does on its
-// very frame holds the key, or queues the events and runs `frame`, and asserts
-// on that frame, as one after a gesture sees its last frame.
+// Runs a program's frames without a window, for tests. See README.md.
 
 use graphics::{Gpu, Image, Offscreen};
 
@@ -34,14 +18,13 @@ pub struct Headless<P: Program> {
     pub program: P,
     pub ui: Interface,
     pending: Vec<Event>,
-    // Messages a test sends, applied in the next frame before the input's.
+    // Applied in the next frame, before the input's.
     sent: Vec<P::Message>,
     renderer: Option<Renderer>,
     closed: bool,
 }
 
 impl<P: Program> Headless<P> {
-    // The program, in the supported setup.
     pub fn new(program: P) -> Self {
         let mut headless = Self {
             program,
@@ -57,8 +40,7 @@ impl<P: Program> Headless<P> {
         headless
     }
 
-    // The program that `create` makes from the start, as a real run is, and
-    // whose notices show on a test program's card.
+    // As a real run starts, with its notices.
     pub fn start(mut startup: Startup, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> Self {
         let program = create(&mut startup).expect("the program couldn't start");
         let mut headless = Self::new(program);
@@ -67,25 +49,19 @@ impl<P: Program> Headless<P> {
         headless
     }
 
-    // The window's client area, the supported setup's, in the art's pixels.
     pub fn size(&self) -> Size {
         Size::new(WINDOW_WIDTH, WINDOW_HEIGHT)
     }
 
-    // What the PerfBar measures from the next frame on, like stats that say
-    // why there's no input latency at length.
     pub fn set_performance(&mut self, performance: Performance) -> &mut Self {
         self.ui.performance = Some(performance);
         self
     }
 
-    // Whether the program closed its window with Context::close.
     pub fn closed(&self) -> bool {
         self.closed
     }
 
-    // The frames' deltas added up, as Ui::time has them: a 60th of a second
-    // a frame, but for those of frame_input.
     pub fn time(&self) -> f64 {
         self.ui.time()
     }
@@ -113,15 +89,12 @@ impl<P: Program> Headless<P> {
         }
     }
 
-    // Runs a frame with whatever input is pending.
     pub fn frame(&mut self) -> &mut Self {
         self.run_frame()
     }
 
-    // Runs a frame of the page that a window shows instead of the program in
-    // a setup that isn't supported, which says what the problems are, with
-    // whatever input is pending, as the window does until its setup is
-    // right.
+    // Runs a frame of the page that a window shows in a setup that isn't
+    // supported.
     pub fn unsupported_frame(&mut self, problems: &[String]) -> &mut Self {
         let mut events = std::mem::take(&mut self.pending);
         events.push(Event::Gamepad(Gamepad::default()));
@@ -132,9 +105,7 @@ impl<P: Program> Headless<P> {
         self
     }
 
-    // Runs a frame with the input as it is, its delta and its events, after
-    // whatever input is pending, like a frame at 100 a second, or a long
-    // one.
+    // Runs a frame with a delta of the test's own, after the queued input.
     pub fn frame_input(&mut self, input: FrameInput) -> &mut Self {
         self.pending.extend(input.events);
         self.run_frame_of(input.delta)
@@ -147,18 +118,15 @@ impl<P: Program> Headless<P> {
         self
     }
 
-    // Runs frames for the seconds.
     pub fn wait(&mut self, seconds: f64) -> &mut Self {
         self.frames((seconds / DEFAULT_FRAME_TIME).ceil() as usize)
     }
 
-    // Sends a message to the program, and runs the frame that applies it.
     pub fn send_message(&mut self, message: P::Message) -> &mut Self {
         self.sent.push(message);
         self.run_frame()
     }
 
-    // The area of the widget with the name, in the last frame.
     pub fn area(&self, name: &str) -> Rect {
         match self.ui.widget(name) {
             Some(widget) => widget.area,
@@ -169,7 +137,6 @@ impl<P: Program> Headless<P> {
         }
     }
 
-    // Whether the last frame showed a widget with the name.
     pub fn shows(&self, name: &str) -> bool {
         self.ui.widget(name).is_some()
     }
@@ -178,18 +145,15 @@ impl<P: Program> Headless<P> {
         self.ui.widget(name).and_then(|widget| widget.label.clone())
     }
 
-    // What scripts save: the program's state and the interface's.
     pub fn state(&self) -> json::Value {
         crate::application::run::state(&self.program, &self.ui)
     }
 
-    // Where the pointer is, as the last frame's input left it.
     pub fn pointer(&self) -> Point {
         self.ui.pointer().unwrap_or(Point::ZERO)
     }
 
-    // The input as the events queued for the next frame will leave it, like
-    // where they'll have moved the pointer.
+    // As the queued events will leave it.
     fn queued_input(&self) -> Input {
         let mut input = self.ui.input().clone();
         for event in &self.pending {
@@ -198,14 +162,11 @@ impl<P: Program> Headless<P> {
         input
     }
 
-    // Queues made-up input for the next frame: moves of the pointer become
-    // the mice's motion that takes it there.
     fn queue_made(&mut self, made: Vec<Made>) {
         let events = gestures::events(made, self.queued_input());
         self.pending.extend(events);
     }
 
-    // Runs a frame for each of a gesture's frames, with its input.
     fn play(&mut self, gesture: Frames) -> &mut Self {
         for made in gesture {
             self.queue_made(made);
@@ -214,9 +175,8 @@ impl<P: Program> Headless<P> {
         self
     }
 
-    // Queues the mice's motion that moves the pointer to the point, from
-    // where the input queued before it leaves it, without running the frame,
-    // for a test's own events around it, like a press.
+    // Queues the mice's motion that takes the pointer to the point from where
+    // the input queued before it leaves it.
     pub fn queue_move(&mut self, point: Point) -> &mut Self {
         self.queue_made(vec![Made::PointTo(point)]);
         self
@@ -226,17 +186,16 @@ impl<P: Program> Headless<P> {
         self.play(vec![vec![Made::PointTo(point)]])
     }
 
-    // Presses the key, and lets go of it the next frame.
+    // Runs two frames, the second with the release.
     pub fn key(&mut self, key: Key) -> &mut Self {
         self.key_with(Modifiers::NONE, key)
     }
 
-    // Presses the key with the modifiers, like Ctrl+S, and lets go of them.
     pub fn key_with(&mut self, modifiers: Modifiers, key: Key) -> &mut Self {
         self.play(gestures::key(modifiers, key, &[]))
     }
 
-    // Presses the key and holds it, until release_key.
+    // Until release_key.
     pub fn hold(&mut self, key: Key) -> &mut Self {
         self.send(&[Event::KeyPressed(key)])
     }
@@ -245,32 +204,26 @@ impl<P: Program> Headless<P> {
         self.send(&[Event::KeyReleased(key)])
     }
 
-    // Sends the events as they are, all in one frame.
+    // All in one frame.
     pub fn send(&mut self, events: &[Event]) -> &mut Self {
         self.pending.extend_from_slice(events);
         self.run_frame()
     }
 
-    // Queues the events for the next frame without running it, unlike
-    // send, so that a test can look at the very frame that reads them,
-    // which frame runs.
+    // For `frame` to run.
     pub fn queue(&mut self, events: &[Event]) -> &mut Self {
         self.pending.extend_from_slice(events);
         self
     }
 
-    // Draws the pointer, as a window's frames do while it keeps Windows'
-    // cursor, in GameInput's cursor mode, which a test's frames don't, so that
-    // what they draw is what a script captures, or stops drawing it, as a
-    // window's frames do once it lets the cursor go.
+    // As a window's frames do while it keeps Windows' cursor.
     pub fn draw_pointer(&mut self, draws: bool) -> &mut Self {
         self.ui.keeps_cursor = draws;
         self.run_frame()
     }
 
-    // Draws the last frame offscreen, as the window would, over white: the
-    // program's 3D, then the interface, in the screen's pixels, SCALE × SCALE
-    // of them in each of the art's. The first call prepares the program.
+    // Draws the last frame offscreen, in the screen's pixels. The first call
+    // prepares the program.
     pub fn render(&mut self, gpu: &mut Gpu) -> windows_core::Result<Image> {
         let size = self.size();
         let clear = [1.0; 4];

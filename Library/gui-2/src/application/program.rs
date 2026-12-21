@@ -1,22 +1,9 @@
-// What a GUI program is to the library: a Program with a message type;
-// `input`, which turns a step's keys, time, mice and devices into messages;
-// `update`, which applies a message; and `view`, which describes what a frame
-// shows from the program's state and changes nothing. It may draw 3D under
-// the interface, and tells scripts its state. `run` runs one with the Options
-// that say how.
+// What a GUI program is to the library.
 //
-// A frame takes its input in steps, in the order it happened, one for each
-// event that does something, like a press or a key, so that each event sees
-// what the ones before it did. A step: the program's `input` says what the
-// step's input means, as messages, and `update` applies them all, and any
-// they send in turn, until none are left. After the frame's last step, `view`
-// describes what it shows, which is drawn. So a frame shows what every
-// message did, on the frame of the input. Every step sees the frame's time,
-// `Ui::time`, and the frame's delta, `Ui::delta`, comes in its last step,
-// after its events, and is 0 in the steps before it, so that a simulation
-// that `input` ticks by `Ui::delta` moves once a frame, by the frame's time,
-// as long as a tick of no time moves nothing. `Ui::last_step` says which step
-// is the frame's last, for what a program does once a frame.
+// A frame takes its input in steps, one for each event that does something, so
+// that each event sees what the ones before it did. In each step, `input` makes
+// messages, and `update` applies them, with any that they send in turn. After
+// the last step, `view` describes what the frame shows.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -30,62 +17,51 @@ use crate::core::tree::Tree;
 use crate::platform::input_devices::Devices;
 
 pub trait Program {
-    // What the input means, and what else it does.
     type Message: Clone + 'static;
 
-    // The window's title.
     fn title(&self) -> String;
 
-    // The step's messages, from its keys, mice and gamepad, the devices, and
-    // the frame's delta, which comes in the frame's last step and is 0 before
-    // it. Once a step, before the messages are applied.
+    // Called once a step. The frame's delta, `Ui::delta`, comes in its last
+    // step, and is 0 before it.
     fn input(&self, _ui: &Ui) -> Vec<Self::Message> {
         Vec::new()
     }
 
-    // Applies a message: changes the program's state, and may send more
-    // messages, or ask the window to close.
     fn update(&mut self, message: Self::Message, ui: &mut Context<Self::Message>);
 
-    // Describes what the frame shows from the program's state, which it
-    // doesn't change. Once a frame, after its steps.
+    // Called once a frame, after its steps.
     fn view(&self, ui: &Ui) -> Tree;
 
-    // Creates what the program draws with on the GPU, once, before the first
-    // frame.
+    // Called once, before the first frame.
     fn prepare(&mut self, _gpu: &mut Gpu) -> windows_core::Result<()> {
         Ok(())
     }
 
-    // Draws the program's 3D into the frame, after it's cleared to white and
-    // before the interface draws over it.
+    // Draws over white, and under the interface.
     fn render(&mut self, _gpu: &mut Gpu, _frame: &Frame) -> windows_core::Result<()> {
         Ok(())
     }
 
-    // What scripts save and check, besides the interface's, as a JSON object.
+    // What scripts save and check, as a JSON object.
     fn state(&self) -> json::Value {
         json::Value::Object(Vec::new())
     }
 
-    // Does a script's Program step, like connecting a made-up device.
+    // Does a script's Program step.
     fn script(&mut self, step: &json::Value) -> Result<(), String> {
         Err(format!("This program has no Program steps, but got {}.", step.to_json()))
     }
 }
 
-// How the library runs a program.
 #[derive(Clone, Debug)]
 pub struct Options {
-    // The program's name, like "SpinningCarTest2".
     pub name: &'static str,
-    // The program's folder, which has its Settings.json: env!("CARGO_MANIFEST_DIR").
+    // The program's folder: env!("CARGO_MANIFEST_DIR").
     pub folder: &'static str,
-    // Whether the program reads the gamepads: all of them at once go to
-    // Ui::gamepad, each change of its buttons is an event of its own, and
-    // its readings count as input for input latency.
+    // Whether the program reads the gamepads. Their readings then count for the
+    // input latency.
     pub gamepad: bool,
-    // Arguments of the program's own, which it reads from Startup.
+    // The program's own arguments.
     pub arguments: &'static [&'static str],
 }
 
@@ -110,38 +86,29 @@ impl Options {
     }
 }
 
-// Something that a notice tells of, like a file that's wrong, which a test
-// program's card says (see widgets/info_card.rs).
+// What a test program's card says is wrong, like with a file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
     pub title: String,
     pub message: String,
 }
 
-// What a program starts with.
 pub struct Startup {
-    // Settings.json, which the program reads its own settings from.
     pub settings: Settings,
-    // The settings that every program has.
     pub common: CommonSettings,
-    // Where the program reads and writes its files: its folder, or a
-    // script's output folder, so that scripts never change its files.
+    // Where the program reads and writes its files: a script's output folder in
+    // a scripted run, so that scripts never change its files.
     pub data_folder: PathBuf,
-    // Whether input comes from a script.
     pub scripted: bool,
-    // The program's own arguments, of those that Options allows.
     pub arguments: Vec<String>,
-    // The input devices that the interface reads, for programs that show
-    // them or run their motors, like GameInputDemo. Each frame's readings are
-    // there when the program's messages are applied. None in a scripted run,
-    // and with --no-input.
+    // For programs that show the devices themselves, or run their motors. Each
+    // frame's readings are there when the program's messages are applied. None
+    // in a scripted run, and with --no-input.
     pub devices: Option<Rc<RefCell<Devices>>>,
     pub(crate) notices: Vec<Notice>,
 }
 
 impl Startup {
-    // Reads the settings that every program has from `settings`, before the
-    // program reads its own.
     pub fn new(mut settings: Settings, data_folder: &Path, scripted: bool) -> Startup {
         let common = CommonSettings::read(&mut settings);
         Startup {
@@ -155,12 +122,10 @@ impl Startup {
         }
     }
 
-    // A start for tests: settings from the text, and files in the folder.
     pub fn for_tests(settings: &str, data_folder: &Path) -> Startup {
         Startup::new(Settings::from_text(settings), data_folder, true)
     }
 
-    // Tells of something on a test program's card, like a file that's wrong.
     pub fn notify(&mut self, title: &str, message: &str) {
         self.notices.push(Notice {
             title: title.to_string(),
@@ -168,7 +133,6 @@ impl Startup {
         });
     }
 
-    // The notices, with one for each problem with the settings first.
     pub(crate) fn take_notices(&mut self) -> Vec<Notice> {
         let mut notices: Vec<Notice> = self
             .settings
@@ -184,24 +148,15 @@ impl Startup {
     }
 }
 
-// The command line that every program takes.
 #[derive(Clone, Debug, Default)]
 pub struct Arguments {
-    // The identifier of the display to open on.
     pub display: String,
-    // Opens without taking focus.
     pub no_activate: bool,
-    // Doesn't start GameInput, for test runs, which never have focus, so
-    // that nothing of theirs reads the devices of someone using the computer.
     pub no_input: bool,
-    // Whether Reflex's boost keeps the GPU's clocks up as the run starts,
-    // instead of what the ReflexBoost setting says.
+    // Overrides the ReflexBoost setting.
     pub reflex_boost: Option<bool>,
-    // A script to run instead of the user's input, and the folder for what
-    // it saves.
     pub script: Option<PathBuf>,
     pub output: Option<PathBuf>,
-    // The program's own, of those it allows.
     pub own: Vec<String>,
 }
 
