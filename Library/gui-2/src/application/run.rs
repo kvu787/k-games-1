@@ -446,7 +446,7 @@ struct Input {
 }
 
 impl Source {
-    // Every program needs GameInput 4.1.324 installed, and doesn't start
+    // Every program needs GameInput 4.1.327 installed, and doesn't start
     // without it, even when it doesn't read it (see Library/game-input).
     fn open(arguments: &Arguments, gamepad: bool, folder: &Path) -> Result<Source, String> {
         if let Some(path) = &arguments.script {
