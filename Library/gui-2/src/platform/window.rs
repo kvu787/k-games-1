@@ -383,7 +383,7 @@ impl Window {
             let area = cursor_area(self.hwnd).unwrap_or_default();
             if area != monitor {
                 problems.push(format!(
-                    "The window's client area is {} × {} at ({}, {}). It must be the whole display, {width} × {height} at ({}, {}).",
+                    "The window's client area is {} x {} at ({}, {}). It must be the whole display, {width} x {height} at ({}, {}).",
                     area.right - area.left,
                     area.bottom - area.top,
                     area.left,
