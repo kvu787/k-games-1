@@ -76,32 +76,32 @@ pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-
 KGames was once rewritten in C++, to compare it with the Rust in performance and in the structure
 of the code. KGames stayed in Rust, and the C++ is kept on the `cpp-rewrite` branch.
 
-Programs read all input with GameInput 4.1.324, which you install once, from an elevated prompt:
+Programs read all input with GameInput 4.1.327, which you install once, from an elevated prompt:
 
 ```powershell
-winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"
+winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327"
 ```
 
-KGames doesn't build without it, and programs don't start without it. Building also needs the .NET
-SDK, 10 or later, whose `dotnet` restores GameInput's NuGet package. Visual Studio installs it with
-its .NET desktop development workload. [Library/game-input](Library/game-input/README.md) says how
-programs start it.
+KGames doesn't build without it, and programs don't start without it.
+[Library/game-input](Library/game-input/README.md) says how programs start it.
 
 ## Program
 
-| Program                                                   | What it is                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels                                     |
-| [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput                                   |
-| [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint                         |
-| [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it                                |
-| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint                                |
-| [GuiPrototype](Program/gui-prototype/README.md)           | A much simpler GUI framework, built up a step at a time, that draws with Direct3D 12 every frame |
-| [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`                                  |
-| [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it                                      |
-| [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter                                     |
-| [FrameTimes](Program/frame-times/README.md)               | Measures another process's frame times, like a game's while a build runs                         |
-| [Benchmarks](Program/benchmarks/README.md)                | Times the hot paths: frames on the CPU and GPU, text, meshes, and more                           |
+| Program                                                          | What it is                                                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Veehiicuul](Program/veehiicuul/README.md)                       | A racing game seen from above, and the editors of its levels                                     |
+| [GameInputDemo](Program/game-input-demo/README.md)               | Shows what gamepads, keyboards and mice send through GameInput                                   |
+| [MeshModeler](Program/mesh-modeler/README.md)                    | Models polygon meshes, subdivides them, and paints them with SimplePaint                         |
+| [UiShowcase](Program/ui-showcase/README.md)                      | Shows every widget of the UI framework, and what input does to it                                |
+| [SpinningCarTest2](Program/spinning-car-test-2/README.md)        | A car moving and spinning past a sphere, painted with SimplePaint                                |
+| [GuiPrototype](Program/gui-prototype/README.md)                  | A much simpler GUI framework, built up a step at a time, that draws with Direct3D 12 every frame |
+| [IdentifyDisplays](Program/identify-displays/README.md)          | Prints each display's identifier, for the programs' `--display`                                  |
+| [RunInBackground](Program/RunInBackground/README.md)             | Runs a GUI program without taking focus, and screenshots it                                      |
+| [RunLightly](Program/RunLightly/README.md)                       | Runs a command so that a game you're playing doesn't stutter                                     |
+| [FrameTimes](Program/frame-times/README.md)                      | Measures another process's frame times, like a game's while a build runs                         |
+| [Benchmarks](Program/benchmarks/README.md)                       | Times the hot paths: frames on the CPU and GPU, text, meshes, and more                           |
+| [GenerateWindowsBindings](Program/generate-windows-bindings)     | Generates WindowsBindingsRaw's `src/bindings.rs` with windows-bindgen                            |
+| [GenerateGameInputBindings](Program/generate-gameinput-bindings) | Generates GameInputBindingsRaw's `src/bindings.rs` from its `.rdl` files                         |
 
 ## Library
 
@@ -112,8 +112,8 @@ programs start it.
 | [Graphics](Library/graphics/README.md)                           | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
 | [SimplePaint](Library/simple-paint/README.md)                    | The SimplePaint shader: its specification, Rust and HLSL                                                    |
 | [Antialiasing](Library/antialiasing/README.md)                   | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
-| [GameInputBindingsRaw](Library/gameinput-bindings-raw/README.md) | GameInput 4.1.324's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
-| [GameInput](Library/game-input/README.md)                        | Starts GameInput, once it has checked that GameInput 4.1.324's runtime is installed                         |
+| [GameInputBindingsRaw](Library/gameinput-bindings-raw/README.md) | GameInput 4.1.327's bindings, and `GameInput.lib` from its NuGet package                                    |
+| [GameInput](Library/game-input/README.md)                        | Starts GameInput, once it has checked that GameInput 4.1.327's runtime is installed                         |
 | [Displays](Library/displays/README.md)                           | Finds the displays, and gives each a lasting identifier                                                     |
 | [PresentTiming](Library/present-timing/README.md)                | When each of a process's presents reached the screen, by PresentMon's rules                                 |
 | [ScanLine](Library/scan-line/README.md)                          | When a display's refreshes start, from where its scanout is                                                 |
@@ -126,7 +126,7 @@ programs start it.
 | [Json](Library/json/README.md)                                   | A JSON parser and writer                                                                                    |
 | [ShaderCompiler](Library/shader-compiler/README.md)              | Compiles HLSL with the Windows SDK's `dxc.exe`, at build time                                               |
 | [WindowsBindingsRaw](Library/windows-bindings-raw/README.md)     | The generated Windows API bindings that every crate shares, and nothing else                                |
-| [WindowsApi](Library/windows-api/README.md)                      | What KGames adds to the Windows API bindings, like `check_handle`                                           |
+| [WindowsApi](Library/windows-api/README.md)                      | What KGames adds to the Windows API bindings, like `check_handle` and `create`                              |
 
 ## Documentation
 

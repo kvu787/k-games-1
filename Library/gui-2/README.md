@@ -218,7 +218,7 @@ own tests check its pixels against how much of each of the sprite's lies on them
 ## Input
 
 All input comes from [GameInput](../game-input/README.md): keyboards, mice and gamepads. Every
-program needs GameInput 4.1.324 installed, as that README says, and doesn't start without it, not
+program needs GameInput 4.1.327 installed, as that README says, and doesn't start without it, not
 even in a scripted run or with `--no-input`, which don't read it. `platform/input_devices.rs`
 reads every device's readings once a frame, right before the frame, and `input/reader.rs` turns
 them into the interface's events, with the window's focus changes among them. The window's

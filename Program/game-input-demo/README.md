@@ -153,8 +153,8 @@ always inside the window.
 
 - Rust with the `x86_64-pc-windows-msvc` toolchain
 - Windows SDK (provides `dxc.exe` under `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64`)
-- GameInput 4.1.324, installed once, from an elevated prompt, with
-  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"`. The
+- GameInput 4.1.327, installed once, from an elevated prompt, with
+  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327"`. The
   demo doesn't build or start without it (see [Library/game-input](../../Library/game-input/README.md))
 - Optional, for the D3D12 debug layer in debug builds: the "Graphics Tools" optional Windows feature
 - Optional, for [RunInBackground](../RunInBackground/README.md): the .NET 10 SDK
@@ -246,7 +246,7 @@ isn't, the demo writes why to standard error and exits, instead of opening on th
 The [GameInputBindingsRaw library](../../Library/gameinput-bindings-raw/README.md) has the API's bindings, and the
 [GameInput library](../../Library/game-input/README.md) starts GameInput with
 `GameInputInitialize` from Microsoft's `GameInput.lib`, which loads GameInput
-4.1.324's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
+4.1.327's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
 The status bar of the demo's window shows which runtime it loaded. Without it installed, the demo
 doesn't build, and doesn't start. With `--no-input`, it reads no input, and the status bar says
 that GameInput isn't available.
@@ -476,8 +476,8 @@ GameInput.
 For Windows APIs, which `windows-bindgen` generates, see
 [Library/windows-bindings-raw](../../Library/windows-bindings-raw/README.md).
 
-For GameInput's API, [Library/gameinput-bindings-raw](../../Library/gameinput-bindings-raw/README.md) binds what reads keyboards, mice and gamepads.
-Its README says how to bind more.
+For GameInput's API, [Library/gameinput-bindings-raw](../../Library/gameinput-bindings-raw/README.md) binds all of
+it, from a description of GameInput's headers. Its README says how to regenerate the bindings.
 
 ## Layout
 
