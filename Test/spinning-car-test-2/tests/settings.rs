@@ -1,19 +1,17 @@
 // SpinningCarTest2's settings: the materials, the sphere's resolution, the
-// extra work, the file that it writes, and what the card says about the extra
-// work and a setting that's wrong.
+// file that it writes, and what the card says about a setting that's wrong.
 
 use std::path::Path;
 
 use gui_2::{Headless, InfoCard, Settings, Startup};
 use simple_paint::Material;
-use spinning_car_test_2::settings::{ExtraWork, SceneSettings};
+use spinning_car_test_2::settings::SceneSettings;
 use spinning_car_test_2::spinning_car::SpinningCar;
 
 #[test]
 fn the_defaults_are_materials_that_simple_paint_accepts() {
     let scene = SceneSettings::default();
     assert_eq!(scene.sphere_resolution, [64, 32]);
-    assert!(scene.extra_work.is_none());
     // The body's.
     assert_eq!(scene.materials[1].base_color_srgb, [0.103999995, 0.3592001, 0.8]);
     assert_eq!(scene.materials[1].rotation_degrees, 35.600586);
@@ -62,41 +60,6 @@ fn the_settings_check_the_sphere_s_resolution() {
         let expected: Vec<String> = problem.map(|problem| format!("Sphere {problem}, so it's the default.")).into_iter().collect();
         assert_eq!(settings.problems(), expected, "for {sphere}");
     }
-}
-
-#[test]
-fn the_settings_check_the_extra_work() {
-    let work = |gpu_draws, cpu_microseconds| ExtraWork { gpu_draws, cpu_microseconds };
-    for (extra, expected, problem) in [
-        (r#"{ "GpuDraws": 1000, "CpuMicroseconds": 10000 }"#, work(1000, 10000), None),
-        (r#"{ "GpuDraws": 40 }"#, work(40, 0), None),
-        (r#"{ "CpuMicroseconds": 1500 }"#, work(0, 1500), None),
-        (r#"{ "GpuDraws": 1001 }"#, work(0, 0), Some("GpuDraws must be a whole number from 0 to 1000, not 1001")),
-        (r#"{ "CpuMicroseconds": -1 }"#, work(0, 0), Some("CpuMicroseconds must be a whole number from 0 to 10000, not -1")),
-        (r#"{ "GpuDraws": 2.5 }"#, work(0, 0), Some("GpuDraws must be a whole number from 0 to 1000, not 2.5")),
-        (r#"{ "Draws": 1 }"#, work(0, 0), Some("has Draws, which isn't one of GpuDraws and CpuMicroseconds")),
-        ("true", work(0, 0), Some("must be an object with GpuDraws and CpuMicroseconds, not true")),
-    ] {
-        let mut settings = Settings::from_text(&format!(r#"{{ "ExtraWork": {extra} }}"#));
-        let read = SceneSettings::read(&mut settings);
-        assert_eq!(read.extra_work, expected, "for {extra}");
-        let expected: Vec<String> = problem.map(|problem| format!("ExtraWork {problem}, so it's the default.")).into_iter().collect();
-        assert_eq!(settings.problems(), expected, "for {extra}");
-    }
-}
-
-#[test]
-fn the_card_says_what_extra_work_there_is() {
-    let label = |settings: SceneSettings| {
-        let app = Headless::new(SpinningCar::new(settings));
-        (0..12).filter_map(|line| app.label(&format!("{}/{line}", InfoCard::NAME))).find(|label| label.starts_with("Extra work"))
-    };
-    assert_eq!(label(SceneSettings::default()), None);
-    let extra_work = ExtraWork { gpu_draws: 40, cpu_microseconds: 1500 };
-    assert_eq!(
-        label(SceneSettings { extra_work, ..SceneSettings::default() }).as_deref(),
-        Some("Extra work = 40 GPU draws, 1500 CPU microseconds a frame")
-    );
 }
 
 #[test]

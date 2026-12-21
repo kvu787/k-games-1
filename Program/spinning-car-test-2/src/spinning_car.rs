@@ -1,7 +1,6 @@
 // The test, as a program that Library/gui-2 runs: where the car is,
 // what S and F2 do, the card over the scene, and the scene, which fills the
 // window under the card. The car keeps time while the window is minimized.
-// A frame's simulation spins for ExtraWork's CpuMicroseconds, if any.
 
 use graphics::{Frame, Gpu};
 use gui_2::{Context, InfoCard, Program, Startup, Tree, Ui};
@@ -75,10 +74,7 @@ impl Program for SpinningCar {
         match message {
             Message::ToggleText => self.text_shown = !self.text_shown,
             Message::ToggleStationary => self.stationary = !self.stationary,
-            Message::Tick(seconds) => {
-                self.placement = car_placement(seconds, self.stationary);
-                spin(self.settings.extra_work.cpu_microseconds);
-            }
+            Message::Tick(seconds) => self.placement = car_placement(seconds, self.stationary),
         }
     }
 
@@ -86,18 +82,12 @@ impl Program for SpinningCar {
         let mut tree = Tree::new();
         if self.text_shown {
             let car = if self.stationary { "Stationary" } else { "Moving" };
-            let work = self.settings.extra_work;
-            let extra = format!("{} GPU draws, {} CPU microseconds a frame", work.gpu_draws, work.cpu_microseconds);
-            let mut rows = vec![("Car", car)];
-            if !work.is_none() {
-                rows.push(("Extra work", extra.as_str()));
-            }
             tree.info_card(
                 ui,
                 &InfoCard {
                     title: NAME,
                     description: DESCRIPTION,
-                    rows: &rows,
+                    rows: &[("Car", car)],
                     keys: &[("S", "Stationary car")],
                 },
             );
@@ -124,13 +114,5 @@ impl Program for SpinningCar {
             ("Stationary", self.stationary.into()),
             ("TextShown", self.text_shown.into()),
         ])
-    }
-}
-
-// Keeps the CPU busy for `microseconds`, like a simulation that takes longer.
-fn spin(microseconds: u32) {
-    let start = std::time::Instant::now();
-    while start.elapsed().as_micros() < microseconds.into() {
-        std::hint::spin_loop();
     }
 }

@@ -1,6 +1,6 @@
 // SpinningCarTest2 without a window: where the car is over time, the card out
-// of its path, and frames drawn offscreen with the GPU, with extra work or
-// without. Test/meshes tests the car mesh.
+// of its path, and frames drawn offscreen with the GPU. Test/meshes tests the
+// car mesh.
 
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
@@ -8,7 +8,7 @@ use gui_2::graphics::{AdapterChoice, Gpu, write_png};
 use gui_2::tokens::{CORNER_MARGIN, SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::{Color, Headless, InfoCard, Rect};
 use spinning_car_test_2::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
-use spinning_car_test_2::settings::{ExtraWork, SceneSettings};
+use spinning_car_test_2::settings::SceneSettings;
 use spinning_car_test_2::spinning_car::SpinningCar;
 
 fn car() -> Headless<SpinningCar> {
@@ -133,19 +133,4 @@ fn a_frame_draws_the_scene_under_the_card() {
     for (x, y) in [(left + 2, top + 2), (right - 3, top + 2), (right - 3, bottom - 3)] {
         assert_eq!(pixel(x, y), Color::WHITE.to_bytes(), "at {x}, {y}");
     }
-}
-
-#[test]
-fn extra_work_draws_the_same_frame() {
-    let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let frame = |gpu: &mut Gpu, extra_work| {
-        let mut program = SpinningCar::new(SceneSettings { extra_work, ..SceneSettings::default() });
-        // The card, which says what extra work there is, aside.
-        program.text_shown = false;
-        Headless::new(program).render(gpu).unwrap()
-    };
-    let plain = frame(&mut gpu, ExtraWork::default());
-    let extra = frame(&mut gpu, ExtraWork { gpu_draws: 8, cpu_microseconds: 200 });
-    assert_eq!((extra.width, extra.height), (plain.width, plain.height));
-    assert!(extra.pixels == plain.pixels, "the extra draws show");
 }

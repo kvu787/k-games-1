@@ -519,10 +519,10 @@ the slow frames more frequent, and only boost stops them.
 
 SpinningCarTest2 on 015JSG, at 240 Hz, 15 seconds a run, with its frames and PC latency timed by
 PresentMon 2.6.1, and the GPU's power state and power every 2 ms by NVML, with NVIDIA's driver
-621.47 and hardware-accelerated GPU scheduling on, and the extra work that the test's `ExtraWork`
-setting adds (see
-[Program/spinning-car-test-2](../../Program/spinning-car-test-2/README.md#settings)). A late frame
-is more than 4.6 ms:
+621.47 and hardware-accelerated GPU scheduling on. For the runs with extra work, a patch, which
+isn't in the repository, had each frame draw the ground again that many times under the scene,
+without depth, or spin for that many microseconds in its simulation. A late frame is more than
+4.6 ms:
 
 | Run                                                 | Boost | Frames a second | Late frames | Frame time p99 | PC latency, mean and p99 | Power state | Power  |
 | --------------------------------------------------- | ----- | --------------: | ----------: | -------------: | ------------------------ | ----------- | -----: |

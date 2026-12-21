@@ -1,10 +1,7 @@
 // The test's own settings, after the ones every program has (see
 // Library/gui-2), in Settings.json next to Cargo.toml: the
 // SimplePaint material of each part of the car and of the sphere, in
-// Library/paint-settings' format, the sphere's resolution, and the extra
-// work that a frame does.
-
-use std::ops::RangeInclusive;
+// Library/paint-settings' format, and the sphere's resolution.
 
 use gui_2::Settings;
 use json::Value;
@@ -25,23 +22,6 @@ pub struct SceneSettings {
     pub materials: [Parameters; 6],
     // Vertices around each of the sphere's rings, and bands from pole to pole.
     pub sphere_resolution: [u32; 2],
-    pub extra_work: ExtraWork,
-}
-
-// More work for every frame than the scene needs, none by default, as a load
-// for measuring frame pacing (see Library/gui-2's input latency): the GPU
-// draws the ground again this many times, under the scene, and the CPU spins
-// for this many microseconds of the frame's simulation.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct ExtraWork {
-    pub gpu_draws: u32,
-    pub cpu_microseconds: u32,
-}
-
-impl ExtraWork {
-    pub fn is_none(&self) -> bool {
-        *self == ExtraWork::default()
-    }
 }
 
 fn material(
@@ -74,15 +54,13 @@ impl Default for SceneSettings {
                 material([0.107, 0.223, 0.578], 0.126, 0.0, 0.0, 0.0, 1.0),
             ],
             sphere_resolution: [64, 32],
-            extra_work: ExtraWork::default(),
         }
     }
 }
 
 impl SceneSettings {
     // Reads the materials, then "Sphere", with the sphere's resolution, like
-    // {"UResolution": 64, "VResolution": 32}, then "ExtraWork", like
-    // {"GpuDraws": 0, "CpuMicroseconds": 0}. One that's missing or wrong,
+    // {"UResolution": 64, "VResolution": 32}. One that's missing or wrong,
     // like a material that SimplePaint rejects, keeps its default, and the
     // settings say what's wrong with it.
     pub fn read(settings: &mut Settings) -> SceneSettings {
@@ -97,39 +75,30 @@ impl SceneSettings {
         });
         let [u, v] = defaults.sphere_resolution;
         let sphere = json::object([("UResolution", u.into()), ("VResolution", v.into())]);
-        let sphere_resolution = settings.value("Sphere", sphere, |value| {
-            parse_pair(value, [("UResolution", 4..=512), ("VResolution", 2..=512)], defaults.sphere_resolution)
-        });
-        let ExtraWork { gpu_draws, cpu_microseconds } = defaults.extra_work;
-        let work = json::object([("GpuDraws", gpu_draws.into()), ("CpuMicroseconds", cpu_microseconds.into())]);
-        let [gpu_draws, cpu_microseconds] = settings.value("ExtraWork", work, |value| {
-            parse_pair(value, [("GpuDraws", 0..=1000), ("CpuMicroseconds", 0..=10000)], [gpu_draws, cpu_microseconds])
-        });
+        let sphere_resolution = settings.value("Sphere", sphere, |value| parse_resolution(value, defaults.sphere_resolution));
         SceneSettings {
             materials,
             sphere_resolution,
-            extra_work: ExtraWork { gpu_draws, cpu_microseconds },
         }
     }
 }
 
-// An object of two whole numbers, each named and in its range, whose members
-// that are missing keep theirs from `defaults`. It's the defaults unless
-// every member is right.
-fn parse_pair(value: &Value, members: [(&str, RangeInclusive<i64>); 2], defaults: [u32; 2]) -> Result<[u32; 2], String> {
-    let [(first, _), (second, _)] = &members;
-    let Value::Object(object) = value else {
-        return Err(format!("must be an object with {first} and {second}, not {}", value.describe()));
+// The sphere's resolution, whose members that are missing keep theirs from
+// `defaults`. It's the defaults unless every member is right.
+fn parse_resolution(value: &Value, defaults: [u32; 2]) -> Result<[u32; 2], String> {
+    let Value::Object(members) = value else {
+        return Err(format!("must be an object with UResolution and VResolution, not {}", value.describe()));
     };
-    let mut pair = defaults;
-    for (member, value) in object {
-        let Some(index) = members.iter().position(|(name, _)| name == member) else {
-            return Err(format!("has {member}, which isn't one of {first} and {second}"));
+    let mut resolution = defaults;
+    for (member, value) in members {
+        let (index, range) = match member.as_str() {
+            "UResolution" => (0, 4..=512),
+            "VResolution" => (1, 2..=512),
+            _ => return Err(format!("has {member}, which isn't one of UResolution and VResolution")),
         };
-        let range = &members[index].1;
         match value {
             Value::Number(number) if number.fract() == 0.0 && range.contains(&(*number as i64)) => {
-                pair[index] = *number as u32;
+                resolution[index] = *number as u32;
             }
             _ => {
                 return Err(format!(
@@ -141,5 +110,5 @@ fn parse_pair(value: &Value, members: [(&str, RangeInclusive<i64>); 2], defaults
             }
         }
     }
-    Ok(pair)
+    Ok(resolution)
 }

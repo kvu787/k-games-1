@@ -2,8 +2,7 @@
 // unlit, then a car that moves back and forth along X at 8 units per second
 // while it turns at 90 degrees per second, and a sphere that stays put, both
 // painted with SimplePaint, all with one depth buffer. Every frame draws all
-// of it, over the ground drawn again as many times as ExtraWork's GpuDraws
-// says, a load for measuring frame pacing.
+// of it.
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
 use gui_2::Rect;
@@ -116,10 +115,6 @@ pub fn car_on_screen(placement: (f32, f32), width: f32, height: f32) -> Rect {
 pub struct Scene {
     paint: Pipeline,
     unlit: Pipeline,
-    // The unlit colors without depth, so that each of the extra draws
-    // shades every pixel that it covers.
-    fill: Pipeline,
-    extra_draws: u32,
     car: Mesh,
     sphere: Mesh,
     ground: Mesh,
@@ -144,12 +139,6 @@ impl Scene {
             let paint = Pipeline::new(&gpu.device, PAINT_VERTEX_SHADER, PAINT_PIXEL_SHADER, &target(TARGET_SRGB_FORMAT))?;
             // The unlit colors are already sRGB, so they're stored as they are.
             let unlit = Pipeline::new(&gpu.device, UNLIT_VERTEX_SHADER, UNLIT_PIXEL_SHADER, &target(TARGET_FORMAT))?;
-            let fill = Pipeline::new(
-                &gpu.device,
-                UNLIT_VERTEX_SHADER,
-                UNLIT_PIXEL_SHADER,
-                &Target { depth_format: None, ..target(TARGET_FORMAT) },
-            )?;
             let car = Mesh::new(gpu, &car_mesh::VERTICES, &car_mesh::INDICES, MATERIAL_COUNT as u32)?;
             let mut upload = |mesh: meshes::Mesh, material_count: usize| {
                 Mesh::new(gpu, &mesh.vertices, &mesh.indices, material_count as u32)
@@ -168,8 +157,6 @@ impl Scene {
             Ok(Self {
                 paint,
                 unlit,
-                fill,
-                extra_draws: settings.extra_work.gpu_draws,
                 car,
                 sphere,
                 ground,
@@ -201,23 +188,14 @@ impl Scene {
         self.constants.write(COLORS_OFFSET, &[GROUND_COLOR, CUBE_COLOR]);
 
         unsafe {
-            let list = &frame.list;
-            let object = |index| self.constants.gpu_address(OBJECT_SIZE * index);
-            let colors = self.constants.gpu_address(COLORS_OFFSET);
-            // The extra draws, which the clear then covers, so that the
-            // frame looks the same.
-            if self.extra_draws > 0 {
-                frame.bind(false, None);
-                self.fill.bind(list);
-                for _ in 0..self.extra_draws {
-                    self.ground.draw(list, object(2), colors);
-                }
-            }
             frame.clear(BACKGROUND);
             let depth = self.depth.clear(gpu, frame)?;
+            let list = &frame.list;
+            let object = |index| self.constants.gpu_address(OBJECT_SIZE * index);
             // The ground and the cube, each in its color.
             frame.bind(false, Some(depth));
             self.unlit.bind(list);
+            let colors = self.constants.gpu_address(COLORS_OFFSET);
             self.ground.draw(list, object(2), colors);
             self.cube.draw(list, object(3), colors);
             // The car and the sphere, whose linear colors are encoded to

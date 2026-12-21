@@ -53,9 +53,5 @@
   "Sphere": {
     "UResolution": 64,
     "VResolution": 32
-  },
-  "ExtraWork": {
-    "GpuDraws": 0,
-    "CpuMicroseconds": 0
   }
 }
