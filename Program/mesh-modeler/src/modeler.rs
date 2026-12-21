@@ -696,7 +696,7 @@ fn object(members: Vec<(&str, Value)>) -> Value {
 }
 
 impl Modeler {
-    fn answer(&mut self, ui: &mut Context<Message>, prompt: Prompt, result: DialogResult) {
+    fn answer(&mut self, prompt: Prompt, result: DialogResult) {
         if self.prompt != Some(prompt) {
             return;
         }
@@ -788,11 +788,11 @@ impl Program for Modeler {
             Message::OpenActivated => self.open_chosen(),
             Message::Unsaved(result) => {
                 if let Some(prompt @ Prompt::Unsaved(_)) = self.prompt {
-                    self.answer(ui, prompt, result);
+                    self.answer(prompt, result);
                 }
             }
-            Message::SaveAsResult(result) => self.answer(ui, Prompt::SaveAs, result),
-            Message::OpenResult(result) => self.answer(ui, Prompt::Open, result),
+            Message::SaveAsResult(result) => self.answer(Prompt::SaveAs, result),
+            Message::OpenResult(result) => self.answer(Prompt::Open, result),
             Message::Prepare => {
                 // Ended in the step that made the edit if nothing holds it,
                 // like the wheel's over a slider, so that the frame shows it as
