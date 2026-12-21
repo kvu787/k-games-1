@@ -51,6 +51,8 @@ once a frame can start. Every frame presents at once, with a sync interval of 0 
 Panel's Vertical Sync, On, syncs every flip with G-SYNC whatever a program asks, and NVIDIA's Max
 Frame Rate keeps frames under the display's refresh rate, as the
 [README's prerequisites](../../README.md#prerequisites) say, which nothing here checks.
+Library/gui-2 also has NVIDIA Reflex pace every frame of its programs, through
+[NVIDIA Streamline](#nvidia-streamline).
 `Presenter::new` fails where Windows can't present frames that tear. DXGI's Alt+Enter, which would
 switch the display's mode, is off. `Presenter::wait_ready` waits, without spinning, until the GPU finishes the
 last frame or DXGI has room for another, a window message comes, or the time it's given passes,
@@ -64,11 +66,11 @@ add a copy between GPUs to every frame, and keep Windows from flipping frames st
 ## NVIDIA Streamline
 
 `Gpu::with_streamline` starts an NVIDIA Streamline session before it makes the factory and the
-device, for NVIDIA Reflex (see [Library/streamline](../streamline/README.md)), which
-`Gpu::reflex` gives, and which Library/gui-2's `ReflexPacer` paces frames with. Streamline
-is hooked by hand: the Gpu's `factory`, `device` and `queue` are the program's own, and take all
-its work, but the Gpu keeps Streamline's proxies for a factory, a device and a queue, which only
-swap chains are made with, so a `Presenter`'s swap chain is Streamline's proxy, whose `Present`,
+device, for NVIDIA Reflex (see [Library/streamline](../streamline/README.md)), which `Gpu::reflex`
+gives, and which Library/gui-2's `ReflexPacer` paces every frame of its programs with. Streamline is
+hooked by hand: the Gpu's `factory`, `device` and `queue` are the program's own, and take all its
+work, but the Gpu keeps Streamline's proxies for a factory, a device and a queue, which only swap
+chains are made with, so a `Presenter`'s swap chain is Streamline's proxy, whose `Present`,
 `ResizeBuffers`, `GetBuffer` and `GetCurrentBackBufferIndex` Streamline hooks. Its waitable object
 and its maximum frame latency come from the native swap chain. As the Gpu drops, the proxies go,
 then the session shuts down, before the device, the queue and the factory go, as NVIDIA asks.

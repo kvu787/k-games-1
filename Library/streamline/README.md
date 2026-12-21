@@ -4,7 +4,8 @@ NVIDIA Reflex for a Direct3D 12 program through NVIDIA's
 [Streamline](https://github.com/NVIDIA-RTX/Streamline) SDK 2.14.16, NVIDIA's own way into Reflex
 for games, with its Reflex and PC Latency (PCL) plugins, hooked by hand.
 [Library/graphics](../graphics/README.md) starts a session for a `Gpu` that asks for one, and
-[Library/gui-2](../gui-2/README.md)'s `ReflexPacer` paces frames with it.
+[Library/gui-2](../gui-2/README.md)'s `ReflexPacer` paces every frame of every program on it with
+it: they don't run without it.
 
 ## What's in `bin`
 

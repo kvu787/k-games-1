@@ -18,10 +18,11 @@ takes, so it opens beneath the other windows on that display, without taking foc
 the window that has focus stays there. It doesn't start GameInput, or the helper process that
 GameInput starts to read keyboards and mice. Its frames have no vertical sync of their own, and
 NVIDIA's Max Frame Rate holds them under the display's refresh rate, as the [README's
-prerequisites](../../README.md#prerequisites) say, and it waits between them instead of spinning,
-which keeps it light on the GPU and the CPU for someone who's using the computer, like playing a
-game. Without focus, programs ignore all input. A run fails if the program's window ever becomes the
-foreground window, which would mean that it took focus from you. Windows reports every change of the
+prerequisites](../../README.md#prerequisites) say, and so does NVIDIA Reflex, which paces every
+frame of a program on Library/gui-2, and it waits between them instead of spinning, which keeps it
+light on the GPU and the CPU for someone who's using the computer, like playing a game. Without
+focus, programs ignore all input. A run fails if the program's window ever becomes the foreground
+window, which would mean that it took focus from you. Windows reports every change of the
 foreground window to RunInBackground, so even one that lasts a moment counts, and RunInBackground
 stops the program as soon as it does, so that it has focus for as short a time as can be.
 

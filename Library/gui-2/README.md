@@ -24,9 +24,9 @@ KGames' second user interface library, for Win32 and Direct3D 12, in the exact p
 [gui.aseprite](gui.aseprite) draws. Everything is whole pixels of the art, each 2 × 2 of the
 screen's, in one pixel font, pure black and white, with nothing antialiased, filtered or blended
 across pixels' edges, but for [the pointer](#the-pointers-sprite), which is anywhere between them.
-It owns the window, reads the input, runs the main loop, draws the widgets on the GPU, and runs
-scripts and headless tests. Its widgets so far are the [PerfBar](#perfbar), its [buttons](#buttons),
-cards of text, and a test program's card, which
+It owns the window, reads the input, runs the main loop, whose every frame NVIDIA Reflex paces,
+draws the widgets on the GPU, and runs scripts and headless tests. Its widgets so far are the
+[PerfBar](#perfbar), its [buttons](#buttons), cards of text, and a test program's card, which
 [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Only the buttons can be
 clicked so far.
 
@@ -337,7 +337,7 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- Programs have no vertical sync of their own, and the library doesn't pace frames (see
+- Programs have no vertical sync of their own, and NVIDIA Reflex paces every frame, always (see
   [Input latency](#input-latency)), so there's nothing to switch: `Ctrl+Shift+Alt+F9` and
   `Ctrl+Shift+Alt+F10` are keys like any others, which reach the program.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
@@ -446,7 +446,8 @@ which `Test/gui-2` checks.
 | `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
 
 Of an argument given twice, the last one says. `--vsync` and `--no-vsync` are unknown arguments, as
-programs have no vertical sync of their own.
+programs have no vertical sync of their own, and none runs a program without NVIDIA Reflex, which
+paces every frame.
 
 A program that can't start, like with an unknown argument, says why on standard error, and exits
 with a failure. It has no console of its own, so it says it in the console of the process that
@@ -470,20 +471,32 @@ every flip with G-SYNC whatever a program asks, so frames reach the screen as so
 ready for them, and never tear. A run needs G-SYNC, and NVIDIA's settings that the
 [README](../../README.md#prerequisites) says, which nothing checks.
 
-The library doesn't pace frames itself. The loop waits for DXGI and window messages, without
-spinning, and starts each frame as soon as DXGI can take one, and NVIDIA's Max Frame Rate holds the
-frame in `Present` until its cap lets it go: 224 frames a second on 015JSG, at 240 Hz. On
-SpinningCarTest2 there, frames came 224 a second, with an input latency of about 6.7 ms. NVIDIA
-Reflex, through Streamline, is to pace them later, always on: `ReflexPacer`, in
-`application/reflex.rs`, has NVIDIA's driver hold each frame in `slReflexSleep` at a cap, and marks
-where the frame is with PC Latency's markers (see [Library/streamline](../streamline/README.md)),
-and the window hands on PC Latency Stats' ping, a window message, for it, but the main loop doesn't
-run it yet.
+NVIDIA Reflex, through NVIDIA Streamline (see [Library/streamline](../streamline/README.md)), paces
+every frame of every run, whether its input is the user's, a script's or none. There's no other
+pacer, and no setting, argument, shortcut or button to run without it. The main loop starts
+Streamline with the GPU, before the swap chain, whose frames then present through Streamline's
+proxies, and `ReflexPacer`, in `application/reflex.rs`, turns Reflex's low latency mode on, at
+NVIDIA's cap for G-SYNC, `capped_rate`: `floor(R - R² / 3600)` of the display's refresh rate, 224
+frames a second on 015JSG, at 240 Hz, which NVIDIA's Max Frame Rate is set to as well. The cap is
+set again when the window's setup changes, as the display's mode may have. The loop waits for DXGI
+and window messages, without spinning. Once the GPU and DXGI are ready, each frame waits in
+`slReflexSleep`, where NVIDIA's driver holds it until it can start late enough not to wait for the
+cap after it reads its input. Then it reads its input, and marks where it is with PC Latency's
+markers: the start and end of its simulation, its Direct3D calls, and its `Present`. The window
+hands on PC Latency Stats' ping, a window message, to the frame that reads its input next, which
+marks it too.
+
+Without NVIDIA's driver or GPU, Streamline, Reflex's low latency mode, or a known refresh rate for
+the display, a program doesn't start, and says why, and a run ends once Streamline fails a call.
+
+With NVIDIA's Max Frame Rate alone, before Reflex paced them, SpinningCarTest2's frames on 015JSG
+came 224 a second, with an input latency of about 6.7 ms. Its latency with Reflex hasn't been
+measured yet.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
 process asks Windows for efficiency mode, where a window that someone uses asks for full execution
-speed; NVIDIA's Max Frame Rate holds frames under the display's refresh rate, and the loop waits on
+speed; Reflex holds frames under the display's refresh rate, at NVIDIA's cap, and the loop waits on
 DXGI between them, instead of spinning; GameInput, with its helper process that reads keyboards and
 mice, doesn't start; and without input there's no input latency to measure, so the ETW session that
 every process's presents would go through isn't started either. RunLightly, which RunInBackground
@@ -551,12 +564,12 @@ The screen time comes from Windows' own events about presents, through
 [Library/present-timing](../present-timing/README.md), which reads it as PresentMon does: when
 Windows heard that the display took the frame, about 0.1 ms after it did. With G-SYNC and frames at
 the display's highest rate, NVIDIA's driver says that a frame is shown up to a refresh before the
-display takes it, which would make the latency that much too low, but NVIDIA's Max Frame Rate, which
-KGames needs (see [Prerequisites](../../README.md#prerequisites)), keeps frames under it. The input
-latency isn't PresentMon's `MsAllInputToPhotonLatency`, though, which starts at the newest input
-that a frame took. In Windows' cursor mode, it's still the frames' latency, which show what the mice
-did to the program: Windows' cursor itself moves without waiting for a frame, which the PerfBar
-doesn't measure.
+display takes it, which would make the latency that much too low, but Reflex's cap, and NVIDIA's
+Max Frame Rate, which KGames needs (see [Prerequisites](../../README.md#prerequisites)), keep frames
+under it. The input latency isn't PresentMon's `MsAllInputToPhotonLatency`, though, which starts at
+the newest input that a frame took. In Windows' cursor mode, it's still the frames' latency, which
+show what the mice did to the program: Windows' cursor itself moves without waiting for a frame,
+which the PerfBar doesn't measure.
 
 What it leaves out is what software can't see: the time before Windows gets the device's report, in
 the device and on its way, and after the screen time: the rest of the vertical blank before the
@@ -677,9 +690,9 @@ in its output folder, through `startup.data_folder`.
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `reflex.rs` tests
-that `ReflexPacer` has NVIDIA's driver take a real swap chain's frames, its sleep and its markers,
-in a window that's never shown, on the NVIDIA GPU that KGames needs. One of its tests times the
-frames, so it runs only when asked, on an otherwise idle machine:
+NVIDIA's cap for G-SYNC, and that `ReflexPacer` has NVIDIA's driver take a real swap chain's frames,
+its sleep and its markers, in a window that's never shown, on the NVIDIA GPU that KGames needs. One
+of its tests times the frames, so it runs only when asked, on an otherwise idle machine:
 
 ```powershell
 cargo test -p gui-2-tests --test reflex -- --ignored
@@ -693,7 +706,7 @@ cargo test -p gui-2-tests --test reflex -- --ignored
 | `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line                                                                   |
 | `src/application/run.rs`         | The main loop                                                                                                                    |
 | `src/application/settings.rs`    | `Settings.json`                                                                                                                  |
-| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/streamline                                                                          |
+| `src/application/reflex.rs`      | NVIDIA Reflex's frame pacer, through Library/streamline, which paces every frame, and its cap                                    |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen                                                       |
 | `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with                                                               |
 | `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and drawing what the program shows after them              |

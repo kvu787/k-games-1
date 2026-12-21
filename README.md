@@ -26,9 +26,11 @@ This decision was primarily motivated by my experience working with those depend
 
 # Prerequisites
 
-Running KGames needs these settings in the NVIDIA Control Panel, for every program, where `R` is the
-display's refresh rate in Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG,
-that KGames is developed on. KGames doesn't check them.
+Running KGames needs an NVIDIA GPU, for NVIDIA Reflex, which paces every frame of the programs on
+[Library/gui-2](Library/gui-2/README.md), and without which they don't start. It also needs these
+settings in the NVIDIA Control Panel, for every program, where `R` is the display's refresh rate in
+Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG, that KGames is developed on.
+KGames doesn't check them.
 
 | Page               | Setting          | Value                                     |
 | ------------------ | ---------------- | ----------------------------------------- |
@@ -60,6 +62,8 @@ that KGames is developed on. KGames doesn't check them.
   - Use Win32, Rust, Direct3D 12, DirectWrite
   - Borderless fullscreen on a 3840 x 2160 display at 150% scale, the one window setup
   - No program has VSync of its own: the NVIDIA Control Panel's syncs every frame
+  - Programs on Library/gui-2 pace every frame with NVIDIA Reflex, through NVIDIA Streamline, and
+    don't run without it
   - Optimize for minimal input latency
 
 GUI programs are built with [Library/gui-1](Library/gui-1/README.md), a user
