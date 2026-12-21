@@ -1,24 +1,6 @@
-// A scene's terrain: a grid of hexels, hexagonal cells on the ground, each
-// painted a color of the terrain's palette, or not painted, where the
-// scene's background shows. It's flat, under the track, like the rest of the
-// ground.
-//
-// Cells have axial coordinates, (q, r). With pointy tops, a cell's middle is
-// at X = size * sqrt(3) * (q + r / 2) and Z = size * 3 / 2 * r, where `size`
-// is the distance from a cell's middle to its corners. With flat tops, X and
-// Z swap roles.
-//
-// In a scene's file, the terrain's cells are rows of characters, one a cell,
-// from the cell at `Origin` on: a palette index as a digit or a letter, 0 to
-// 9, then A to Z, then a to z, or "." for a cell that isn't painted.
-//
-//     "Terrain": {
-//       "Size": 2,
-//       "Orientation": "PointyTop",
-//       "Palette": ["#17B856", "#2ACB6B"],
-//       "Origin": [-85, -46],
-//       "Rows": ["..0..1", "..11"]
-//     }
+// Hexagonal cells with axial coordinates (q, r). With pointy tops, a cell's
+// middle is at X = size * sqrt(3) * (q + r / 2) and Z = size * 3 / 2 * r. With
+// flat tops, X and Z swap roles.
 
 use std::collections::BTreeMap;
 
@@ -26,17 +8,12 @@ use json::Value;
 
 use crate::files::{self, Color};
 
-// How far a cell can be from cell [0, 0], along each axis: a dozen times
-// past the scene that there is. A terrain is saved as rows of characters,
-// from its first cell to its last, so two cells at the ends of what an i32
-// holds would be rows that no disk holds, and the cells around a cell at an
-// end, as far as a brush or a fill reaches, would have coordinates past it.
-// So a point farther away is in the farthest cell, a brush that reaches past
-// it leaves those cells unpainted, and a file with cells past it is wrong.
+// The farthest that a cell can be from cell [0, 0] along each axis, so that a
+// terrain's rows stay small enough to save, and the coordinates around any cell
+// fit an i32.
 pub const FARTHEST_CELL: i32 = 1024;
 
 pub const ALPHABET: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-// The most colors a palette has, one a character.
 pub const PALETTE_SIZE: usize = 62;
 const SQRT_3: f64 = 1.732_050_807_568_877_2;
 
@@ -44,10 +21,9 @@ const SQRT_3: f64 = 1.732_050_807_568_877_2;
 pub struct Terrain {
     // From a cell's middle to its corners, in units.
     pub size: f64,
-    // Whether cells have flat tops and bottoms along Z, or points.
     pub flat_top: bool,
     pub palette: Vec<Color>,
-    // Each painted cell's palette index, by its axial coordinates.
+    // Palette indices, by axial coordinates.
     pub cells: BTreeMap<(i32, i32), u8>,
 }
 
@@ -63,7 +39,6 @@ impl Default for Terrain {
 }
 
 impl Terrain {
-    // A cell's middle on the ground.
     pub fn center(&self, (q, r): (i32, i32)) -> [f64; 2] {
         let (q, r) = (q as f64, r as f64);
         let along = self.size * SQRT_3 * (q + r / 2.0);
@@ -71,7 +46,6 @@ impl Terrain {
         if self.flat_top { [across, along] } else { [along, across] }
     }
 
-    // The cell that a point on the ground is in.
     pub fn cell_at(&self, [x, z]: [f64; 2]) -> (i32, i32) {
         let (along, across) = if self.flat_top { (z, x) } else { (x, z) };
         let r = across / (self.size * 1.5);
@@ -79,7 +53,7 @@ impl Terrain {
         round_axial(q, r)
     }
 
-    // A cell's six corners, in order around it.
+    // In order around it.
     pub fn corners(&self, cell: (i32, i32)) -> [[f64; 2]; 6] {
         let [x, z] = self.center(cell);
         let start = if self.flat_top { 0.0 } else { 30.0_f64 };
@@ -93,8 +67,7 @@ impl Terrain {
         self.cells.get(&cell).copied()
     }
 
-    // Paints a cell with a palette index, or clears it with None. A cell
-    // past the farthest stays unpainted.
+    // None clears it. A cell past the farthest stays unpainted.
     pub fn set(&mut self, cell: (i32, i32), color: Option<u8>) {
         let within = |coordinate: i32| (-FARTHEST_CELL..=FARTHEST_CELL).contains(&coordinate);
         match color {
@@ -108,9 +81,8 @@ impl Terrain {
         }
     }
 
-    // Every cell connected to `start` through cells of its color, or
-    // unpainted ones, which can go on forever, so only those within
-    // `reach` cells of it count.
+    // The cells of `start`'s color, or unpainted ones, that connect to it.
+    // Unpainted ones go on forever, so only those within `reach` cells count.
     pub fn region(&self, start: (i32, i32), reach: i32) -> Vec<(i32, i32)> {
         let color = self.get(start);
         let mut found = vec![start];
@@ -128,8 +100,7 @@ impl Terrain {
         found
     }
 
-    // Takes a color out of the palette, and with it the cells painted with
-    // it. The cells of the colors after it keep their colors.
+    // The cells painted with it go too, and the others keep their colors.
     pub fn remove_color(&mut self, index: u8) {
         if (index as usize) >= self.palette.len() {
             return;
@@ -243,9 +214,8 @@ impl Terrain {
     }
 }
 
-// The cell nearest fractional axial coordinates, by rounding them as the
-// cube coordinates (q, r, -q - r), and no farther than the farthest cell,
-// which a point far away, or any point of a terrain of tiny cells, is in.
+// Rounds as the cube coordinates (q, r, -q - r), and stays within the farthest
+// cell.
 fn round_axial(q: f64, r: f64) -> (i32, i32) {
     let s = -q - r;
     let (mut rq, mut rr, rs) = (q.round(), r.round(), s.round());
@@ -263,13 +233,11 @@ pub fn neighbors((q, r): (i32, i32)) -> [(i32, i32); 6] {
     [(q + 1, r), (q - 1, r), (q, r + 1), (q, r - 1), (q + 1, r - 1), (q - 1, r + 1)]
 }
 
-// How many steps between two cells.
 pub fn distance((q0, r0): (i32, i32), (q1, r1): (i32, i32)) -> i32 {
     let (dq, dr) = (q1 - q0, r1 - r0);
     (dq.abs() + dr.abs() + (dq + dr).abs()) / 2
 }
 
-// Every cell within `radius` steps of `center`.
 pub fn disk(center: (i32, i32), radius: i32) -> Vec<(i32, i32)> {
     let mut cells = Vec::new();
     for dq in -radius..=radius {

@@ -1,6 +1,4 @@
-// Everything that the editors change, and Save writes: the scenes, the
-// vehicles, and the models' paints. The models' meshes come from Blender,
-// so they're not part of it.
+// Everything that the editors change, and Save writes.
 
 use std::path::Path;
 
@@ -15,13 +13,11 @@ use crate::vehicles::Vehicles;
 pub struct Document {
     pub scenes: Vec<Scene>,
     pub vehicles: Vehicles,
-    // Each model's paint, by its name, in the models' order.
+    // By the models' names, in their order.
     pub paints: Vec<(String, Paint)>,
 }
 
 impl Document {
-    // The document in the game's folder: Scenes, Vehicles.json, and each
-    // model's paint file in Models, if it has one.
     pub fn load(folder: &Path, models: &Models) -> Result<Document, String> {
         let scenes = Scene::load_all(&folder.join("Scenes"))?;
         let path = folder.join("Vehicles.json");
@@ -47,8 +43,7 @@ impl Document {
         }
     }
 
-    // What the document names that isn't there: models of vehicles and
-    // decorations, and parked vehicles.
+    // The models and vehicles that the document names, but that aren't there.
     pub fn missing(&self, models: &Models) -> Vec<String> {
         let mut problems = Vec::new();
         for vehicle in &self.vehicles.list {
@@ -84,14 +79,12 @@ impl Document {
         &mut self.paints.last_mut().unwrap().1
     }
 
-    // A model's slots' materials, with its paint.
     pub fn model_materials(&self, models: &Models, model: usize) -> Vec<Parameters> {
         let model = &models.list[model];
         model.materials(&[self.paint(&model.name)])
     }
 
-    // A vehicle's model, and its slots' materials, with its model's paint
-    // and its own.
+    // The vehicle's model, and its slots' materials.
     pub fn vehicle_materials(&self, models: &Models, vehicle: usize) -> Option<(usize, Vec<Parameters>)> {
         let vehicle = self.vehicles.list.get(vehicle)?;
         let index = models.find(&vehicle.model)?;
@@ -99,8 +92,7 @@ impl Document {
         Some((index, model.materials(&[self.paint(&model.name), &vehicle.paint])))
     }
 
-    // The files that differ from what's in `saved`, each as its path in the
-    // game's folder and its text.
+    // Each file's path in the game's folder, and its text.
     pub fn changed_files(&self, saved: &Document) -> Vec<(String, String)> {
         let mut files = Vec::new();
         for scene in &self.scenes {
@@ -119,8 +111,6 @@ impl Document {
         files
     }
 
-    // The files that save should delete: scenes in `saved` that the document
-    // no longer has, like after undoing a new scene.
     pub fn removed_files(&self, saved: &Document) -> Vec<String> {
         saved
             .scenes

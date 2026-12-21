@@ -1,7 +1,3 @@
-// What the game's files are: the models from Blender, and the document of
-// scenes, vehicles and paints, which read and write back the same, and the
-// game's own settings in Settings.json.
-
 use std::path::{Path, PathBuf};
 
 use gui_1::Settings;
@@ -23,8 +19,6 @@ fn load() -> (Models, Document) {
     (models, document)
 }
 
-// The models are the .glb files from Blender, each with its slots, which
-// are its materials, painted as Blender says until the game paints them.
 #[test]
 fn models_come_from_blender_with_their_slots() {
     let (models, document) = load();
@@ -32,11 +26,9 @@ fn models_come_from_blender_with_their_slots() {
     let car = &models.list[1];
     assert_eq!(car.slots, ["SlopeCarAxles", "SlopeCarBodyBlue", "SlopeCarCabinBlue", "SlopeCarHeadlights", "SlopeCarWheels"]);
     assert!((car.footprint.min[0] + 1.5).abs() < 1e-5 && (car.footprint.min[1] + 3.0).abs() < 1e-5);
-    // Blender's paint is from each material's color.
     let cone = &models.list[0];
     let orange = cone.slots.iter().position(|slot| slot == "BigConeOrange").unwrap();
     assert_eq!(cone.blender_paints[orange], paint_from_color([1.0, 0.268_714_8, 0.0, 1.0]));
-    // The car's paint file paints its slots, and the cone has none.
     let materials = document.model_materials(&models, 1);
     assert_eq!(materials[0].base_color_srgb, [0.2159, 0.2159, 0.2159]);
     assert_eq!(document.model_materials(&models, 0), cone.blender_paints);
@@ -45,8 +37,6 @@ fn models_come_from_blender_with_their_slots() {
     }
 }
 
-// Six vehicles, each faster than the one before, each painted its own way
-// over the car, with the footprint that touches the track's edges.
 #[test]
 fn the_vehicles_each_look_and_drive_their_own_way() {
     let (models, document) = load();
@@ -63,15 +53,12 @@ fn the_vehicles_each_look_and_drive_their_own_way() {
         assert_eq!(models.list[model].name, "SlopeCar");
         assert!(!bodies.contains(&materials[1].base_color_srgb), "{} has another's body", vehicle.name);
         bodies.push(materials[1].base_color_srgb);
-        // The vehicle paints its body and cabin, and the car paints the rest.
         assert_eq!(materials[0], document.model_materials(&models, model)[0]);
     }
     let yellow = &vehicles.list[3].footprint;
     assert_eq!((yellow.min, yellow.max), ([-1.5, -3.0], [1.5, 2.9925]));
 }
 
-// The files read and write back the same, so that saving what didn't change
-// changes nothing, and a change writes only the file that it's in.
 #[test]
 fn the_files_write_back_as_they_were_and_only_what_changed() {
     let (_, document) = load();
@@ -118,7 +105,6 @@ fn says_what_is_wrong_with_the_vehicles_file() {
     for (text, problem) in [
         (file(""), "Vehicles needs at least one vehicle"),
         (file(&format!("{}, {}", vehicle("Gray", footprint), vehicle("Gray", footprint))), "Vehicles[1]: another vehicle is called Gray"),
-        // Names match without case, as the settings and the scenes name them.
         (file(&format!("{}, {}", vehicle("Gray", footprint), vehicle("GRAY", footprint))), "Vehicles[1]: another vehicle is called Gray"),
         (file(&vehicle("Gray", r#"{ "Left": 1, "Right": 1, "Front": 2 }"#)), "Vehicles[0]: needs Gray's Footprint.Back"),
         (file(&vehicle("Gray", r#"{ "Left": 0, "Right": 1, "Front": 2, "Back": 2 }"#)), "Vehicles[0]: Gray's Footprint.Left must be above 0, not 0"),
@@ -130,7 +116,6 @@ fn says_what_is_wrong_with_the_vehicles_file() {
     }
 }
 
-// Reads the game's settings from Settings.json's text, with what's wrong.
 fn read(text: &str) -> (GameSettings, Vec<String>) {
     let mut settings = Settings::from_text(text);
     let game = GameSettings::read(&mut settings);
@@ -148,7 +133,6 @@ fn settings_name_the_scene_vehicle_camera_and_dead_zones() {
     assert!(settings.follow);
     assert_eq!(settings.dead_zones.sideways, DeadZone { inner: 0.2, outer: 0.9 });
     assert_eq!(settings.dead_zones.forward_and_back, DeadZone { inner: 0.05, outer: 0.95 });
-    // A setting that's wrong keeps its default, and says why.
     for (text, problem) in [
         (r#"{ "Camera": "Above" }"#, "Camera must be \"Fixed\" or \"Follow\", not \"Above\", so it's the default."),
         (r#"{ "Scene": 3 }"#, "Scene must be a name, not 3, so it's the default."),
@@ -161,14 +145,12 @@ fn settings_name_the_scene_vehicle_camera_and_dead_zones() {
         assert_eq!(problems, [problem]);
         assert_eq!(settings, GameSettings::default());
     }
-    // The game's own Settings.json is right.
     let mut settings = Settings::load(&folder().join("Settings.json"));
     let read = GameSettings::read(&mut settings);
     assert!(settings.problems().is_empty(), "{:?}", settings.problems());
     assert_eq!((read.scene.as_str(), read.vehicle.as_str(), read.follow), ("Ribeye", "Yellow", false));
 }
 
-// A color's channels are two hex digits each, with no sign or space.
 #[test]
 fn colors_are_hex_digits_only() {
     assert_eq!(files::parse_color("#1CDA61"), Some([0x1C, 0xDA, 0x61]));

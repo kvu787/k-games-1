@@ -1,15 +1,8 @@
-// Draws the 3D view every frame, over the whole window, before the interface
-// draws its bars and cards over it: the background's color, then what's flat
-// on the ground, in its colors with SimplePaint's unlit shader, without a
-// depth buffer, as each part goes over the ones before (the terrain, then
-// the track), and then the models, painted with SimplePaint, with one: the
-// car, the parked vehicles and the decorations.
+// The ground is drawn without a depth buffer, each part over the ones before,
+// so that nothing on it z-fights, and then the models with one.
 //
-// Each model is copied to the GPU once, at the start. The terrain and the
-// track change as the editors change them, so their meshes are in upload
-// buffers, which are written again when they change. One frame is on the
-// GPU at a time, so by the time a frame is drawn, the GPU is done with what
-// the last one read, and the buffers can be written again.
+// One frame is on the GPU at a time, so the GPU is done with a buffer by the
+// time that it's written again.
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
 use math::Matrix;
@@ -31,20 +24,16 @@ static PAINT_PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/Sim
 static UNLIT_VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/UnlitVertex.cso"));
 static UNLIT_PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/UnlitPixel.cso"));
 
-// A model's materials, as SIMPLE_PAINT_MATERIAL_COUNT in build.rs says.
 const MATERIALS_SIZE: usize = materials_size(MOST_SLOTS);
-// The ground's colors, as UNLIT_COLOR_COUNT in build.rs says.
 const COLORS_SIZE: usize = unlit_colors_size(ground::COLOR_COUNT);
-// The constants start with the ground's transforms and colors, then each
-// model drawn's transforms and materials.
+// The ground's transforms and colors, then each instance's transforms and
+// materials.
 const COLORS_OFFSET: usize = OBJECT_SIZE;
 const INSTANCES_OFFSET: usize = COLORS_OFFSET + COLORS_SIZE;
 const INSTANCE_SIZE: usize = OBJECT_SIZE + MATERIALS_SIZE;
-// The most models a frame draws.
 pub const MOST_INSTANCES: usize = 512;
 
-// A model drawn somewhere: turned to `heading`, in radians from +Z toward
-// +X, and scaled the same along every axis, with its slots' materials.
+// `heading` is in radians from +Z toward +X.
 pub struct Instance {
     pub model: usize,
     pub position: [f64; 2],
@@ -53,24 +42,21 @@ pub struct Instance {
     pub materials: Vec<Parameters>,
 }
 
-// What's flat on the ground.
 pub struct Ground<'a> {
     pub terrain: &'a Terrain,
     pub track: &'a Track,
     pub shape: &'a Shape,
 }
 
-// What a frame's 3D view shows.
 pub struct View<'a> {
     pub eye: Eye,
-    // As sRGB, or None to leave the frame as it's cleared, to the theme's
-    // background.
+    // As sRGB, or None for the theme's background.
     pub background: Option<[f32; 3]>,
     pub ground: Option<Ground<'a>>,
     pub instances: &'a [Instance],
 }
 
-// A mesh that changes, in an upload buffer, which the GPU reads where it is.
+// A mesh that changes, in an upload buffer.
 #[derive(Default)]
 struct Changing {
     buffer: Option<UploadBuffer>,
@@ -83,7 +69,6 @@ impl Changing {
         let vertex_bytes = size_of_val(mesh.vertices.as_slice());
         let size = vertex_bytes + size_of_val(mesh.indices.as_slice());
         if self.buffer.as_ref().is_none_or(|buffer| buffer.size < size) {
-            // Room to grow, so that painting doesn't make one each time.
             self.buffer = Some(unsafe { UploadBuffer::new(device, (size * 2).max(65536))? });
         }
         let buffer = self.buffer.as_ref().unwrap();
@@ -126,16 +111,14 @@ impl Changing {
 pub struct Drawing {
     paint: Pipeline,
     ground: Pipeline,
-    // Each model's mesh, in the models' order.
     models: Vec<Mesh>,
     terrain: Changing,
     track: Changing,
-    // What the terrain's and the track's meshes were made from.
     terrain_of: Option<Terrain>,
     track_of: Option<Track>,
     constants: UploadBuffer,
-    // Each instance's materials as of the last frame, and as the GPU takes
-    // them, so that they're compiled again only when they change.
+    // Each instance's materials as of the last frame, so that they're compiled
+    // again only when they change.
     compiled: Vec<(Vec<Parameters>, [GpuMaterial; MOST_SLOTS])>,
     depth: DepthBuffer,
 }
@@ -145,13 +128,10 @@ fn invalid(error: simple_paint::Error) -> Error {
 }
 
 impl Drawing {
-    // The pipelines, and the models' meshes, copied to the GPU.
     pub fn new(gpu: &mut Gpu, models: &Models) -> Result<Self> {
         unsafe {
             let device = gpu.device.clone();
-            // The models' linear colors are encoded to sRGB, through the
-            // frame's sRGB view. The ground's are sRGB already, so they're
-            // stored as they are, through its plain one.
+            // The models' colors are linear, and the ground's already sRGB.
             let target = |format, depth_format| Target {
                 format,
                 depth_format,
@@ -179,8 +159,7 @@ impl Drawing {
         }
     }
 
-    // Records the view's draws into the frame, over the whole of it, and
-    // leaves its target in the render target state.
+    // Leaves the frame's target in the render target state.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, view: &View) -> Result<()> {
         let device = &gpu.device;
         let depth = self.depth.clear(gpu, frame)?;

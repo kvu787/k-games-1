@@ -1,11 +1,3 @@
-// The editors through their frames, as the main loop runs them, with
-// presses and drags that the tests make up, in their cards' and views' real
-// layout, which Library/gui-1's Headless lays out without a window
-// or a GPU: the tabs, what fits in the cards, which controls keep keyboard
-// focus, color fields, painting the terrain, panning and zooming the view,
-// building the track, the vehicles' footprints, arranging the scene, undo,
-// and saving.
-
 use std::path::PathBuf;
 
 use gui_1::json::Value;
@@ -16,14 +8,10 @@ use veehiicuul::program::{Message, PLAY, SCENE, TERRAIN, TRACK, VEHICLES, Veehii
 use veehiicuul::scene_editor::Picked;
 use veehiicuul::vehicle_editor::{SHOWN_HEADING, VehicleMsg};
 
-// The window's size, which the views fill.
 const SIZE: [f32; 2] = [WINDOW_WIDTH, WINDOW_HEIGHT];
-// The middle of the window, which is in the editors' view, right of the
-// card and under the app bar.
+// In the editors' view, outside their cards.
 const MIDDLE: Point = Point::new(SIZE[0] / 2.0, SIZE[1] / 2.0);
 
-// The game in Play, after its first frames, saving to a folder of the
-// test's own.
 fn start(test: &str) -> Headless<Veehiicuul> {
     let saves = save_folder(test);
     let _ = std::fs::remove_dir_all(&saves);
@@ -34,7 +22,6 @@ fn save_folder(test: &str) -> PathBuf {
     std::env::temp_dir().join("VeehiicuulEditorTests").join(test)
 }
 
-// Where a point on the ground is on the screen, in the shared view.
 fn screen(app: &Headless<Veehiicuul>, point: [f64; 2]) -> Point {
     let [x, y] = app.program.viewport.eye.ground_to_screen(point, SIZE);
     Point::new(x, y)
@@ -44,8 +31,6 @@ fn ground(app: &Headless<Veehiicuul>, point: Point) -> [f64; 2] {
     app.program.viewport.eye.to_ground([point.x, point.y], SIZE)
 }
 
-// Has the shared view look at a point on the ground, which goes to the
-// middle of the window.
 fn look_at(app: &mut Headless<Veehiicuul>, point: [f64; 2]) {
     app.program.viewport.eye.center = point;
     app.frame();
@@ -67,17 +52,13 @@ fn the_tabs_go_between_play_and_the_editors() {
         app.click(&format!("Mode/{label}"));
         assert_eq!(app.program.mode, mode, "{label}");
     }
-    // The tabs never take keyboard focus, so the arrow keys drive in Play
-    // instead of going to them. Back in Play, the car starts over, and
-    // waits a moment first.
+    // The arrow keys drive, as the tabs never take keyboard focus.
     assert_eq!(app.ui.state().get("Focused"), Some(&Value::Null));
     app.hold(Key::UP).hold(Key::LEFT).frames(26);
     assert_eq!(app.program.mode, PLAY);
     assert!(app.program.game.car.speed() > 0.0);
 }
 
-// Every editor's controls are in its cards, above the status bar, even the
-// scene editor's with a decoration picked, which shows its model's paint.
 #[test]
 fn the_editors_controls_fit_in_their_cards() {
     let mut app = start("Fit");
@@ -104,9 +85,6 @@ fn the_editors_controls_fit_in_their_cards() {
     }
 }
 
-// Only text fields keep keyboard focus, so that the arrows never go to a
-// control, like the tools' segments or the list. A color field's color
-// changes with Enter, and a press in the view takes its focus.
 #[test]
 fn only_text_fields_keep_keyboard_focus() {
     let mut app = start("Focus");
@@ -130,8 +108,6 @@ fn only_text_fields_keep_keyboard_focus() {
     assert_eq!(app.ui.state().get("Focused"), Some(&Value::Null));
 }
 
-// A press paints the hexels under the brush, a drag paints along it, Erase
-// takes the paint off, and undo and redo go back and forth.
 #[test]
 fn the_terrain_editor_paints_and_erases_hexels() {
     let mut app = start("Terrain");
@@ -144,7 +120,6 @@ fn the_terrain_editor_paints_and_erases_hexels() {
     assert_eq!(terrain.get(cell), Some(0));
     let painted = terrain.cells.len();
     assert!(painted > before && painted <= before + 7, "{before} then {painted}");
-    // The fourth color, from its swatch.
     app.click("Palette/3");
     assert_eq!(app.program.terrain_editor.color, 3);
     app.drag(Point::new(1400.0, 900.0), Point::new(1700.0, 900.0), 6);
@@ -160,7 +135,6 @@ fn the_terrain_editor_paints_and_erases_hexels() {
     app.key_with(Modifiers::CONTROL, Key::Y);
     assert_eq!(app.program.game.current_scene().terrain.get(cell), None, "redo takes it off again");
     assert!(app.program.unsaved());
-    // The buttons undo and redo too, and are off when there's nothing to do.
     assert!(app.is_enabled("Undo") && !app.is_enabled("Redo"));
     app.click("Undo");
     assert_eq!(app.program.game.current_scene().terrain.get(cell), Some(0));
@@ -168,8 +142,6 @@ fn the_terrain_editor_paints_and_erases_hexels() {
     assert_eq!(app.program.game.current_scene().terrain.get(cell), None);
 }
 
-// Space and a drag pan the view, without painting, and the wheel zooms it
-// around the pointer, which keeps the ground under it where it is.
 #[test]
 fn the_view_pans_with_space_and_zooms_with_the_wheel() {
     let mut app = start("View");
@@ -188,13 +160,10 @@ fn the_view_pans_with_space_and_zooms_with_the_wheel() {
     assert!((app.program.viewport.eye.height - height / 1.25).abs() < 1e-9);
     assert!(near(ground(&app, at), under));
     assert!(!app.program.unsaved());
-    // The wheel over the card doesn't zoom.
     app.scroll_point(Point::new(200.0, 600.0), 1.0);
     assert!((app.program.viewport.eye.height - height / 1.25).abs() < 1e-9);
 }
 
-// Moving the road's first control point, adding one and deleting it, adding
-// an island, and moving the start.
 #[test]
 fn the_track_builder_moves_adds_and_deletes_points() {
     let mut app = start("Track");
@@ -238,9 +207,6 @@ fn the_track_builder_moves_adds_and_deletes_points() {
     assert_eq!(moved.heading, start.heading);
 }
 
-// The ring around the control point under the pointer is of the track as the
-// frame's edits leave it: an undo that takes the point back from under the
-// pointer takes its ring away on the undo's frame, not the frame after.
 #[test]
 fn an_undo_takes_the_ring_from_a_point_that_it_takes_from_under_the_pointer() {
     let mut app = start("TrackHover");
@@ -256,8 +222,6 @@ fn an_undo_takes_the_ring_from_a_point_that_it_takes_from_under_the_pointer() {
     assert_eq!(app.program.track_editor.under(), None);
 }
 
-// A track with a problem says so, in the Track tab's card, and in Play's,
-// which still fits the page.
 #[test]
 fn a_track_with_a_problem_says_so() {
     let mut app = start("Problem");
@@ -275,8 +239,6 @@ fn a_track_with_a_problem_says_so() {
     assert_eq!(listed, Some(&Value::from(problems)));
 }
 
-// A side of the footprint follows a drag from it, Fit makes it the model's
-// rectangle, and a new vehicle is a copy, with a name of its own.
 #[test]
 fn the_footprint_creator_moves_a_side_and_fits_the_model() {
     let mut app = start("Footprint");
@@ -297,7 +259,6 @@ fn the_footprint_creator_moves_a_side_and_fits_the_model() {
     app.click("Vehicles/Add");
     assert_eq!(app.program.game.document.vehicles.list.len(), 7);
     assert_eq!(app.program.game.current_vehicle().name, "Vehicle 7");
-    // Renaming Green renames it where it's parked too.
     app.click("Vehicles/List/0");
     assert_eq!(app.program.game.current_vehicle().name, "Green");
     let field = app.target("Vehicles/Name");
@@ -305,15 +266,12 @@ fn the_footprint_creator_moves_a_side_and_fits_the_model() {
     app.type_text("ish");
     assert_eq!(app.program.game.current_vehicle().name, "Greenish");
     assert_eq!(app.program.game.current_scene().parked[0].vehicle, "Greenish");
-    // A parked vehicle can't be deleted.
     app.click("Vehicles/Delete");
     assert_eq!(app.program.game.document.vehicles.list.len(), 7);
     assert_eq!(app.program.vehicle_editor.message, "Greenish is parked in Ribeye, so it can't go.");
     assert!(app.has_target("Vehicles/Message"));
 }
 
-// An undo while a vehicle's name is typed in takes the last letter back in
-// its field too, which the next letter goes on from.
 #[test]
 fn an_undo_while_a_vehicle_s_name_is_typed_in_puts_the_name_back_in_its_field() {
     let mut app = start("RenameUndo");
@@ -328,10 +286,6 @@ fn an_undo_while_a_vehicle_s_name_is_typed_in_puts_the_name_back_in_its_field() 
     assert_eq!(app.program.game.current_vehicle().name, "Greenisy");
 }
 
-// Names match without case, so a vehicle's name can change its case, which
-// it changes where it's parked too, but can't take another's in another
-// case, which would make one of the two unreachable. The name's field says
-// what it holds, as a whole, which a typed letter changes one at a time.
 #[test]
 fn a_rename_can_change_the_case_of_a_name_but_not_take_another() {
     let mut app = start("RenameCase");
@@ -345,8 +299,6 @@ fn a_rename_can_change_the_case_of_a_name_but_not_take_another() {
     assert_eq!(app.program.game.document.vehicles.find("blue"), Some(1));
 }
 
-// A press on the cone picks it, and a drag moves it. A new decoration goes
-// where the view looks, and Delete takes the picked one away.
 #[test]
 fn the_scene_editor_picks_and_moves_decorations() {
     let mut app = start("Scene");
@@ -360,7 +312,6 @@ fn the_scene_editor_picks_and_moves_decorations() {
     let moved = app.program.game.current_scene().decorations[0].pose.position;
     let (dropped, grabbed) = (ground(&app, to), ground(&app, from));
     assert!(near(moved, [cone[0] + dropped[0] - grabbed[0], cone[1] + dropped[1] - grabbed[1]]), "{moved:?}");
-    // A press on nothing picks nothing.
     app.click_point(Point::new(2400.0, 1300.0));
     assert_eq!(app.program.scene_editor.picked, None);
     app.click("Scene/AddDecoration");
@@ -373,10 +324,6 @@ fn the_scene_editor_picks_and_moves_decorations() {
     assert_eq!(app.program.scene_editor.picked, Some(Picked::Parked(6)));
 }
 
-// "Make this view the fixed camera's" makes the scene's camera the view's,
-// and going to Play shows it at its own height, on that frame, as it does the
-// rest of the camera. The editors zoom farther than Play does, and a view
-// zoomed out past Play's makes a camera as tall as Play shows.
 #[test]
 fn going_to_play_shows_the_fixed_camera_at_its_height() {
     let mut app = start("FixedCamera");
@@ -399,7 +346,6 @@ fn going_to_play_shows_the_fixed_camera_at_its_height() {
     app.release();
 }
 
-// Save writes the files that changed, and only those, in the save folder.
 #[test]
 fn save_writes_only_what_changed() {
     let mut app = start("Save");
@@ -419,9 +365,6 @@ fn save_writes_only_what_changed() {
     assert!(vehicles.contains("\"Forward\": 12.0"), "{vehicles}");
 }
 
-// An island added and then undone can't be deleted again: the frame's last
-// message clamps the chosen curve, so the button deletes a real island or
-// nothing.
 #[test]
 fn an_undone_island_cannot_be_deleted_again() {
     let mut app = start("UndoIsland");
@@ -436,8 +379,6 @@ fn an_undone_island_cannot_be_deleted_again() {
     assert_eq!(app.program.game.current_scene().track.islands.len(), islands.saturating_sub(1), "deleted a real island, not past the end");
 }
 
-// Saving after undoing a new scene removes its file, and the document then
-// counts as saved, instead of "Unsaved changes" forever.
 #[test]
 fn saving_after_undoing_a_new_scene_removes_its_file() {
     let mut app = start("RemoveScene");
@@ -453,8 +394,6 @@ fn saving_after_undoing_a_new_scene_removes_its_file() {
     assert!(!app.program.unsaved(), "the save reconciled the deletion");
 }
 
-// Undo during a held drag takes the picked decoration away, and the pick
-// goes with it, instead of indexing past the decorations that are left.
 #[test]
 fn undo_during_a_drag_drops_the_pick() {
     let mut app = start("UndoDrag");
@@ -473,9 +412,6 @@ fn undo_during_a_drag_drops_the_pick() {
     assert_eq!(app.program.game.current_scene().decorations.len(), 1);
 }
 
-// Undo during a held drag of a point that Add points just added takes the
-// point away, and ends the drag on the undo's frame, so that it doesn't go on
-// to move the point that took its place, and the redo stays.
 #[test]
 fn undo_during_a_drag_of_an_added_point_ends_the_drag() {
     let mut app = start("UndoAddedPoint");

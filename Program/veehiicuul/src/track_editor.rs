@@ -1,15 +1,3 @@
-// The track builder: edits the current scene's track by its curves, the
-// road's outer edge and its islands' edges, whose control points the view
-// shows, and the barriers and the road follow them. It also moves the
-// start, where the car starts, and turns it, by its handle ahead of it.
-//
-// | Tool           | What a press and a drag in the view do                     |
-// | -------------- | ---------------------------------------------------------- |
-// | Move points    | Moves the control point, the start, or the start's handle  |
-// | Add points     | Adds a control point to the curve, near where it's closest |
-// | Delete points  | Deletes the control point, if its curve has more than 3    |
-// | Move track     | Moves every curve, and the start                           |
-
 use gui_1::tokens::CONTROL_HEIGHT;
 use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, Rect, Segmented, Severity, Tree, Ui};
 use json::Value;
@@ -23,19 +11,16 @@ use crate::track::Track;
 
 pub const TOOLS: [&str; 4] = ["Move points", "Add points", "Delete points", "Move track"];
 const TOOL_ICONS: [Icon; 4] = [Icon::Pin, Icon::Add, Icon::Delete, Icon::Move];
-// How near the pointer a point counts as under it, in pixels.
+// In pixels.
 const REACH: f32 = 12.0;
-// How far ahead of the start its handle is, in units.
+// How far ahead of the start the handle that turns it is, in units.
 const HANDLE: f64 = 8.0;
-// The most problems the card lists.
 const MOST_PROBLEMS: usize = 4;
 
-// What the card's controls do.
 #[derive(Clone, Debug)]
 pub enum TrackMsg {
     Tool(usize),
     Curve(usize),
-    // An island: a circle of 8 points in the middle of the view, this big.
     AddIsland { center: [f64; 2], radius: f64 },
     DeleteIsland,
     Heading(f64),
@@ -57,13 +42,10 @@ enum Drag {
 #[derive(Default)]
 pub struct TrackEditor {
     pub tool: usize,
-    // The curve that points are added to: 0 for the road, and then the
-    // islands.
+    // The curve that points are added to: 0 is the road, and then the islands.
     pub curve: usize,
     drag: Option<Drag>,
-    // Where the pointer is in the view, unless it pans, and the control
-    // point under it, for the ring the overlay draws, which `hover` finds
-    // once the step's edits are done.
+    // `hover` finds the point under the pointer once the step's edits are done.
     pointer: Option<[f32; 2]>,
     under: Option<[f64; 2]>,
 }
@@ -72,13 +54,12 @@ pub fn curve_name(index: usize) -> String {
     if index == 0 { "Road".to_string() } else { format!("Island {index}") }
 }
 
-// Where the start's handle is, which turns it.
 fn handle(track: &Track) -> [f64; 2] {
     let [sin, cos] = track.start.ahead();
     [track.start.position[0] + sin * HANDLE, track.start.position[1] + cos * HANDLE]
 }
 
-// The control point under the pointer, as its curve and its index there.
+// Its curve, and its index there.
 fn point_under(track: &Track, eye: &Eye, size: [f32; 2], cursor: [f32; 2]) -> Option<(usize, usize)> {
     track
         .curves()
@@ -87,15 +68,12 @@ fn point_under(track: &Track, eye: &Eye, size: [f32; 2], cursor: [f32; 2]) -> Op
 }
 
 impl TrackEditor {
-    // Ends a drag, after an undo or a redo: what it dragged, like a point
-    // that Add points added, may be gone, or be another point now.
+    // Undo can take away the point that's dragged.
     pub fn end_drag(&mut self) {
         self.drag = None;
     }
 
-    // Finds the control point under the pointer, once the step's edits are
-    // done, in the track as they left it, so that a frame rings what's
-    // under the pointer after an edit that changes what's there, like an
+    // Runs after the step's edits, so that the ring is right on the frame of an
     // undo that takes the point away.
     pub fn hover(&mut self, track: &Track, eye: Eye, size: [f32; 2]) {
         self.under = self
@@ -104,13 +82,10 @@ impl TrackEditor {
             .and_then(|(curve, index)| track.curves().nth(curve).map(|points| points[index]));
     }
 
-    // Where the control point under the pointer is, if there's one.
     pub fn under(&self) -> Option<[f64; 2]> {
         self.under
     }
 
-    // What the pointer in the view does: the tool, on the curves' points,
-    // the start, or the whole track.
     pub fn view_input(&mut self, input: GroundInput, track: &mut Track, eye: Eye, size: [f32; 2]) {
         let point_under = |track: &Track, cursor: [f32; 2]| point_under(track, &eye, size, cursor);
         if input.pressed
@@ -173,14 +148,12 @@ impl TrackEditor {
                 }
             }
         }
-        // The drag followed the pointer to where it was let go of.
         if !input.held {
             self.drag = None;
         }
         self.pointer = input.cursor.filter(|_| !input.panning);
     }
 
-    // A control on the card.
     pub fn apply(&mut self, message: TrackMsg, track: &mut Track) {
         match message {
             TrackMsg::Tool(tool) => self.tool = tool,
@@ -190,8 +163,7 @@ impl TrackEditor {
                 self.curve = track.islands.len();
             }
             TrackMsg::DeleteIsland => {
-                // Only while the choice is still an island: undo can take
-                // one away between the frame's messages.
+                // Undo can take the island away between the frame's messages.
                 if self.curve > 0 && self.curve <= track.islands.len() {
                     track.islands.remove(self.curve - 1);
                     self.curve -= 1;
@@ -206,15 +178,12 @@ impl TrackEditor {
         self.curve = self.curve.min(track.islands.len());
     }
 
-    // The overlay over the view, then the card, over both.
     #[allow(clippy::too_many_arguments)]
     pub fn view(&self, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect, view: Rect, viewport: &Viewport, track: &Track, problems: &[String]) {
         self.overlay(ui, tree, view, viewport, track);
         self.card(ui, tree, page, view, viewport, track, problems);
     }
 
-    // The curves' control points, and the lines between them, the start's
-    // handle, and a ring around the point under the pointer.
     fn overlay(&self, ui: &mut Ui, tree: &mut Tree<Message>, view: Rect, viewport: &Viewport, track: &Track) {
         let projection = Projection::new(viewport.eye, editing::window_size(ui));
         let curves: Vec<Vec<[f64; 2]>> = track.curves().cloned().collect();

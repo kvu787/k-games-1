@@ -1,8 +1,3 @@
-// The scene editor: arranges the current scene's decorations, which are
-// models, and the vehicles parked in it, which a press in the view picks
-// and a drag moves, and sets the scene's background, its fixed camera, and
-// the paint of a decoration's model, which every use of the model shares.
-
 use gui_1::controls::LIST_ITEM_HEIGHT;
 use gui_1::tokens::CONTROL_HEIGHT;
 use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, ListView, Rect, Text, Tree, Ui};
@@ -19,18 +14,15 @@ use crate::program::Message;
 use crate::scene::{Decoration, LARGEST_SCALE, Parked, SMALLEST_SCALE};
 use crate::track::Pose;
 
-// What's picked: a decoration, or a parked vehicle, by its index.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Picked {
     Decoration(usize),
     Parked(usize),
 }
 
-// The most rows the list shows without scrolling.
 const LIST_ROWS: usize = 6;
 
-// What the card's controls do. What needs the view's middle on the ground
-// carries it from the frame it was pressed on.
+// `center` is the view's middle on the ground as of the press.
 #[derive(Clone, Debug)]
 pub enum SceneMsg {
     Pick(usize),
@@ -51,15 +43,13 @@ pub enum SceneMsg {
 #[derive(Default)]
 pub struct SceneEditor {
     pub picked: Option<Picked>,
-    // How far the picked thing is from the point on the ground that a drag
-    // grabbed it at.
+    // From the point on the ground that a drag grabbed to the picked thing.
     grab: Option<[f64; 2]>,
     pub model: usize,
     pub vehicle: usize,
     pub slot: usize,
 }
 
-// The rectangle that a thing takes on the ground, as its corners.
 fn corners(footprint: Footprint, pose: &Pose, scale: f64) -> [[f64; 2]; 4] {
     let scaled = Footprint {
         min: footprint.min.map(|value| value * scale),
@@ -68,7 +58,6 @@ fn corners(footprint: Footprint, pose: &Pose, scale: f64) -> [[f64; 2]; 4] {
     scaled.corners(pose.position, pose.radians())
 }
 
-// Whether a point is in a thing's rectangle.
 fn under(footprint: Footprint, pose: &Pose, scale: f64, [x, z]: [f64; 2]) -> bool {
     let (sin, cos) = pose.radians().sin_cos();
     let [dx, dz] = [x - pose.position[0], z - pose.position[1]];
@@ -77,7 +66,7 @@ fn under(footprint: Footprint, pose: &Pose, scale: f64, [x, z]: [f64; 2]) -> boo
     footprint.min[0] <= left && left <= footprint.max[0] && footprint.min[1] <= ahead && ahead <= footprint.max[1]
 }
 
-// The decorations, then the parked vehicles, as rows, with their footprints.
+// In the list's order: the decorations, then the parked vehicles.
 fn footprints(document: &Document, models: &Models, scene: usize) -> Vec<(Footprint, Pose, f64)> {
     let current = &document.scenes[scene];
     let unknown = Footprint::from_sides(1.0, 1.0, 1.0, 1.0);
@@ -96,7 +85,6 @@ fn footprints(document: &Document, models: &Models, scene: usize) -> Vec<(Footpr
 }
 
 impl SceneEditor {
-    // Drops a pick that's gone, like after an undo, even one during a drag.
     pub fn keep_picked(&mut self, document: &Document, scene: usize) {
         let current = &document.scenes[scene];
         self.picked = self.picked.filter(|picked| match *picked {
@@ -113,8 +101,6 @@ impl SceneEditor {
         if row < decorations { Picked::Decoration(row) } else { Picked::Parked(row - decorations) }
     }
 
-    // What the pointer in the view does: a press picks what's under it, and
-    // a drag moves it.
     pub fn view_input(&mut self, input: GroundInput, document: &mut Document, models: &Models, scene: usize) {
         self.keep_picked(document, scene);
         let things = footprints(document, models, scene);
@@ -132,7 +118,6 @@ impl SceneEditor {
                 [position[0] - ground[0], position[1] - ground[1]]
             });
         }
-        // The drag follows the pointer to where it's let go of.
         if let (Some(grab), Some(ground), Some(picked)) = (self.grab, input.ground, self.picked) {
             let position = [ground[0] + grab[0], ground[1] + grab[1]];
             let current = &mut document.scenes[scene];
@@ -146,7 +131,6 @@ impl SceneEditor {
         }
     }
 
-    // A control on the card.
     pub fn apply(&mut self, message: SceneMsg, document: &mut Document, models: &Models, scene: usize) {
         self.keep_picked(document, scene);
         match message {
@@ -194,8 +178,7 @@ impl SceneEditor {
                 self.picked = None;
             }
             SceneMsg::Camera { center, height } => {
-                // As tall as Play shows, which zooms less far than the
-                // editors.
+                // Play zooms less far than the editors.
                 let current = &mut document.scenes[scene];
                 current.camera_center = center;
                 current.camera_height = height.clamp(camera::LOWEST, camera::HIGHEST);
@@ -229,10 +212,8 @@ impl SceneEditor {
         }
     }
 
-    // The overlay over the view, then the card, over both.
     #[allow(clippy::too_many_arguments)]
     pub fn view(&self, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect, view: Rect, viewport: &Viewport, document: &Document, models: &Models, scene: usize) {
-        // Each thing's place, and the picked one's rectangle.
         let things = footprints(document, models, scene);
         let decorations = document.scenes[scene].decorations.len();
         let row_of = |row: usize| if row < decorations { Picked::Decoration(row) } else { Picked::Parked(row - decorations) };
@@ -282,7 +263,6 @@ impl SceneEditor {
                 Message::Scene(SceneMsg::Background(color))
             });
             let heights = SliderRange::new(5.0, 200.0, 1.0, 0).suffix(" tall");
-            // Its header lines up with the field's.
             let follow = follow.top_strip(slider_height());
             card.add("Scene/FollowHeight", follow, editing::slider("Following view", current.follow_height, heights, |value| {
                 Message::Scene(SceneMsg::FollowHeight(value))

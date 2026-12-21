@@ -1,10 +1,3 @@
-// The vehicle editor, and its footprint creator: picks a vehicle's model,
-// its acceleration, and its paint over the model's, and draws its footprint,
-// the rectangle that touches the track's edges, over its model seen from
-// above. A side of the footprint follows a drag from it in the view, and the
-// footprint can fit the model's own rectangle. The paint has a card of its
-// own, down the right side, and the vehicle is between the two.
-
 use gui_1::controls::LIST_ITEM_HEIGHT;
 use gui_1::tokens::CONTROL_HEIGHT;
 use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, ListView, Point, Rect, Severity, Text, TextBox, Tree, Ui};
@@ -17,27 +10,24 @@ use crate::editing::{self, GroundInput, HEADED_HEIGHT, Projection, SliderRange, 
 use crate::models::{Models, set_slot};
 use crate::program::Message;
 
-// The vehicle faces up the screen, which is this way on the ground.
+// Up the screen, in degrees.
 pub const SHOWN_HEADING: f64 = -135.0;
-// How near the pointer a side counts as under it, in pixels.
+// In pixels.
 const REACH: f32 = 10.0;
 pub const SIDES: [&str; 4] = ["Left", "Right", "Front", "Back"];
-// The most rows the list shows without scrolling.
 const LIST_ROWS: usize = 6;
 
-// What the cards' controls do.
 #[derive(Clone, Debug)]
 pub enum VehicleMsg {
     Select(usize),
     Add,
     Delete,
-    // What the name's field holds, which renames the vehicle while the name
-    // is free.
+    // What the name's field holds, which renames the vehicle while it's free.
     Name(String),
     Model(usize),
-    // One of the acceleration's rates, as `RATES` has them.
+    // By RATES' index.
     Rate(usize, f64),
-    // How far the footprint goes to one side, as SIDES has them.
+    // By SIDES' index.
     Side(usize, f64),
     Fit,
     Slot(usize),
@@ -45,17 +35,14 @@ pub enum VehicleMsg {
     ResetPaint,
 }
 
-// The acceleration's rates, as Rate's index has them.
 pub const RATES: [&str; 4] = ["Forward", "Reverse", "Left", "Right"];
 
 pub struct VehicleEditor {
     pub viewport: Viewport,
     pub slot: usize,
-    // The side of the footprint being dragged, as an index of SIDES.
+    // By SIDES' index.
     drag: Option<usize>,
-    // Where the pointer is in the view, unless it pans, and the side under
-    // it, for the handles the overlay draws, which `hover` finds once the
-    // step's edits are done.
+    // `hover` finds the side under the pointer once the step's edits are done.
     pointer: Option<[f32; 2]>,
     under: Option<usize>,
     name_text: String,
@@ -76,27 +63,24 @@ impl Default for VehicleEditor {
     }
 }
 
-// How far the footprint goes to each side, as SIDES has them.
+// In SIDES' order.
 fn sides(footprint: &Footprint) -> [f64; 4] {
     [footprint.max[0], -footprint.min[0], footprint.max[1], -footprint.min[1]]
 }
 
-// Each side's corners, as SIDES has them, from the footprint's corners.
+// In SIDES' order, from Footprint::corners.
 fn side_corners(corners: [[f64; 2]; 4]) -> [[[f64; 2]; 2]; 4] {
     [[corners[1], corners[2]], [corners[3], corners[0]], [corners[2], corners[3]], [corners[0], corners[1]]]
 }
 
 impl VehicleEditor {
-    // Keeps the name's field on the vehicle's name while it isn't being
-    // edited, so that editing starts from it.
+    // So that editing the name starts from the vehicle's.
     pub fn sync_name(&mut self, document: &Document, vehicle: usize) {
         self.name_text = document.vehicles.list[vehicle].name.clone();
     }
 
-    // Finds the side of the footprint under the pointer, once the step's
-    // edits are done, in the footprint as they left it, so that a frame
-    // shows the handle of what's under the pointer after an edit that
-    // changes what's there, like an undo that puts a side back.
+    // Runs after the step's edits, so that the handle is right on the frame of
+    // an undo that moves the side.
     pub fn hover(&mut self, document: &Document, vehicle: usize, size: [f32; 2]) {
         let eye = self.viewport.eye;
         let corners = document.vehicles.list[vehicle].footprint.corners([0.0, 0.0], SHOWN_HEADING.to_radians());
@@ -108,13 +92,11 @@ impl VehicleEditor {
         });
     }
 
-    // The side of the footprint under the pointer, as an index of SIDES.
+    // By SIDES' index.
     pub fn under(&self) -> Option<usize> {
         self.under
     }
 
-    // What the pointer in the view does: a drag moves a side of the
-    // footprint.
     pub fn view_input(&mut self, input: GroundInput, document: &mut Document, vehicle: usize, size: [f32; 2]) {
         let heading = SHOWN_HEADING.to_radians();
         self.pointer = input.cursor.filter(|_| !input.panning);
@@ -124,7 +106,6 @@ impl VehicleEditor {
         }
         let current = &mut document.vehicles.list[vehicle];
         let mut values = sides(&current.footprint);
-        // The drag follows the pointer to where it's let go of.
         if let (Some(side), Some(ground)) = (self.drag, input.ground) {
             let (sin, cos) = heading.sin_cos();
             let left = ground[0] * cos - ground[1] * sin;
@@ -137,7 +118,6 @@ impl VehicleEditor {
         }
     }
 
-    // A control on the cards.
     pub fn apply(&mut self, message: VehicleMsg, document: &mut Document, models: &Models, vehicle: &mut usize) {
         match message {
             VehicleMsg::Select(index) => *vehicle = index.min(document.vehicles.list.len() - 1),
@@ -150,8 +130,7 @@ impl VehicleEditor {
             }
             VehicleMsg::Delete => {
                 let name = document.vehicles.list[*vehicle].name.clone();
-                // A parked name matches without case, as Vehicles::find
-                // reads it, so a hand-edited scene can't dodge the guard.
+                // Without case, as Vehicles::find matches names.
                 let parked = document
                     .scenes
                     .iter()
@@ -168,9 +147,8 @@ impl VehicleEditor {
             }
             VehicleMsg::Name(text) => {
                 self.name_text = text;
-                // A rename also changes the name where it's parked. Names
-                // match without case, as Vehicles::find reads them, so one
-                // can change its case, but not take another's.
+                // Also renames it where it's parked. Names match without case,
+                // so one can change its case, but not take another's.
                 let name = self.name_text.trim().to_string();
                 let old = document.vehicles.list[*vehicle].name.clone();
                 let taken = document.vehicles.find(&name).is_some_and(|other| other != *vehicle);
@@ -227,11 +205,8 @@ impl VehicleEditor {
         }
     }
 
-    // The overlay over the view, then the cards, over both.
     #[allow(clippy::too_many_arguments)]
     pub fn view(&self, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect, view: Rect, document: &Document, models: &Models, vehicle: usize) {
-        // The model's rectangle, thin, and the footprint, with a handle on
-        // each side.
         let heading = SHOWN_HEADING.to_radians();
         let current = &document.vehicles.list[vehicle];
         let model_corners = models
@@ -292,9 +267,6 @@ impl VehicleEditor {
             }
 
             form.heading(card, "Vehicle");
-            // The name, which a rename also changes where it's parked, and
-            // the model. The field holds what's typed while it has focus,
-            // and the vehicle's name otherwise, which Prepare keeps it on.
             let current = &document.vehicles.list[vehicle];
             let shown_name = if ui.is_focused("Vehicles/Name") { self.name_text.clone() } else { current.name.clone() };
             let [name_column, model_column] = form.columns::<2>(HEADED_HEIGHT);
@@ -339,8 +311,6 @@ impl VehicleEditor {
         });
     }
 
-    // The card down the right side, with the vehicle's paint over its
-    // model's.
     fn paint_card(&self, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect, document: &Document, models: &Models, vehicle: usize) {
         let card = Card::new("Paint").subtitle("This vehicle's, over its model's").floating();
         tree.sized_card(ui, None, editing::right_card(page), card, |ui, card, area| {
