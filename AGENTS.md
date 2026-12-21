@@ -1,7 +1,3 @@
-# Ignore human notes
-
-You must ignore `human_notes.md`.
-
 # Key info sources
 
 - MCP servers that should be connected:
@@ -14,55 +10,6 @@ You must ignore `human_notes.md`.
 - If you use rtings.com, then ensure that it is a logged-in session because I have an rtings
   rtings membership and you need to be logged in to fully access the site.
   - If it's not logged in, pause and ask the user the login.
-
-# Where to find certain things on this machine
-
-- Various programs: `%UserProfile%\Program\`
-- Various external repositories: `%UserProfile%\RepositoryExternal\`
-
-# Application compatibility
-
-Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
-
-# Development platform compatibility
-
-Support Windows 11 x64 as the only development platform.
-
-# Target platform compatibility
-
-Support Windows 11 x64 as the only target platform.
-
-# PowerShell
-
-All PowerShell scripts must:
-
-- Run on Powershell 7 or higher
-- Use `Set-StrictMode -Version Latest`
-- Use `$ErrorActionPreference = 'Stop'`
-
-# Git
-
-- Never modify any Git remotes.
-- When merging into main, always use `--no-ff`.
-- Commits:
-  - Avoid difficult-to-review "mega-commits".
-  - When it makes sense, split work into multiple commits to make it easier to review.
-  - Optimize commits for human review and understanding.
-  - After you make changes, commit them. There's no need to ask the user for permission to commit.
-- Branches and worktrees:
-  - Run `git lfs checkout` after creating a new worktree.
-  - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
-    - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
-    - Another problem is that sometimes agents create a worktree but not a new branch and instead use Git's weird "detached" thing.
-    - So, when creating a new worktree for a new session, you must:
-      - Never reuse an old branch+worktree.
-      - Always create a proper branch.
-      - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
-
-# Style
-
-- For single and double quotes, only use the ASCII forms: ', "
-- Never use these: “, ”, ‘, ’, etc.
 
 # Markdown
 
@@ -109,3 +56,55 @@ Only use display CVVNY2.
 
 - `.\agents\development_rules.md`
 - `.\agents\workflow_rules.md`
+
+# Where to find certain things on this machine
+
+- Various programs: `%UserProfile%\Program\`
+- Various external repositories: `%UserProfile%\RepositoryExternal\`
+
+# Ignore human notes
+
+You must ignore `human_notes.md`.
+
+# Git
+
+- Never modify any Git remotes.
+- When merging into main, always use `--no-ff`.
+- Commits:
+  - Avoid difficult-to-review "mega-commits".
+  - When it makes sense, split work into multiple commits to make it easier to review.
+  - Optimize commits for human review and understanding.
+  - After you make changes, commit them. There's no need to ask the user for permission to commit.
+- Branches and worktrees:
+  - Run `git lfs checkout` after creating a new worktree.
+  - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
+    - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
+    - Another problem is that sometimes agents create a worktree but not a new branch and instead use Git's weird "detached" thing.
+    - So, when creating a new worktree for a new session, you must:
+      - Never reuse an old branch+worktree.
+      - Always create a proper branch.
+      - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
+
+# More development rules
+
+## Style
+
+- For single and double quotes, only use the ASCII forms: `'`, `"`
+- Never use these: `“`, `”`, `‘`, `’`, etc.
+
+## PowerShell
+
+All PowerShell scripts must:
+
+- Run on Powershell 7 or higher.
+- Use `Set-StrictMode -Version Latest`.
+- Use `$ErrorActionPreference = 'Stop'`.
+
+## Application compatibility
+
+Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
+
+## Platform compatibility
+
+- Support Windows 11 x64 as the only development platform.
+- Support Windows 11 x64 as the only target platform.
