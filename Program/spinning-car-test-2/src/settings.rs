@@ -1,13 +1,8 @@
-// The test's own settings, after the ones every program has (see
-// Library/gui-2), in Settings.json next to Cargo.toml: the
-// SimplePaint material of each part of the car and of the sphere, in
-// Library/paint-settings' format, and the sphere's resolution.
-
 use gui_2::Settings;
 use json::Value;
 use simple_paint::Parameters;
 
-// The car's materials, in its mesh's order, then the sphere's.
+// In the car mesh's order, then the sphere's.
 pub const MATERIAL_NAMES: [&str; 6] = [
     "SimplePaintShader_Axles",
     "SimplePaintShader_Body",
@@ -20,7 +15,7 @@ pub const MATERIAL_NAMES: [&str; 6] = [
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SceneSettings {
     pub materials: [Parameters; 6],
-    // Vertices around each of the sphere's rings, and bands from pole to pole.
+    // Vertices around each ring, and bands from pole to pole.
     pub sphere_resolution: [u32; 2],
 }
 
@@ -59,17 +54,12 @@ impl Default for SceneSettings {
 }
 
 impl SceneSettings {
-    // Reads the materials, then "Sphere", with the sphere's resolution, like
-    // {"UResolution": 64, "VResolution": 32}. One that's missing or wrong,
-    // like a material that SimplePaint rejects, keeps its default, and the
-    // settings say what's wrong with it.
     pub fn read(settings: &mut Settings) -> SceneSettings {
         let defaults = SceneSettings::default();
         let materials = std::array::from_fn(|index| {
             let default = defaults.materials[index];
             settings.value(MATERIAL_NAMES[index], paint_settings::to_value(&default), |value| {
-                // The settings go on after what's wrong, so it ends without
-                // the sentence's period.
+                // The settings' message goes on after it.
                 paint_settings::parse(value, &default).map_err(|error| error.trim_end_matches('.').to_string())
             })
         });
@@ -83,8 +73,6 @@ impl SceneSettings {
     }
 }
 
-// The sphere's resolution, whose members that are missing keep theirs from
-// `defaults`. It's the defaults unless every member is right.
 fn parse_resolution(value: &Value, defaults: [u32; 2]) -> Result<[u32; 2], String> {
     let Value::Object(members) = value else {
         return Err(format!("must be an object with UResolution and VResolution, not {}", value.describe()));

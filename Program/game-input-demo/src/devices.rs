@@ -1,8 +1,4 @@
-// What the demo reads, as plain data: the devices, and readings of their
-// state. input.rs works on this data only, from an InputSource: GameInput, as
-// Library/gui-1 reads it (game_input_source.rs), or a script or a test
-// (scripted_source.rs), so that tests can give the demo any readings, like a
-// gamepad's, without one.
+// What the demo reads, as plain data, so that tests can give it any readings.
 
 use game_input::Runtime;
 use gameinput_bindings_raw::*;
@@ -12,19 +8,16 @@ use crate::device_tree::Tree;
 use crate::input::{GAMEPAD_BUTTONS, MOUSE_BUTTONS};
 use crate::scripted_source::ScriptedSource;
 
-// A gamepad, keyboard or mouse that GameInput reports, with everything that
-// GameInput and Windows say about it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Device {
-    // Tells devices apart, and stays the same while a device is connected.
+    // Stays the same while a device is connected.
     pub id: usize,
-    // Its name, then its vendor and product IDs, like "Xbox Controller
-    // (045E:0B13)".
+    // Like "Xbox Controller (045E:0B13)".
     pub label: String,
     pub vendor_id: u16,
     pub product_id: u16,
     pub revision: u16,
-    // Its HID usage page and usage, like 0x01 and 0x06 for a keyboard.
+    // Its HID usage page and usage.
     pub usage: GameInputUsage,
     pub hardware_version: GameInputVersion,
     pub firmware_version: GameInputVersion,
@@ -32,22 +25,18 @@ pub struct Device {
     pub supported_input: GameInputKind,
     pub rumble_motors: GameInputRumbleMotors,
     pub system_buttons: GameInputSystemButtons,
-    // Windows' container of the physical device, which the devices it makes
-    // up share, like a mouse's keyboard for its macros.
+    // The same for every device that one physical device makes up, like a
+    // mouse's keyboard for its macros.
     pub container_id: GUID,
-    // The path of its device interface, or "" if it has none.
+    // Of its device interface, or "".
     pub pnp_path: String,
     pub xinput_index: Option<u32>,
     pub keyboard: Option<GameInputKeyboardInfo>,
     pub mouse: Option<GameInputMouseInfo>,
     pub gamepad: Option<GameInputGamepadInfo>,
-    // Its node in Windows' device tree, then the nodes above it, or why
-    // there are none, once they're looked up.
     pub tree: Tree,
 }
 
-// Part of what the Devices card's tooltip says about a device: a title,
-// and values with their names. A value can have more than one line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
     pub title: String,
@@ -58,8 +47,6 @@ pub struct Section {
 const BUILT_IN_CONTAINER: GUID = GUID::from_u128(0x00000000_0000_0000_ffff_ffffffffffff);
 
 impl Device {
-    // A device as the library reads it from GameInput, with its node in
-    // Windows' device tree.
     pub fn from_game_input(device: &gui_1::Device, tree: Tree) -> Device {
         Device {
             id: device.id,
@@ -84,7 +71,7 @@ impl Device {
         }
     }
 
-    // Matching on GameInput's constants needs their native names allowed.
+    // GameInput's constants have native names.
     #[allow(non_upper_case_globals)]
     pub fn family_name(&self) -> &'static str {
         match self.family {
@@ -106,15 +93,12 @@ impl Device {
         self.supported_input & GameInputKindGamepad != 0
     }
 
-    // How often it says it sends mouse input, if it does.
     pub fn mouse_sample_rate(&self) -> Option<u32> {
         self.mouse
             .map(|mouse| mouse.sampleRate)
             .filter(|&rate| rate > 0)
     }
 
-    // What the Devices card's tooltip says about it: what GameInput says,
-    // then Windows' node for it, and what that's connected through.
     pub fn details(&self) -> Vec<Section> {
         let mut rows = vec![
             ("Family".to_string(), self.family_name().to_string()),
@@ -212,8 +196,6 @@ impl Device {
                 rows,
             });
         }
-        // Each node above it by its class, then its names and where it is,
-        // and its instance ID under them.
         if nodes.len() > 1 {
             let rows = nodes[1..]
                 .iter()
@@ -242,7 +224,6 @@ const SYSTEM_BUTTONS: &[(GameInputSystemButtons, &str)] = &[
     (GameInputSystemButtonShare, "Share"),
 ];
 
-// The names of the flags that are set, from `choices`, or "none".
 fn names(flags: i32, choices: &[(i32, &str)]) -> String {
     let names: Vec<&str> = choices
         .iter()
@@ -283,8 +264,7 @@ fn version(version: GameInputVersion) -> String {
     )
 }
 
-// The usage page and usage, with their names from the HID Usage Tables for
-// the ones that input devices have.
+// With their names from the HID Usage Tables, for input devices' ones.
 fn usage_name(usage: GameInputUsage) -> String {
     let name = match (usage.page, usage.id) {
         (0, 0) => return "none".to_string(),
@@ -352,48 +332,37 @@ fn gamepad_info(info: &GameInputGamepadInfo) -> String {
     )
 }
 
-// A snapshot of one device's whole state, at a time: the library's, which
-// it reads from GameInput, and which a script makes up too.
 pub use gui_1::Reading;
 
-// Where devices and readings come from.
 pub trait InputSource {
-    // The GameInput runtime that was loaded, for the status bar, if any.
     fn runtime(&self) -> Option<&Runtime> {
         None
     }
 
-    // The time now, on the readings' clock, in microseconds.
+    // On the readings' clock, in microseconds.
     fn now(&mut self) -> u64;
 
-    // What happened to devices since the last call, oldest first: they
-    // connected, disconnected, or changed.
+    // Since the last call, oldest first.
     fn device_events(&mut self) -> Vec<(GameInputDeviceEvent, Device)>;
 
     // When the window got or lost focus since the last call, on the readings'
-    // clock, oldest first, if the source says: GameInput's doesn't have the
-    // window's focus, but the library's devices do. None from a source that
-    // doesn't, like a script's.
+    // clock, oldest first. None from a source that doesn't say, like a
+    // script's.
     fn focus_changes(&mut self) -> Vec<(u64, bool)> {
         Vec::new()
     }
 
-    // Whether the window has focus as the frame leaves it, and whether it
-    // lost it since the last call, even if it got it back, for a source whose
-    // focus changes have no times. The interface never hears of focus, so
-    // the demo asks its source: the library's devices, or a test's or a
-    // script's steps.
+    // Whether the window has focus as the frame leaves it, and whether it lost
+    // it since the last call, even if it got it back, for a source whose focus
+    // changes have no times.
     fn focus(&mut self) -> (bool, bool);
 
-    // The readings since the last call, of every kind, in the order the
-    // input happened in. input.rs compares each with the same device's
-    // reading before it, which it keeps itself.
+    // Since the last call, in the order the input happened in.
     fn readings(&mut self) -> Vec<Reading>;
 
-    // Runs a gamepad's motors, or stops them with None.
+    // None stops the motors.
     fn set_rumble(&mut self, device: usize, params: Option<&GameInputRumbleParams>);
 
-    // The source, if it's a script's or a test's.
     fn as_scripted(&mut self) -> Option<&mut ScriptedSource> {
         None
     }

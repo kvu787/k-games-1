@@ -1,31 +1,5 @@
-// Devices and readings from a test, or from a script's "Program" steps (see
-// Library/gui-1's script.rs), instead of GameInput, so that the demo
-// can be tested without a gamepad, and without the user's keyboard and mouse.
-// Its readings are snapshots of a device's whole state, like GameInput's,
-// and it keeps the rumble that the demo sends, for checking.
-//
-// A script's steps, each one's "Program" member:
-//
-//     { "Connect": { "Id": 1, "Name": "Pad", "Input": ["Gamepad"],
-//                    "Motors": ["LowFrequency", "HighFrequency"] } }
-//     { "Gamepad": { "Id": 1, "LeftStick": [0.5, 0], "RightStick": [0, 0],
-//                    "LeftTrigger": 0, "RightTrigger": 1, "Buttons": ["A"] } }
-//     { "Keyboard": { "Id": 2, "Down": ["F3", "A"] } }
-//     { "Mouse": { "Id": 3, "Motion": [10, -5], "Wheel": [0, 120],
-//                  "Buttons": ["Left"] } }
-//     { "Mouse": { "Id": 3, "AtRest": true } }
-//     { "Disconnect": 1 }
-//     { "Focus": false }
-//
-// "Gamepad", "Keyboard" and "Mouse" give that input's whole state: what's
-// left out is at rest, except that "Motion" and "Wheel" are added to the
-// mouse's running totals, as a mouse moves. "AtRest" gives GameInput's
-// reading of a mouse at rest as the window loses focus instead: without
-// positions, and with totals of 0, while the mouse's own totals go on from
-// where they were. "Input" can also have
-// "Keyboard" and "Mouse", and "Motors" "LeftTrigger" and "RightTrigger".
-// "Focus" gives the window focus or takes it away, which it has from the
-// start, at the frame's time, as a script's focus has no time.
+// Devices and readings from a test, or from a script's "Program" steps, which
+// the README describes.
 
 use gameinput_bindings_raw::*;
 use gui_1::Key;
@@ -38,22 +12,19 @@ use crate::devices::{Device, InputSource, Reading};
 use crate::input::{GAMEPAD_BUTTONS, MOUSE_BUTTONS};
 
 pub struct ScriptedSource {
-    // The time now, in microseconds. The demo sets it from the frame's.
+    // In microseconds. The demo sets it from the frame's.
     pub now: u64,
     connected: Vec<Device>,
     events: Vec<(GameInputDeviceEvent, Device)>,
-    // Readings not handed out yet, oldest first, as GameInput's stream has
-    // them.
+    // Oldest first.
     queue: Vec<Reading>,
     // Each device's newest reading, which the next one starts from.
     latest: Vec<Reading>,
-    // Each gamepad's rumble, as the demo last set it.
+    // As the demo last set it.
     rumble: Vec<(usize, Option<GameInputRumbleParams>)>,
-    // When the window got or lost focus, on the readings' clock, as a test
-    // says, not handed out yet. A script's focus changes have no times.
+    // On the readings' clock. A script's focus changes have no times.
     pub focus: Vec<(u64, bool)>,
-    // Whether the window has focus, which it has from the start, and whether
-    // it lost it since the demo last asked, as a script's "Focus" says.
+    // `lost` is whether the window lost focus since the demo last asked.
     pub focused: bool,
     lost: bool,
 }
@@ -75,7 +46,6 @@ impl Default for ScriptedSource {
 }
 
 impl ScriptedSource {
-    // Gives the window focus, or takes it away, at the frame's time.
     pub fn set_focus(&mut self, focused: bool) {
         self.focused = focused;
         self.lost |= !focused;
@@ -94,8 +64,6 @@ impl ScriptedSource {
         }
     }
 
-    // A new reading of a connected device's state: its last state, changed
-    // by `change`.
     pub fn read(&mut self, id: usize, change: impl FnOnce(&mut Reading)) -> Result<(), String> {
         let supported_input = self
             .connected
@@ -121,9 +89,8 @@ impl ScriptedSource {
         Ok(())
     }
 
-    // GameInput's reading of a connected mouse at rest, as the window loses
-    // focus: no buttons, no positions, and totals of 0. The mouse's next
-    // reading goes on from its totals before it.
+    // GameInput's reading of a mouse as the window loses focus. The mouse's
+    // next reading goes on from its totals before it.
     pub fn mouse_at_rest(&mut self, id: usize) -> Result<(), String> {
         let before = self.latest.iter().find(|reading| reading.device == Some(id)).cloned();
         self.read(id, |reading| reading.mouse = GameInputMouseState::default())?;
@@ -136,7 +103,6 @@ impl ScriptedSource {
         Ok(())
     }
 
-    // The gamepad's rumble, as the demo last set it: None once it's stopped.
     pub fn rumble(&self, id: usize) -> Option<GameInputRumbleParams> {
         self.rumble
             .iter()
@@ -144,7 +110,6 @@ impl ScriptedSource {
             .and_then(|(_, params)| *params)
     }
 
-    // Does what a script's "Program" step says.
     pub fn apply(&mut self, step: &Value) -> Result<(), String> {
         let Value::Object(members) = step else {
             return Err(format!("a step for the demo must be an object, not {}", step.describe()));
@@ -249,8 +214,7 @@ impl ScriptedSource {
                     let mouse = &mut reading.mouse;
                     mouse.buttons = buttons;
                     mouse.positions = GameInputMouseRelativePosition;
-                    // Running totals, which go around an i64's ends, as
-                    // the differences that the demo takes of them do.
+                    // Running totals, which go around an i64's ends.
                     mouse.positionX = mouse.positionX.wrapping_add(motion_x as i64);
                     mouse.positionY = mouse.positionY.wrapping_add(motion_y as i64);
                     mouse.wheelX = mouse.wheelX.wrapping_add(wheel_x as i64);
@@ -293,14 +257,12 @@ impl InputSource for ScriptedSource {
     }
 }
 
-// The key, as GameInput reports it held, from its name, like "F3" or "A".
-// Its scan code comes from the keyboard layout, and has the 0xE0 prefix for
-// extended keys, like GameInput's.
+// Like GameInput's, from the key's name, like "F3" or "A".
 pub fn key_state(name: &str) -> Option<GameInputKeyState> {
     let key = Key::parse(name)?.0 as u32;
     let mut scan_code = unsafe { MapVirtualKeyW(key, MAPVK_VK_TO_VSC_EX as u32) };
-    // Windows gives the arrow keys and Delete the scan codes of their twins
-    // on the numeric keypad, without the prefix that the keys themselves send.
+    // Windows gives the arrow keys and Delete the scan codes of their twins on
+    // the numeric keypad, without the prefix that the keys themselves send.
     if matches!(key, 0x25..=0x28 | 0x2E) {
         scan_code |= 0xE000;
     }
@@ -324,7 +286,7 @@ fn id(value: &Value) -> Result<usize, String> {
     }
 }
 
-// A member that's a number, or 0 if it's left out.
+// 0 if it's left out.
 fn number(value: &Value, name: &str) -> Result<f64, String> {
     match value.get(name) {
         None => Ok(0.0),
@@ -333,7 +295,7 @@ fn number(value: &Value, name: &str) -> Result<f64, String> {
     }
 }
 
-// A member that's [x, y], or [0, 0] if it's left out.
+// [0, 0] if it's left out.
 fn pair(value: &Value, name: &str) -> Result<[f64; 2], String> {
     match value.get(name) {
         None => Ok([0.0, 0.0]),
@@ -345,7 +307,7 @@ fn pair(value: &Value, name: &str) -> Result<[f64; 2], String> {
     }
 }
 
-// A member that's a list of names, or none if it's left out.
+// None if it's left out.
 fn strings(value: &Value, name: &str) -> Result<Vec<String>, String> {
     let not_names = |other: &Value| format!("{name} must be a list of names, not {}", other.describe());
     match value.get(name) {
@@ -361,7 +323,6 @@ fn strings(value: &Value, name: &str) -> Result<Vec<String>, String> {
     }
 }
 
-// The flags named in a member that's a list of names, from `choices`.
 fn flags(value: &Value, name: &str, choices: &[(i32, &str)]) -> Result<i32, String> {
     strings(value, name)?.iter().try_fold(0, |flags, item| {
         choices

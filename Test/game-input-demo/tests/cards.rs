@@ -1,9 +1,3 @@
-// What the mouse and the window do to GameInputDemo's cards: the combo box
-// that picks which gamepad to listen to, what its list offers, the Devices
-// card's list, its rows and their tooltips, and focus, through the cards'
-// real layout, which Library/gui-1's Headless draws without a window. And one
-// frame drawn with the GPU, offscreen.
-
 use game_input_demo::cards::{DEVICE_ROWS, GAMEPAD_COLUMN, GAMEPAD_COMBO_BOX, STICK_GRAPH};
 use game_input_demo::demo::Demo;
 use game_input_demo::device_tree::{Node, Tree};
@@ -17,8 +11,7 @@ use gui_1::tokens::{
 use gui_1::{Event, Headless, Key, Point, Program, Rect, Theme, ThemeKind, logical_pixel};
 use json::Value;
 
-// The demo, drawn once, with gamepads of these names connected, so that the
-// next frame's input has targets.
+// Drawn once, so that the next frame's input has targets.
 fn demo(gamepads: &[&str]) -> Headless<Demo> {
     let mut demo = Demo::scripted(0.1);
     for (index, name) in gamepads.iter().enumerate() {
@@ -28,7 +21,6 @@ fn demo(gamepads: &[&str]) -> Headless<Demo> {
     Headless::new(demo)
 }
 
-// Does what a script's Program step says, and runs a frame with it.
 fn step(app: &mut Headless<Demo>, step: &str) {
     app.program.script(&json::parse(step).unwrap()).unwrap();
     app.frame();
@@ -42,12 +34,10 @@ fn listen(app: &Headless<Demo>) -> String {
     input(app).listen.label().to_string()
 }
 
-// The names of the last frame's widgets.
 fn names(app: &Headless<Demo>) -> Vec<String> {
     app.ui.targets().iter().filter(|target| target.listed).map(|target| target.name.clone()).collect()
 }
 
-// The labels of the combo box's choices, in the list's order.
 fn choices(app: &Headless<Demo>) -> Vec<String> {
     (0..)
         .map(|index| format!("{GAMEPAD_COMBO_BOX}/{index}"))
@@ -56,13 +46,11 @@ fn choices(app: &Headless<Demo>) -> Vec<String> {
         .collect()
 }
 
-// Opens the combo box's list.
 fn open(app: &mut Headless<Demo>) {
     app.click(GAMEPAD_COMBO_BOX);
     assert_eq!(app.ui.popup_name(), Some(GAMEPAD_COMBO_BOX));
 }
 
-// The Devices card's rows, in its order.
 fn rows(app: &Headless<Demo>) -> Vec<Rect> {
     (0..)
         .map(|index| format!("{DEVICE_ROWS}/{index}"))
@@ -71,7 +59,6 @@ fn rows(app: &Headless<Demo>) -> Vec<Rect> {
         .collect()
 }
 
-// The widget whose tooltip shows, and the tooltip's area.
 fn tooltip(app: &Headless<Demo>) -> Option<(String, Rect)> {
     let state = app.ui.state();
     let tooltip = state.get("Tooltip")?;
@@ -88,7 +75,6 @@ fn tooltip(app: &Headless<Demo>) -> Option<(String, Rect)> {
     Some((name.clone(), Rect::new(number(0), number(1), number(2), number(3))))
 }
 
-// The tooltip once the pointer has rested at the point.
 fn rest(app: &mut Headless<Demo>, point: Point) -> Option<(String, Rect)> {
     app.move_point(point).wait(0.6);
     tooltip(app)
@@ -98,9 +84,7 @@ fn rest(app: &mut Headless<Demo>, point: Point) -> Option<(String, Rect)> {
 fn the_combo_box_and_the_device_list_are_the_only_widgets() {
     let app = demo(&["Pad One", "Pad Two"]);
     assert_eq!(names(&app), [GAMEPAD_COMBO_BOX, DEVICE_ROWS, "Devices/0", "Devices/1"]);
-    // The gamepad that connected last.
     assert_eq!(app.label(GAMEPAD_COMBO_BOX).as_deref(), Some("Pad Two"));
-    // In the Gamepad card's header, after its title.
     let combo_box = app.target(GAMEPAD_COMBO_BOX);
     let header_y = PERF_BAR_HEIGHT + APP_BAR_HEIGHT + PAGE_PADDING + CARD_PADDING;
     assert_eq!(combo_box.y, header_y);
@@ -115,7 +99,6 @@ fn the_open_list_offers_each_gamepad_and_none() {
     open(&mut app);
     assert_eq!(choices(&app), ["Pad One", "Pad Two", "None"]);
 
-    // A click on a choice picks it, and closes the list.
     app.click("Gamepad/0");
     assert_eq!(listen(&app), "Pad One");
     assert_eq!(app.ui.popup_name(), None);
@@ -126,9 +109,6 @@ fn the_open_list_offers_each_gamepad_and_none() {
     assert_eq!(app.label(GAMEPAD_COMBO_BOX).as_deref(), Some("None"));
 }
 
-// The box only ever shows and offers gamepads that are connected. A picked
-// one that disconnects leaves it on that frame, for another that's connected,
-// whichever connected last.
 #[test]
 fn a_picked_gamepad_leaves_the_box_when_it_disconnects() {
     let mut app = demo(&["Pad One", "Pad Two", "Pad Three"]);
@@ -150,8 +130,6 @@ fn without_gamepads_the_list_offers_none() {
     assert_eq!(choices(&app), ["None"]);
 }
 
-// Once the last gamepad disconnects, picked or not, the box shows None, on
-// that frame.
 #[test]
 fn once_every_gamepad_disconnects_the_box_shows_none() {
     let mut app = demo(&["Pad One", "Pad Two"]);
@@ -166,7 +144,6 @@ fn once_every_gamepad_disconnects_the_box_shows_none() {
     assert_eq!(choices(&app), ["None"]);
     app.click_point(Point::new(1300.0, 300.0));
 
-    // The next one to connect is listened to.
     step(&mut app, r#"{ "Connect": { "Id": 3, "Name": "Pad Three", "Input": ["Gamepad"] } }"#);
     assert_eq!(app.label(GAMEPAD_COMBO_BOX).as_deref(), Some("Pad Three"));
 }
@@ -179,9 +156,7 @@ fn a_press_off_the_list_closes_it_and_keys_leave_the_gamepad_alone() {
     assert_eq!(app.ui.popup_name(), None);
     assert_eq!(listen(&app), "Pad Two");
 
-    // Neither a press on the box nor one on a choice gives it keyboard
-    // focus, so once the list is closed, the keys that the user presses to
-    // try the Keyboard card leave the gamepad alone.
+    // Neither press gives the box keyboard focus.
     open(&mut app);
     app.click("Gamepad/0");
     for key in [Key::DOWN, Key::UP, Key::END, Key::TAB, Key::SPACE, Key::DOWN] {
@@ -210,9 +185,6 @@ fn input_without_window_focus_is_dropped_and_the_motors_stop() {
     let rumble = |app: &mut Headless<Demo>| app.program.input.as_mut().unwrap().scripted().unwrap().rumble(1);
     assert_eq!(rumble(&mut app).unwrap().lowFrequency, 1.0);
 
-    // GameInput turns the motors off without focus itself, and back on as
-    // the demo last asked as focus comes back, while the sticks aren't seen
-    // without focus, so the demo stops them as focus goes.
     step(&mut app, r#"{ "Focus": false }"#);
     assert_eq!(rumble(&mut app).unwrap().lowFrequency, 0.0);
     let count = input(&app).reading_count;
@@ -220,9 +192,7 @@ fn input_without_window_focus_is_dropped_and_the_motors_stop() {
     assert_eq!(input(&app).reading_count, count);
     assert_eq!(input(&app).gamepad.state.buttons, 0);
 
-    // With focus again, the button held from before doesn't count until
-    // it's let go of, but the stick does.
-    // The stick drives the motor again.
+    // The button is held from before, so it doesn't count.
     step(&mut app, r#"{ "Focus": true }"#);
     step(&mut app, r#"{ "Gamepad": { "Id": 1, "LeftStick": [0, 0.55], "Buttons": ["A"] } }"#);
     assert_eq!(input(&app).gamepad.state.leftThumbstickY, 0.55);
@@ -230,11 +200,6 @@ fn input_without_window_focus_is_dropped_and_the_motors_stop() {
     assert!((rumble(&mut app).unwrap().lowFrequency - 0.5).abs() < 1e-6);
 }
 
-// The demo reads the devices once a frame, in the frame's last step, with
-// the window's focus as its source says the frame leaves it, as the
-// interface never hears of focus: in a frame with keys' presses and the
-// window losing focus, what the devices read came without focus, and is
-// dropped, as in a frame that only loses focus.
 #[test]
 fn a_frame_that_loses_focus_after_other_input_drops_what_the_devices_read() {
     let mut app = demo(&[]);
@@ -247,9 +212,6 @@ fn a_frame_that_loses_focus_after_other_input_drops_what_the_devices_read() {
     assert_eq!(input(&app).gamepad.state.buttons, 0);
 }
 
-// A frame that loses focus and gets it back, like when focus goes to another
-// window and back between two frames, drops what came meanwhile, and what's
-// held then counts only once it's let go of.
 #[test]
 fn a_frame_that_loses_focus_and_gets_it_back_drops_what_came_meanwhile() {
     let mut app = demo(&[]);
@@ -272,7 +234,6 @@ fn each_device_has_a_row_under_the_one_before() {
         assert_eq!((pair[1].x, pair[1].width), (pair[0].x, pair[0].width));
         assert_eq!(pair[1].y, pair[0].bottom());
     }
-    // In the second column, under the Latest input event card.
     assert!(rows[0].x > PAGE_PADDING + GAMEPAD_COLUMN, "{:?}", rows[0]);
 }
 
@@ -282,15 +243,12 @@ fn rows_that_do_not_fit_scroll() {
     for id in 1..=40 {
         step(&mut app, &format!(r#"{{ "Connect": {{ "Id": {id}, "Name": "Keys {id}", "Input": ["Keyboard"] }} }}"#));
     }
-    // The list ends above the card's padding and the status bar, and so do
-    // the rows in sight, with a scroll bar for the rest.
     let list = app.target(DEVICE_ROWS);
     assert!(list.bottom() <= app.size().height - STATUS_BAR_HEIGHT - PAGE_PADDING - CARD_PADDING, "{list:?}");
     let rows = rows(&app);
     assert!(rows.len() > 5 && rows.len() < 40, "{}", rows.len());
     assert!(rows.iter().all(|row| row.bottom() <= list.bottom()), "{rows:?}");
     assert!(app.has_target("Devices/ScrollBar"));
-    // The wheel scrolls to the last row, and back.
     app.scroll(DEVICE_ROWS, -40.0);
     assert!(app.has_target("Devices/39") && !app.has_target("Devices/0"));
     assert_eq!(app.label("Devices/39").as_deref(), Some("Keys 40"));
@@ -322,16 +280,13 @@ fn the_pointer_resting_on_a_row_shows_its_devices_tooltip() {
         assert_eq!(name, format!("Devices/{index}"));
     }
     assert_eq!(app.label("Devices/0").as_deref(), Some("Pad One"));
-    // Not before half a second.
     app.move_point(rows[0].center()).wait(0.3);
     assert_eq!(tooltip(&app), None);
-    // Not under the last row.
     let last = rows[1];
     assert_eq!(rest(&mut app, Point::new(last.center().x, last.bottom() + last.height)), None);
 }
 
-// A device with as much in its tooltip as a real one, whose node in
-// Windows' device tree has `nodes` - 1 nodes above it.
+// With `nodes` - 1 nodes above its own in Windows' device tree.
 fn real_device(nodes: usize) -> Headless<Demo> {
     let mut app = demo(&["Pad One", "Pad Two"]);
     let node = Node {
@@ -359,19 +314,15 @@ fn a_tooltip_stays_in_the_window_off_the_pointer() {
         for row in rows(&app) {
             for pointer in [Point::new(row.x + 1.0, row.center().y), Point::new(row.right() - 1.0, row.center().y)] {
                 let (_, area) = rest(&mut app, pointer).unwrap();
-                // The program's part of the window, under the PerfBar.
                 let top = PERF_BAR_HEIGHT;
                 assert!(area.x >= 0.0 && area.right() <= size.width && area.y >= top, "{nodes} nodes, {pointer:?}: {area:?}");
-                // A deep device's tooltip, though wider than WinUI's, can be
-                // taller than the window. Then it starts at the top of the
-                // program's part of it.
+                // A tooltip that's taller than the window starts at the top.
                 if area.height <= size.height - top - SPACE_S * 2.0 {
                     assert!(area.bottom() <= size.height, "{nodes} nodes, {pointer:?}: {area:?}");
                 } else {
                     assert_eq!(area.y, top + SPACE_S, "{nodes} nodes, {pointer:?}: {area:?}");
                 }
-                // Above the pointer, or under it if there's no room above. A
-                // tooltip with room on neither side covers it.
+                // Above the pointer, or under it if there's no room above.
                 let room = |space: f32| area.height + TOOLTIP_OFFSET + SPACE_S <= space;
                 if room(pointer.y - top) || room(size.height - pointer.y) {
                     assert!(pointer.y < area.y || pointer.y > area.bottom(), "{nodes} nodes, {pointer:?}: {area:?}");
@@ -389,9 +340,6 @@ fn a_long_value_wraps_in_its_tooltip() {
     let mut app = real_device(5);
     let row = rows(&app)[1];
     let (_, area) = rest(&mut app, row.center()).unwrap();
-    // The device's path, twice as long as a real one, wraps instead of
-    // making the tooltip as wide, which is wider than WinUI's, so that every
-    // detail fits in the window's height.
     assert!(area.width > gui_1::controls::TOOLTIP_MAX_WIDTH && area.width <= game_input_demo::cards::DEVICE_TOOLTIP_WIDTH, "{area:?}");
     assert!(area.bottom() <= WINDOW_HEIGHT, "{area:?}");
 }
@@ -430,21 +378,19 @@ fn the_stick_graphs_draw_where_the_sticks_are() {
     std::fs::create_dir_all(&folder).unwrap();
     write_png(&folder.join("GameInputDemo.png"), &image).unwrap();
 
-    // The graphs are under the Gamepad card's header and the captions over
-    // them, with a ring at the stick's edge, SPACE_S inside the graph.
+    // A ring is SPACE_S inside its graph.
     let theme = Theme::new(ThemeKind::Light);
     let top = PERF_BAR_HEIGHT + APP_BAR_HEIGHT + PAGE_PADDING + CARD_PADDING + CARD_HEADER_HEIGHT + CARD_HEADER_GAP + BODY.line_height + SPACE_S;
     let left = PAGE_PADDING + CARD_PADDING;
     let radius = STICK_GRAPH / 2.0 - SPACE_S;
     let center = Point::new(left + STICK_GRAPH / 2.0, top + STICK_GRAPH / 2.0);
-    // Left stick right, in the left stick's color.
     let dot = logical_pixel(&image, (center.x + radius) as u32, center.y as u32);
     assert!(close(dot, theme.data.blue.to_bytes()), "{dot:?}");
-    // Right stick up: stick y is up, and screen y down.
+    // Stick y is up, and screen y down.
     let right = Point::new(center.x + STICK_GRAPH + 24.0, center.y - radius);
     let dot = logical_pixel(&image, right.x as u32, right.y as u32);
     assert!(close(dot, theme.data.orange.to_bytes()), "{dot:?}");
-    // Nothing at the left graph's center but its axes and its dead zone.
+    // Only the axes and the dead zone are at the center.
     let middle = logical_pixel(&image, center.x as u32 + 3, center.y as u32 + 3);
     assert!(!close(middle, theme.data.blue.to_bytes()), "{middle:?}");
 }

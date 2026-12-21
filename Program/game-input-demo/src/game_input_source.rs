@@ -1,11 +1,3 @@
-// Devices and readings from GameInput, as Library/gui-1 reads them
-// for every program: once a frame, right before the frame, with every reading
-// since the last one, in the order of GameInput's stream. The demo shows the
-// same readings that the interface makes its events from, and runs gamepads'
-// motors through the library.
-//
-// input.rs keeps each device's last reading itself, to say what changed.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -19,23 +11,18 @@ use crate::devices::{Device, InputSource, Reading};
 pub struct GameInputSource {
     devices: Rc<RefCell<Devices>>,
     runtime: Runtime,
-    // The last frame whose device events, readings and focus changes were
-    // handed out, so that each is handed out once.
+    // The last frames that were handed out, so that each is only once.
     events_frame: u64,
     readings_frame: u64,
     focus_frame: u64,
-    // Every device seen, with its node in Windows' device tree, which is
-    // looked up once.
+    // Every device seen, so that each is looked up in the device tree once.
     described: Vec<Device>,
     // The devices connected, as the device events handed out say.
     handed: Vec<usize>,
 }
 
-// What a source hands out instead of the device events of frames that it
-// didn't see, from `handed`, the devices that it said were connected, and
-// the devices connected now: the ones gone, which disconnected, and the
-// ones that connected, in the order they did. A device that went and came
-// back meanwhile is neither.
+// The devices gone and the devices that connected in frames that the source
+// didn't see. One that went and came back meanwhile is neither.
 pub fn missed_events(handed: &[usize], connected: &[gui_1::Device]) -> (Vec<usize>, Vec<gui_1::Device>) {
     let gone = handed.iter().copied().filter(|id| !connected.iter().any(|device| device.id == *id)).collect();
     let came = connected.iter().filter(|device| !handed.contains(&device.id)).cloned().collect();
@@ -62,7 +49,6 @@ impl GameInputSource {
         }
     }
 
-    // The demo's data for a device, with its node in the device tree.
     fn describe(&mut self, device: &gui_1::Device, changed: bool) -> Device {
         if changed {
             self.described.retain(|known| known.id != device.id);
@@ -85,12 +71,9 @@ impl InputSource for GameInputSource {
         self.devices.borrow().now()
     }
 
-    // The library's devices hand out each frame's device events in that
-    // frame only, while the demo runs only in the frames that show it, not
-    // in those that show the error page of a wrong window setup. So after
-    // frames that it didn't run, it hands out what the devices connected now
-    // say happened instead, which would otherwise be lost for good, like the
-    // devices that were connected as it started.
+    // The library hands out a frame's device events in that frame only, and the
+    // demo doesn't run in the frames that show the error page of a wrong window
+    // setup, so it works out what it missed from the devices connected now.
     #[allow(non_upper_case_globals)]
     fn device_events(&mut self) -> Vec<(GameInputDeviceEvent, Device)> {
         let (events, gone) = {
@@ -110,8 +93,6 @@ impl InputSource for GameInputSource {
         let gone = gone.into_iter().filter_map(|id| self.described.iter().find(|known| known.id == id).cloned());
         let mut handed: Vec<_> = gone.map(|device| (GameInputDeviceEventDisconnected, device)).collect();
         for (event, device) in events {
-            // A device that connects, or whose keyboard layout or XInput
-            // index changes, is described again.
             let changed = matches!(
                 event,
                 GameInputDeviceEventConnected | GameInputDeviceEventKeyboardLayoutUpdated | GameInputDeviceEventXInputIndexUpdated
@@ -128,7 +109,6 @@ impl InputSource for GameInputSource {
         handed
     }
 
-    // The library's devices say, with the times of their focus changes.
     fn focus(&mut self) -> (bool, bool) {
         (self.devices.borrow().focused(), false)
     }

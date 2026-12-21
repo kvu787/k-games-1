@@ -1,7 +1,3 @@
-// SpinningCarTest2's keys, through its interface without a window: S keeps the
-// car in the middle or lets it move, F2 shows and hides the card, and
-// holding a key down doesn't do it again.
-
 use std::f32::consts::FRAC_PI_2;
 
 use gui_2::{Event, Headless, InfoCard, Input, Key, Modifiers};
@@ -22,7 +18,6 @@ fn s_keeps_the_car_in_the_middle_and_lets_it_move() {
     assert_eq!(app.program.placement, (0.0, FRAC_PI_2));
     app.wait(1.0);
     assert_eq!(app.program.placement, (0.0, FRAC_PI_2));
-    // It moves on from where the time puts it.
     app.key(Key::S);
     assert!(!app.program.stationary);
     assert_eq!(app.program.placement, car_placement(app.time(), false));
@@ -36,13 +31,11 @@ fn f2_hides_and_shows_the_card() {
     app.key(Key::F2);
     assert!(!app.program.text_shown);
     assert!(!app.shows(InfoCard::NAME));
-    // With Ctrl too.
     app.key_with(Modifiers::CONTROL, Key::F2);
     assert!(app.program.text_shown);
     assert!(app.shows(InfoCard::NAME));
 }
 
-// A held key doesn't repeat, so holding S down toggles once.
 #[test]
 fn holding_a_key_down_does_not_do_it_again() {
     let mut input = Input::default();
@@ -58,9 +51,6 @@ fn holding_a_key_down_does_not_do_it_again() {
 #[test]
 fn other_keys_do_nothing() {
     let mut app = car();
-    // Esc doesn't quit, and the others are no shortcuts, F5 included, which
-    // switched a frame pacer once, and F9 with Ctrl, Shift and Alt, which
-    // switched the one that came after it.
     for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::F5, Key::D] {
         app.key(key);
         assert!(app.program.text_shown, "{}", key.name());

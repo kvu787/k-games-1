@@ -4,16 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The demo's parts, which Test/game-input-demo tests without a window, and
-# without GameInput.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "game-input-demo"
-# Every test is in Test.
 test = false
 
 [dependencies]

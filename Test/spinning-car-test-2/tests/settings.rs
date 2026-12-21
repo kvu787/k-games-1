@@ -1,6 +1,3 @@
-// SpinningCarTest2's settings: the materials, the sphere's resolution, the
-// file that it writes, and what the card says about a setting that's wrong.
-
 use std::path::Path;
 
 use gui_2::{Headless, InfoCard, Settings, Startup};
@@ -12,7 +9,6 @@ use spinning_car_test_2::spinning_car::SpinningCar;
 fn the_defaults_are_materials_that_simple_paint_accepts() {
     let scene = SceneSettings::default();
     assert_eq!(scene.sphere_resolution, [64, 32]);
-    // The body's.
     assert_eq!(scene.materials[1].base_color_srgb, [0.103999995, 0.3592001, 0.8]);
     assert_eq!(scene.materials[1].rotation_degrees, 35.600586);
     for material in &scene.materials {

@@ -4,15 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The test's parts, which Test/spinning-car-test-2 tests without a window.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "spinning-car-test-2"
-# Every test is in Test.
 test = false
 
 [dependencies]
