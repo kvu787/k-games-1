@@ -1,13 +1,7 @@
 // What the programs and the libraries hold in memory, and what they churn
-// through a frame or an edit: each program's heap after it starts and per
-// frame, the text cache, what the interface keeps for widgets that are gone,
-// the meshes and the files, and how much GPU memory a program's drawing
-// takes.
-//
-// The counts are of the Rust heap, from memory.rs' allocator. DirectWrite's
-// layouts and Direct3D's resources are in their own heaps, so the text
-// benchmarks also give the working set they add, and the GPU's memory comes
-// from the device.
+// through a frame or an edit. DirectWrite's layouts and Direct3D's resources
+// are in heaps of their own, which memory.rs' allocator can't count, so the
+// text benchmarks also give the private commit that they add.
 
 use std::path::Path;
 
@@ -20,25 +14,20 @@ use crate::harness::Budget;
 use crate::interface::{GameInput, Modeler, Racing, Showcase, Subject};
 use crate::memory::{self, Report, Usage, Video};
 
-// How many frames or runs a benchmark counts at most. A memory benchmark
-// needs only enough runs for the per-run numbers to be whole; it isn't
-// looking for a minimum the way a timing benchmark is.
+// The most frames or runs that a benchmark counts: enough for whole numbers per
+// run.
 const FRAMES: usize = 200;
 const RUNS: usize = 3;
 
-// Veehiicuul's folder, whose models and scenes are the inputs, as in
-// libraries.rs.
 fn veehiicuul() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../veehiicuul"))
 }
 
-// A torus of 1,152 quads, like a model a modeler would subdivide.
+// 1,152 quads.
 fn torus() -> Mesh {
     primitives::torus(1.0, 0.3, 48, 24)
 }
 
-// What a program holds once it has started and drawn its first frame, and
-// what each steady frame allocates and frees.
 fn program<S: Subject>(subject: &S, budget: Budget) -> Vec<Usage> {
     let (start, mut app) = memory::held(&format!("memory/{}/start", subject.name()), "program", || subject.make());
     let note = format!("{} targets, {} instances", app.ui.targets().len(), app.ui.instance_count());
@@ -48,8 +37,7 @@ fn program<S: Subject>(subject: &S, budget: Budget) -> Vec<Usage> {
     vec![start.with_note(note.clone()), steady.with_note(note)]
 }
 
-// Frames with the pointer crossing the page, which changes what's hovered,
-// lays out new text, and shows tooltips.
+// The pointer crosses the page, which lays out new text and shows tooltips.
 fn moving<S: Subject>(subject: &S, budget: Budget) -> Usage {
     let mut app = subject.make();
     let mut step = 0usize;
@@ -63,10 +51,8 @@ fn moving<S: Subject>(subject: &S, budget: Budget) -> Usage {
     .with_note("1 frame an iteration")
 }
 
-// Frames in a row, counted only after the program has run for long enough
-// to fill its caches and cross the text cache's purge, every 600 frames.
-// What's kept here is what a program that has
-// been up for a while still grows by a frame: a leak, if it isn't nothing.
+// Counts only once the caches are full and the text cache has purged, so what's
+// kept is a leak.
 fn long(budget: Budget) -> Usage {
     let (warmup, frames) = if budget.iterations <= 1 { (2, 2) } else { (800, 1500) };
     let mut app = Headless::new(ui_showcase::showcase::Showcase::default());
@@ -78,16 +64,13 @@ fn long(budget: Budget) -> Usage {
         .with_note(format!("{frames} frames after the first {warmup}"))
 }
 
-// A program whose widgets have a new name every frame, as a program's would
-// if it named them after what they show, like a row's text. The interface
-// keeps widgets' state by name, so this is what it never lets go of.
+// A program whose widgets have a new name every frame. The interface keeps
+// widgets' state by name, so this is what it never lets go of.
 struct Churner {
     frame: u32,
-    // Widgets a frame.
     widgets: u32,
 }
 
-// A widget that keeps a number between frames, like a scroll offset.
 struct Remember {
     value: f32,
 }
@@ -139,7 +122,6 @@ fn churn(name: &str, budget: Budget) -> Usage {
     Usage::from_counts(name, "frame", counts, frames as f64).with_note(format!("{widgets} new names a frame, {frames} frames"))
 }
 
-// Every program's heap: what it starts with, and what a frame churns.
 pub fn frames(budget: Budget) -> Report {
     let mut all = Vec::new();
     all.extend(program(&Showcase, budget));
@@ -153,8 +135,6 @@ pub fn frames(budget: Budget) -> Report {
     Report::of(all)
 }
 
-// The caches that every program's frames fill: the text layouts and their
-// glyphs, and what the interface keeps for widgets by name.
 pub fn caches(budget: Budget) -> Report {
     let mut all = Vec::new();
     let (fonts, mut fonts_cache) = memory::held("memory/text/fonts", "cache", || Fonts::new().expect("DirectWrite couldn't start"));
@@ -163,10 +143,8 @@ pub fn caches(budget: Budget) -> Report {
     // Each text in each style is a layout of its own in the cache.
     let count = if budget.iterations <= 1 { 4 } else { 2000 };
     let labels: Vec<String> = (0..count).map(|index| format!("Label number {index}")).collect();
-    // DirectWrite's layouts are in its own heap, which the allocator here
-    // can't see, so what a layout costs there is the slope of the process's
-    // private commit: the commit over the last three quarters of the
-    // layouts, which leaves out the font files that the first ones load.
+    // The commit over the last three quarters of the layouts, which leaves out
+    // the font files that the first ones load.
     let quarter = (count / 4).max(1);
     memory::start();
     for label in &labels[..quarter] {
@@ -183,9 +161,8 @@ pub fn caches(budget: Budget) -> Report {
             .with_note(format!("{} B a layout of private commit, mostly DirectWrite's own", committed / (count - quarter).max(1) as u64)),
     );
 
-    // Glyphs that the atlas doesn't have are rasterized into it, and their
-    // pixels wait on the heap until the renderer copies them in. A frame
-    // that's drawn takes them every frame; these are never taken.
+    // The atlas's new pixels wait on the heap until a frame is drawn, which
+    // none is here.
     let sizes = if budget.iterations <= 1 { 2 } else { 40 };
     let mut glyphs = 0usize;
     memory::start();
@@ -199,8 +176,7 @@ pub fn caches(budget: Budget) -> Report {
             .with_note(format!("{glyphs} glyphs at {sizes} sizes, with each size's layout, their pixels waiting for the renderer")),
     );
 
-    // Layouts unused for 600 frames go, which `begin_frame` does on the
-    // 600th, so what's kept here is what the purge gave back.
+    // `begin_frame` purges layouts unused for 600 frames, on the 600th.
     let purges = if budget.iterations <= 1 { 1 } else { 601 };
     memory::start();
     for _ in 0..purges {
@@ -217,8 +193,6 @@ pub fn caches(budget: Budget) -> Report {
     Report::of(all)
 }
 
-// The libraries' data: a mesh and what's built from it, a model, and a
-// scene.
 pub fn libraries(budget: Budget) -> Report {
     let mut all = Vec::new();
     let torus = torus();
@@ -272,11 +246,8 @@ pub fn libraries(budget: Budget) -> Report {
     Report::of(all)
 }
 
-// How much GPU memory a program's drawing takes: the frame's target, the
-// glyph atlas, the upload buffer, the program's own meshes and depth buffer,
-// and what the driver keeps for them. Each program's row is what it added
-// over an idle device with the frame's target, and it goes again before the
-// next one.
+// What each program's drawing adds to the GPU memory of an idle device with the
+// frame's target, including what the driver keeps for it.
 pub fn video(_budget: Budget) -> Report {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).expect("a GPU");
     let mut video = Vec::new();
@@ -287,7 +258,6 @@ pub fn video(_budget: Budget) -> Report {
         non_local: empty[1].used,
         note: format!("{} MiB of budget", empty[0].budget / (1024 * 1024)),
     });
-    // The window's client area, in the screen's pixels.
     let (width, height) = ((WINDOW_WIDTH * SCALE) as u32, (WINDOW_HEIGHT * SCALE) as u32);
     let mut target = Offscreen::new(&gpu, width, height, [0.0; 4]).expect("an offscreen target");
     let base = gpu.video_memory().expect("the GPU's memory");
@@ -304,8 +274,6 @@ pub fn video(_budget: Budget) -> Report {
     Report { heap: Vec::new(), video }
 }
 
-// One program's GPU memory: what a frame of it, drawn into the target, adds
-// to the device's usage, and what it leaves behind once it's gone.
 fn drawn<S: Subject>(subject: &S, gpu: &mut Gpu, target: &mut Offscreen) -> Video {
     gpu.flush().expect("an idle GPU");
     let before = gpu.video_memory().expect("the GPU's memory");

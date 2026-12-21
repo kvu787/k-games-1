@@ -1,9 +1,4 @@
-// The window's buttons at the PerfBar's right end, which every program's
-// window has, for its cursor mode and closing, as the library's gui.aseprite
-// draws them: two squares as tall as the bar, 2 pixels apart, from the
-// window's top edge, the last against its right edge.
-// Each is what its .aseprite file in this crate's sprites folder draws, which
-// every program reads as it starts.
+// The window's buttons at the PerfBar's right end.
 
 use std::path::{Path, PathBuf};
 
@@ -26,7 +21,6 @@ impl BarButton {
     // From left to right.
     pub const ALL: [BarButton; 2] = [BarButton::Cursor, BarButton::Close];
 
-    // The name that scripts and tests find it by.
     pub fn name(self) -> &'static str {
         match self {
             BarButton::Cursor => "CursorButton",
@@ -34,7 +28,6 @@ impl BarButton {
         }
     }
 
-    // The .aseprite file that draws it, in this crate's sprites folder.
     pub fn sprite_path(self) -> PathBuf {
         let file = match self {
             BarButton::Cursor => "cursor_button.aseprite",
@@ -43,7 +36,7 @@ impl BarButton {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("sprites").join(file)
     }
 
-    // Its square, in a window `width` pixels wide.
+    // `width` is the window's.
     pub fn rect(self, fonts: &Fonts, width: f32) -> Rect {
         let size = bar_height(fonts);
         let index = self as usize as f32;
@@ -51,14 +44,11 @@ impl BarButton {
     }
 }
 
-// Where the buttons start, in a window `width` pixels wide.
 pub fn buttons_left(fonts: &Fonts, width: f32) -> f32 {
     let count = BarButton::ALL.len() as f32;
     width - count * bar_height(fonts) - (count - 1.0) * PADDING
 }
 
-// The button's sprite that the canvas draws, which has to be a square as tall
-// as the bar, so that it fits the bar as gui.aseprite draws it.
 pub fn button_sprite(canvas: &Canvas, fonts: &Fonts) -> Result<Sprite, String> {
     let sprite = Sprite::from_canvas(canvas)?;
     let size = bar_height(fonts) as i32;
@@ -69,12 +59,10 @@ pub fn button_sprite(canvas: &Canvas, fonts: &Fonts) -> Result<Sprite, String> {
     Ok(sprite)
 }
 
-// Every button's sprite.
 #[derive(Clone, Debug)]
 pub struct ButtonSprites([Sprite; BarButton::ALL.len()]);
 
 impl ButtonSprites {
-    // The sprites that the files draw, with their visible layers.
     pub fn load(fonts: &Fonts) -> Result<ButtonSprites, String> {
         let load = |button: BarButton| {
             let path = button.sprite_path();
@@ -85,7 +73,6 @@ impl ButtonSprites {
         Ok(ButtonSprites([cursor?, close?]))
     }
 
-    // Draws every button where it is in a window `width` pixels wide.
     pub(crate) fn draw(&self, painter: &mut Painter, width: f32) {
         for (button, sprite) in BarButton::ALL.into_iter().zip(&self.0) {
             sprite.draw(painter, button.rect(painter.fonts(), width).origin());

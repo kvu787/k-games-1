@@ -1,17 +1,10 @@
-// Vectors and matrices for 3D, in the conventions of DirectXMath:
+// Vectors and matrices for 3D, in the conventions of DirectXMath: vectors are
+// rows, which a matrix transforms as v * M, so the translation is in the last
+// row. Matrices are stored row by row. Spaces are right-handed, and in view
+// space, the camera looks along -Z. Angles are in radians.
 //
-// - Vectors are rows, and a matrix transforms one as v * M. So transforms
-//   compose from left to right, like scaling * rotation * translation, and
-//   the translation is in the last row.
-// - Matrices are stored row by row, like XMFLOAT4X4.
-// - Spaces are right-handed: in view space, +X is right, +Y is up, and the
-//   camera looks along -Z.
-// - Angles are in radians.
-//
-// The functions that are a few multiplications are #[inline]. Cargo's release
-// profile doesn't optimize across packages, so without it a dot product in
-// another package is a call, with its vectors passed through memory: a ray
-// cast through a mesh's triangles took twice as long.
+// Small functions are #[inline], as Cargo's release profile doesn't optimize
+// across packages without it.
 
 use std::ops::Mul;
 
@@ -52,8 +45,8 @@ pub fn length(v: Vector3) -> f32 {
     dot(v, v).sqrt()
 }
 
-// v at length 1, or zero if it has no length, as XMVector3Normalize gives,
-// or none that a float can divide by.
+// Zero for a vector without length, like XMVector3Normalize, or whose length is
+// too small to divide by.
 #[inline]
 pub fn normalize(v: Vector3) -> Vector3 {
     let length = length(v);
@@ -89,8 +82,8 @@ impl Matrix {
         ])
     }
 
-    // Counterclockwise when looking from +X toward the origin, like
-    // XMMatrixRotationX. So are the other two about their axes.
+    // Counterclockwise when looking from +X toward the origin. So are the other
+    // two about their axes.
     pub fn rotation_x(angle: f32) -> Matrix {
         let (sin, cos) = angle.sin_cos();
         Matrix([
@@ -121,9 +114,8 @@ impl Matrix {
         ])
     }
 
-    // The view matrix of a camera at `eye` that looks at `focus`, with `up`
-    // pointing up on the screen, like XMMatrixLookAtRH. Its rows' first three
-    // columns are the camera's right, up and backward directions, as columns.
+    // Like XMMatrixLookAtRH. The rows' first three columns are the camera's
+    // right, up and backward directions, as columns.
     pub fn look_at_rh(eye: Vector3, focus: Vector3, up: Vector3) -> Matrix {
         let backward = normalize(subtract(eye, focus));
         let right = normalize(cross(up, backward));
@@ -136,9 +128,7 @@ impl Matrix {
         ])
     }
 
-    // An orthographic projection of a `width` x `height` view, from `near`
-    // to `far` in front of the camera, to depths 0 to 1, like
-    // XMMatrixOrthographicRH.
+    // Like XMMatrixOrthographicRH, to depths 0 to 1.
     pub fn orthographic_rh(width: f32, height: f32, near: f32, far: f32) -> Matrix {
         let range = 1.0 / (near - far);
         Matrix([
@@ -155,22 +145,20 @@ impl Matrix {
         Matrix(std::array::from_fn(|row| std::array::from_fn(|column| m[column][row])))
     }
 
-    // v * M.
     #[inline]
     pub fn transform(&self, v: Vector4) -> Vector4 {
         let m = &self.0;
         std::array::from_fn(|column| (0..4).map(|row| v[row] * m[row][column]).sum())
     }
 
-    // A point, with w = 1, so the translation applies.
+    // With w = 1, so the translation applies.
     #[inline]
     pub fn transform_point(&self, point: Vector3) -> Vector3 {
         let [x, y, z, _] = self.transform([point[0], point[1], point[2], 1.0]);
         [x, y, z]
     }
 
-    // A direction, with w = 0, so the translation doesn't apply, like
-    // XMVector3TransformNormal.
+    // With w = 0, so the translation doesn't apply.
     #[inline]
     pub fn transform_direction(&self, direction: Vector3) -> Vector3 {
         let [x, y, z, _] = self.transform([direction[0], direction[1], direction[2], 0.0]);
@@ -178,7 +166,7 @@ impl Matrix {
     }
 }
 
-// self * other transforms by self, then by other.
+// Transforms by self, then by other.
 impl Mul for Matrix {
     type Output = Matrix;
 

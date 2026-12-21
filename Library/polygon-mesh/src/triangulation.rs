@@ -1,10 +1,6 @@
-// Triangles for SimplePaint to draw: each face cut into triangles by ear
-// clipping in its plane, so that concave faces work, with normals flat per
-// face, or smooth across the edges where faces meet at up to an angle, like
-// Blender's Auto Smooth. What comes out passes simple_paint::validate_mesh for
-// any mesh with positions SimplePaint accepts: triangles without area are left
-// out, and a triangle whose smooth normals fail SimplePaint's check that they
-// share a cone gets its own flat normal instead.
+// Triangles for SimplePaint to draw. They pass simple_paint::validate_mesh for
+// any mesh whose positions it accepts: triangles without area are left out, and
+// a triangle whose smooth normals don't share a cone gets its own flat one.
 
 use crate::Mesh;
 use math::{Vector3, cross, dot, normalize, subtract};
@@ -13,18 +9,13 @@ use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Shading {
-    // Each face's own normal.
     Flat,
-    // Normals smooth across each edge between two faces that meet at up to
-    // `angle` radians, and split at the others, at creased edges, of any
-    // sharpness, and at boundary and non-manifold edges. An angle of PI
-    // smooths every edge that isn't creased.
+    // Smooth across edges whose faces meet at up to `angle` radians, and split
+    // at creased, boundary and non-manifold ones.
     Smooth { angle: f32 },
 }
 
-// An indexed triangle list for simple_paint::Vertex, wound counterclockwise
-// when seen from the front, like the faces, and the face that each triangle
-// comes from, for picking and for drawing what's selected.
+// `faces` has the face that each triangle comes from.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Triangles {
     pub vertices: Vec<Vertex>,
@@ -32,9 +23,9 @@ pub struct Triangles {
     pub faces: Vec<usize>,
 }
 
-// What validate_mesh needs of each normal: projecting onto the normalized sum
-// of the three at least 0.125. This asks a little more, so that rounding
-// can't fail what passes here.
+// How far validate_mesh needs each normal to project onto the normalized sum of
+// the three is 0.125. This asks a little more, so that rounding can't fail what
+// passes here.
 const CONE_PROJECTION: f64 = 0.13;
 
 impl Mesh {
@@ -46,8 +37,8 @@ impl Mesh {
             first_corner.push(corners);
             corners += face.vertices.len();
         }
-        // Each corner's normal, and the fan of corners that it shares a
-        // vertex with: just itself when flat.
+        // Each corner's normal, and the fan of corners that it shares a vertex
+        // with.
         let (corner_normals, fans) = match shading {
             Shading::Flat => {
                 let corner_normals = (0..self.faces.len())
@@ -72,9 +63,8 @@ impl Mesh {
                 (corner_normals, fans)
             }
         };
-        // Vertices are made as triangles first use them, so that every one
-        // is used, which validate_mesh needs of them, and shared by a fan's
-        // corners of the same material.
+        // Made as triangles first use them, as validate_mesh needs every vertex
+        // to be used.
         let mut shared: HashMap<(usize, u32), u32> = HashMap::new();
         let mut triangles = Triangles::default();
         for (index, face) in self.faces.iter().enumerate() {
@@ -96,8 +86,7 @@ impl Mesh {
                         triangles.indices.push(vertex);
                     }
                 } else {
-                    // A face without area of its own, or smooth normals too far
-                    // apart: the triangle's own flat normal.
+                    // A face without area, or smooth normals too far apart.
                     for position in positions {
                         triangles.indices.push(triangles.vertices.len() as u32);
                         triangles.vertices.push(Vertex { position, normal: flat, material_index: face.material });
@@ -110,8 +99,7 @@ impl Mesh {
     }
 
     // The fan that each corner is in, by the number of one of its corners:
-    // corners at a vertex share a fan when they're joined through smooth
-    // edges.
+    // corners at a vertex that are joined through smooth edges.
     fn smooth_fans(&self, normals: &[Vector3], first_corner: &[usize], corners: usize, angle: f32) -> Vec<usize> {
         let mut fans: Vec<usize> = (0..corners).collect();
         fn root(fans: &mut [usize], mut corner: usize) -> usize {
@@ -146,8 +134,7 @@ impl Mesh {
         (0..corners).map(|corner| root(&mut fans, corner)).collect()
     }
 
-    // The angle of a face's corner, in radians, which weighs its normal in
-    // the smooth normal of the corner's vertex, as Blender weighs it.
+    // In radians. It weighs the face's normal in the vertex's, as in Blender.
     fn corner_angle(&self, face: usize, place: usize) -> f32 {
         let vertices = &self.faces[face].vertices;
         let count = vertices.len();
@@ -157,18 +144,16 @@ impl Mesh {
         dot(previous, next).clamp(-1.0, 1.0).acos()
     }
 
-    // A face's triangles, as places in its list of vertices, by ear clipping
-    // in the plane of its normal, so that concave faces work, wound like the
-    // face: n - 2 of them for a face of n vertices. A face without a normal,
-    // or one that crosses itself, is cut as well as it can be.
+    // As places in the face's list of vertices, by ear clipping in the plane of
+    // its normal. A face without a normal, or one that crosses itself, is cut
+    // as well as it can be.
     pub fn face_triangles(&self, face: usize) -> Vec<[usize; 3]> {
         let vertices = &self.faces[face].vertices;
         let normal = self.face_area_vector(face);
         if vertices.len() == 3 {
             return vec![[0, 1, 2]];
         }
-        // Axes in the plane whose cross product is the normal, so that the
-        // face is counterclockwise in them.
+        // Axes in the plane whose cross product is the normal.
         let u = normalize(if normal[0].abs() > normal[1].abs() {
             [-normal[2], 0.0, normal[0]]
         } else {
@@ -186,8 +171,7 @@ impl Mesh {
     }
 }
 
-// Whether SimplePaint's interpolation between the normals stays away from
-// zero, as validate_mesh checks it, in the same arithmetic.
+// validate_mesh's check, in the same arithmetic.
 fn share_cone(normals: [Vector3; 3]) -> bool {
     let sum: [f64; 3] = std::array::from_fn(|axis| normals.iter().map(|normal| normal[axis] as f64).sum());
     let length = sum.iter().map(|s| s * s).sum::<f64>().sqrt();
@@ -198,16 +182,13 @@ fn share_cone(normals: [Vector3; 3]) -> bool {
         })
 }
 
-// Twice the signed area of the triangle a, b, c: positive when it's
-// counterclockwise.
+// Twice the triangle's signed area: positive when it's counterclockwise.
 fn turn(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
 
-// The triangles of a counterclockwise polygon, as indices into its points.
-// Each step cuts off an ear: a corner that turns left, with no other point
-// in or on its triangle. A polygon with no ear, which only one that's
-// degenerate or crosses itself can be, loses the corner that turns left most.
+// Ear clipping, for a counterclockwise polygon. One without an ear, which is
+// degenerate or crosses itself, loses the corner that turns left most.
 fn ear_clip(points: &[[f64; 2]]) -> Vec<[usize; 3]> {
     let mut remaining: Vec<usize> = (0..points.len()).collect();
     let mut triangles = Vec::with_capacity(points.len().saturating_sub(2));

@@ -4,6 +4,10 @@ windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_DevNode_PropertyW(dndevins
 windows_core::link!("cfgmgr32.dll" "system" fn CM_Get_Device_Interface_PropertyW(pszdeviceinterface : windows_core::PCWSTR, propertykey : *const DEVPROPKEY, propertytype : *mut DEVPROPTYPE, propertybuffer : PBYTE, propertybuffersize : PULONG, ulflags : ULONG) -> CONFIGRET);
 windows_core::link!("setupapi.dll" "system" fn CM_Get_Parent(pdndevinst : PDEVINST, dndevinst : DEVINST, ulflags : ULONG) -> CONFIGRET);
 windows_core::link!("setupapi.dll" "system" fn CM_Locate_DevNodeW(pdndevinst : PDEVINST, pdeviceid : DEVINSTID_W, ulflags : ULONG) -> CONFIGRET);
+windows_core::link!("crypt32.dll" "system" fn CertCloseStore(hcertstore : HCERTSTORE, dwflags : DWORD) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CertFindCertificateInStore(hcertstore : HCERTSTORE, dwcertencodingtype : DWORD, dwfindflags : DWORD, dwfindtype : DWORD, pvfindpara : *const core::ffi::c_void, pprevcertcontext : PCCERT_CONTEXT) -> PCCERT_CONTEXT);
+windows_core::link!("crypt32.dll" "system" fn CertFreeCertificateContext(pcertcontext : PCCERT_CONTEXT) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CertOpenStore(lpszstoreprovider : windows_core::PCSTR, dwencodingtype : DWORD, hcryptprov : HCRYPTPROV_LEGACY, dwflags : DWORD, pvpara : *const core::ffi::c_void) -> HCERTSTORE);
 windows_core::link!("user32.dll" "system" fn ClientToScreen(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ClipCursor(lprect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
@@ -17,6 +21,12 @@ windows_core::link!("dxgi.dll" "system" fn CreateDXGIFactory2(flags : UINT, riid
 windows_core::link!("kernel32.dll" "system" fn CreateEventW(lpeventattributes : LPSECURITY_ATTRIBUTES, bmanualreset : windows_core::BOOL, binitialstate : windows_core::BOOL, lpname : windows_core::PCWSTR) -> HANDLE);
 windows_core::link!("kernel32.dll" "system" fn CreateToolhelp32Snapshot(dwflags : DWORD, th32processid : DWORD) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
+windows_core::link!("crypt32.dll" "system" fn CryptDecodeObjectEx(dwcertencodingtype : DWORD, lpszstructtype : windows_core::PCSTR, pbencoded : *const BYTE, cbencoded : DWORD, dwflags : DWORD, pdecodepara : PCRYPT_DECODE_PARA, pvstructinfo : *mut core::ffi::c_void, pcbstructinfo : *mut DWORD) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CryptMsgClose(hcryptmsg : HCRYPTMSG) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CryptMsgGetParam(hcryptmsg : HCRYPTMSG, dwparamtype : DWORD, dwindex : DWORD, pvdata : *mut core::ffi::c_void, pcbdata : *mut DWORD) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CryptMsgOpenToDecode(dwmsgencodingtype : DWORD, dwflags : DWORD, dwmsgtype : DWORD, hcryptprov : HCRYPTPROV_LEGACY, precipientinfo : PCERT_INFO, pstreaminfo : PCMSG_STREAM_INFO) -> HCRYPTMSG);
+windows_core::link!("crypt32.dll" "system" fn CryptMsgUpdate(hcryptmsg : HCRYPTMSG, pbdata : *const BYTE, cbdata : DWORD, ffinal : windows_core::BOOL) -> windows_core::BOOL);
+windows_core::link!("crypt32.dll" "system" fn CryptQueryObject(dwobjecttype : DWORD, pvobject : *const core::ffi::c_void, dwexpectedcontenttypeflags : DWORD, dwexpectedformattypeflags : DWORD, dwflags : DWORD, pdwmsgandcertencodingtype : *mut DWORD, pdwcontenttype : *mut DWORD, pdwformattype : *mut DWORD, phcertstore : *mut HCERTSTORE, phmsg : *mut HCRYPTMSG, ppvcontext : *mut *const core::ffi::c_void) -> windows_core::BOOL);
 windows_core::link!("d3d12.dll" "system" fn D3D12CreateDevice(padapter : *mut core::ffi::c_void, minimumfeaturelevel : D3D_FEATURE_LEVEL, riid : *const IID, ppdevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("d3d12.dll" "system" fn D3D12GetDebugInterface(riid : *const IID, ppvdebug : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("gdi32.dll" "system" fn D3DKMTCloseAdapter(param0 : *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS);
@@ -54,6 +64,7 @@ windows_core::link!("kernel32.dll" "system" fn GetModuleHandleExW(dwflags : DWOR
 windows_core::link!("kernel32.dll" "system" fn GetModuleHandleW(lpmodulename : windows_core::PCWSTR) -> HMODULE);
 windows_core::link!("user32.dll" "system" fn GetMonitorInfoW(hmonitor : HMONITOR, lpmi : LPMONITORINFO) -> windows_core::BOOL);
 windows_core::link!("gdi32.dll" "system" fn GetPixel(hdc : HDC, x : i32, y : i32) -> COLORREF);
+windows_core::link!("kernel32.dll" "system" fn GetProcAddress(hmodule : HMODULE, lpprocname : windows_core::PCSTR) -> FARPROC);
 windows_core::link!("kernel32.dll" "system" "K32GetProcessMemoryInfo" fn GetProcessMemoryInfo(process : HANDLE, ppsmemcounters : PPROCESS_MEMORY_COUNTERS, cb : DWORD) -> windows_core::BOOL);
 windows_core::link!("gdi32.dll" "system" fn GetStockObject(i : i32) -> HGDIOBJ);
 windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
@@ -67,6 +78,8 @@ windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(
 windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG_PTR);
 windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
+windows_core::link!("kernel32.dll" "system" fn LoadLibraryExW(lplibfilename : windows_core::PCWSTR, hfile : HANDLE, dwflags : DWORD) -> HMODULE);
+windows_core::link!("kernel32.dll" "system" fn LocalFree(hmem : HLOCAL) -> HLOCAL);
 windows_core::link!("user32.dll" "system" fn MapVirtualKeyW(ucode : UINT, umaptype : UINT) -> UINT);
 windows_core::link!("kernel32.dll" "system" fn Module32FirstW(hsnapshot : HANDLE, lpme : LPMODULEENTRY32W) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn Module32NextW(hsnapshot : HANDLE, lpme : LPMODULEENTRY32W) -> windows_core::BOOL);
@@ -76,6 +89,7 @@ windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjects(ncount : 
 windows_core::link!("kernel32.dll" "system" fn OpenProcess(dwdesiredaccess : DWORD, binherithandle : windows_core::BOOL, dwprocessid : DWORD) -> HANDLE);
 windows_core::link!("advapi32.dll" "system" fn OpenTraceW(logfile : PEVENT_TRACE_LOGFILEW) -> PROCESSTRACE_HANDLE);
 windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT, wremovemsg : UINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn PostMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
 windows_core::link!("kernel32.dll" "system" fn Process32FirstW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn Process32NextW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
@@ -85,6 +99,7 @@ windows_core::link!("user32.dll" "system" fn QueryDisplayConfig(flags : UINT32, 
 windows_core::link!("kernel32.dll" "system" fn QueryPerformanceCounter(lpperformancecount : *mut LARGE_INTEGER) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn QueryPerformanceFrequency(lpfrequency : *mut LARGE_INTEGER) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn RegisterClassExW(param0 : *const WNDCLASSEXW) -> ATOM);
+windows_core::link!("user32.dll" "system" fn RegisterWindowMessageW(lpstring : windows_core::PCWSTR) -> UINT);
 windows_core::link!("user32.dll" "system" fn ReleaseDC(hwnd : HWND, hdc : HDC) -> i32);
 windows_core::link!("gdi32.dll" "system" fn SelectObject(hdc : HDC, h : HGDIOBJ) -> HGDIOBJ);
 windows_core::link!("user32.dll" "system" fn SendMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
@@ -111,10 +126,98 @@ windows_core::link!("tdh.dll" "system" fn TdhGetEventInformation(event : PEVENT_
 windows_core::link!("user32.dll" "system" fn UpdateWindow(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
 windows_core::link!("user32.dll" "system" fn WaitMessage() -> windows_core::BOOL);
+windows_core::link!("wintrust.dll" "system" fn WinVerifyTrust(hwnd : HWND, pgactionid : *mut windows_core::GUID, pwvtdata : LPVOID) -> LONG);
 pub type ATOM = u16;
 pub const ATTACH_PARENT_PROCESS: DWORD = 4294967295;
 pub type BOOLEAN = u8;
 pub type BYTE = u8;
+pub const CERT_CLOSE_STORE_FORCE_FLAG: i32 = 1;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CERT_CONTEXT {
+    pub dwCertEncodingType: DWORD,
+    pub pbCertEncoded: *mut BYTE,
+    pub cbCertEncoded: DWORD,
+    pub pCertInfo: PCERT_INFO,
+    pub hCertStore: HCERTSTORE,
+}
+impl Default for CERT_CONTEXT {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CERT_EXTENSION {
+    pub pszObjId: windows_core::PSTR,
+    pub fCritical: windows_core::BOOL,
+    pub Value: CRYPT_OBJID_BLOB,
+}
+pub const CERT_FIND_SUBJECT_CERT: i32 = 720896;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CERT_INFO {
+    pub dwVersion: DWORD,
+    pub SerialNumber: CRYPT_INTEGER_BLOB,
+    pub SignatureAlgorithm: CRYPT_ALGORITHM_IDENTIFIER,
+    pub Issuer: CERT_NAME_BLOB,
+    pub NotBefore: FILETIME,
+    pub NotAfter: FILETIME,
+    pub Subject: CERT_NAME_BLOB,
+    pub SubjectPublicKeyInfo: CERT_PUBLIC_KEY_INFO,
+    pub IssuerUniqueId: CRYPT_BIT_BLOB,
+    pub SubjectUniqueId: CRYPT_BIT_BLOB,
+    pub cExtension: DWORD,
+    pub rgExtension: PCERT_EXTENSION,
+}
+impl Default for CERT_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type CERT_NAME_BLOB = _CRYPTOAPI_BLOB;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CERT_PUBLIC_KEY_INFO {
+    pub Algorithm: CRYPT_ALGORITHM_IDENTIFIER,
+    pub PublicKey: CRYPT_BIT_BLOB,
+}
+pub const CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED: i32 = 1024;
+pub const CERT_QUERY_FORMAT_FLAG_BINARY: i32 = 2;
+pub const CERT_QUERY_OBJECT_FILE: i32 = 1;
+pub const CERT_STORE_PROV_PKCS7: windows_core::PCSTR = windows_core::PCSTR(5 as _);
+pub const CERT_STRONG_SIGN_OID_INFO_CHOICE: i32 = 2;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CERT_STRONG_SIGN_PARA {
+    pub cbSize: DWORD,
+    pub dwInfoChoice: DWORD,
+    pub Anonymous: CERT_STRONG_SIGN_PARA_0,
+}
+impl Default for CERT_STRONG_SIGN_PARA {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union CERT_STRONG_SIGN_PARA_0 {
+    pub pvInfo: *mut core::ffi::c_void,
+    pub pSerializedInfo: PCERT_STRONG_SIGN_SERIALIZED_INFO,
+    pub pszOID: windows_core::PSTR,
+}
+impl Default for CERT_STRONG_SIGN_PARA_0 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CERT_STRONG_SIGN_SERIALIZED_INFO {
+    pub dwFlags: DWORD,
+    pub pwszCNGSignHashAlgids: windows_core::PWSTR,
+    pub pwszCNGPubKeyMinBitLengths: windows_core::PWSTR,
+}
 pub type CLSCTX = i32;
 pub const CLSCTX_ACTIVATE_32_BIT_SERVER: CLSCTX = 262144;
 pub const CLSCTX_ACTIVATE_64_BIT_SERVER: CLSCTX = 524288;
@@ -148,7 +251,33 @@ pub const CLSCTX_RESERVED6: CLSCTX = 16777216;
 pub const CLSCTX_SERVER_MUST_BE_EQUAL_OR_GREATER_PRIVILEGE: CLSCTX = 134217728;
 pub const CLSID_WICImagingFactory: windows_core::GUID =
     windows_core::GUID::from_u128(0xcacaf262_9370_4615_a13b_9f5539da4c0a);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CMSG_SIGNER_INFO {
+    pub dwVersion: DWORD,
+    pub Issuer: CERT_NAME_BLOB,
+    pub SerialNumber: CRYPT_INTEGER_BLOB,
+    pub HashAlgorithm: CRYPT_ALGORITHM_IDENTIFIER,
+    pub HashEncryptionAlgorithm: CRYPT_ALGORITHM_IDENTIFIER,
+    pub EncryptedHash: CRYPT_DATA_BLOB,
+    pub AuthAttrs: CRYPT_ATTRIBUTES,
+    pub UnauthAttrs: CRYPT_ATTRIBUTES,
+}
+pub const CMSG_SIGNER_INFO_PARAM: i32 = 6;
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct CMSG_STREAM_INFO {
+    pub cbContent: DWORD,
+    pub pfnStreamOutput: PFN_CMSG_STREAM_OUTPUT,
+    pub pvArg: *mut core::ffi::c_void,
+}
+impl Default for CMSG_STREAM_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 pub const CM_LOCATE_DEVNODE_NORMAL: i32 = 0;
+pub const CNG_RSA_PUBLIC_KEY_BLOB: windows_core::PCSTR = windows_core::PCSTR(72 as _);
 pub type COINIT = i32;
 pub const COINIT_APARTMENTTHREADED: COINIT = 2;
 pub const COINIT_DISABLE_OLE1DDE: COINIT = 4;
@@ -157,8 +286,110 @@ pub const COINIT_SPEED_OVER_MEMORY: COINIT = 8;
 pub type COLORREF = u32;
 pub type CONFIGRET = RETURN_TYPE;
 pub type CONTROLTRACE_ID = u64;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CRYPT_ALGORITHM_IDENTIFIER {
+    pub pszObjId: windows_core::PSTR,
+    pub Parameters: CRYPT_OBJID_BLOB,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CRYPT_ATTRIBUTE {
+    pub pszObjId: windows_core::PSTR,
+    pub cValue: DWORD,
+    pub rgValue: PCRYPT_ATTR_BLOB,
+}
+impl Default for CRYPT_ATTRIBUTE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CRYPT_ATTRIBUTES {
+    pub cAttr: DWORD,
+    pub rgAttr: PCRYPT_ATTRIBUTE,
+}
+impl Default for CRYPT_ATTRIBUTES {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CRYPT_BIT_BLOB {
+    pub cbData: DWORD,
+    pub pbData: *mut BYTE,
+    pub cUnusedBits: DWORD,
+}
+impl Default for CRYPT_BIT_BLOB {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type CRYPT_DATA_BLOB = _CRYPTOAPI_BLOB;
+pub const CRYPT_DECODE_ALLOC_FLAG: i32 = 32768;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CRYPT_DECODE_PARA {
+    pub cbSize: DWORD,
+    pub pfnAlloc: PFN_CRYPT_ALLOC,
+    pub pfnFree: PFN_CRYPT_FREE,
+}
+pub type CRYPT_INTEGER_BLOB = _CRYPTOAPI_BLOB;
+pub type CRYPT_OBJID_BLOB = _CRYPTOAPI_BLOB;
 pub const CR_BUFFER_SMALL: i32 = 26;
 pub const CR_SUCCESS: i32 = 0;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CTL_CONTEXT {
+    pub dwMsgAndCertEncodingType: DWORD,
+    pub pbCtlEncoded: *mut BYTE,
+    pub cbCtlEncoded: DWORD,
+    pub pCtlInfo: PCTL_INFO,
+    pub hCertStore: HCERTSTORE,
+    pub hCryptMsg: HCRYPTMSG,
+    pub pbCtlContent: *mut BYTE,
+    pub cbCtlContent: DWORD,
+}
+impl Default for CTL_CONTEXT {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CTL_ENTRY {
+    pub SubjectIdentifier: CRYPT_DATA_BLOB,
+    pub cAttribute: DWORD,
+    pub rgAttribute: PCRYPT_ATTRIBUTE,
+}
+impl Default for CTL_ENTRY {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CTL_INFO {
+    pub dwVersion: DWORD,
+    pub SubjectUsage: CTL_USAGE,
+    pub ListIdentifier: CRYPT_DATA_BLOB,
+    pub SequenceNumber: CRYPT_INTEGER_BLOB,
+    pub ThisUpdate: FILETIME,
+    pub NextUpdate: FILETIME,
+    pub SubjectAlgorithm: CRYPT_ALGORITHM_IDENTIFIER,
+    pub cCTLEntry: DWORD,
+    pub rgCTLEntry: PCTL_ENTRY,
+    pub cExtension: DWORD,
+    pub rgExtension: PCERT_EXTENSION,
+}
+impl Default for CTL_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type CTL_USAGE = _CTL_USAGE;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST: D3D_PRIMITIVE_TOPOLOGY = 2;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST_ADJ: D3D_PRIMITIVE_TOPOLOGY = 10;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINESTRIP: D3D_PRIMITIVE_TOPOLOGY = 3;
@@ -2842,6 +3073,14 @@ impl Default for EVENT_TRACE_PROPERTIES_0 {
 pub const EVENT_TRACE_REAL_TIME_MODE: i32 = 256;
 pub const E_FAIL: windows_core::HRESULT = windows_core::HRESULT(0x80004005_u32 as _);
 pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057_u32 as _);
+#[cfg(target_arch = "x86")]
+pub type FARPROC = Option<unsafe extern "system" fn() -> i32>;
+#[cfg(any(
+    target_arch = "aarch64",
+    target_arch = "arm64ec",
+    target_arch = "x86_64"
+))]
+pub type FARPROC = Option<unsafe extern "system" fn() -> INT_PTR>;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct FILETIME {
@@ -2872,6 +3111,10 @@ pub type HBRUSH = *mut HBRUSH__;
 pub struct HBRUSH__ {
     pub unused: i32,
 }
+pub type HCATADMIN = *mut core::ffi::c_void;
+pub type HCERTSTORE = *mut core::ffi::c_void;
+pub type HCRYPTMSG = *mut core::ffi::c_void;
+pub type HCRYPTPROV_LEGACY = usize;
 pub type HCURSOR = *mut HICON__;
 pub type HDC = *mut HDC__;
 #[repr(C)]
@@ -2892,6 +3135,7 @@ pub type HINSTANCE = *mut HINSTANCE__;
 pub struct HINSTANCE__ {
     pub unused: i32,
 }
+pub type HLOCAL = *mut core::ffi::c_void;
 pub type HMENU = *mut HMENU__;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -7387,6 +7631,7 @@ pub type IID = windows_core::GUID;
 pub const INFINITE: u32 = 4294967295;
 pub type INT = i32;
 pub type INT16 = i16;
+pub type INT_PTR = isize;
 windows_core::imp::define_interface!(
     IPropertyBag2,
     IPropertyBag2_Vtbl,
@@ -7734,6 +7979,8 @@ pub struct LARGE_INTEGER_1 {
     pub LowPart: DWORD,
     pub HighPart: LONG,
 }
+pub const LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: i32 = 256;
+pub const LOAD_LIBRARY_SEARCH_SYSTEM32: i32 = 2048;
 pub type LONG = i32;
 pub type LONGLONG = i64;
 pub type LONG_PTR = isize;
@@ -7845,6 +8092,18 @@ impl Default for PAINTSTRUCT {
     }
 }
 pub type PBYTE = *mut u8;
+pub type PCCERT_CONTEXT = *const CERT_CONTEXT;
+pub type PCCTL_CONTEXT = *const CTL_CONTEXT;
+pub type PCERT_EXTENSION = *mut CERT_EXTENSION;
+pub type PCERT_INFO = *mut CERT_INFO;
+pub type PCERT_STRONG_SIGN_PARA = *mut CERT_STRONG_SIGN_PARA;
+pub type PCERT_STRONG_SIGN_SERIALIZED_INFO = *mut CERT_STRONG_SIGN_SERIALIZED_INFO;
+pub type PCMSG_STREAM_INFO = *mut CMSG_STREAM_INFO;
+pub type PCRYPT_ATTRIBUTE = *mut CRYPT_ATTRIBUTE;
+pub type PCRYPT_ATTR_BLOB = *mut _CRYPTOAPI_BLOB;
+pub type PCRYPT_DECODE_PARA = *mut CRYPT_DECODE_PARA;
+pub type PCTL_ENTRY = *mut CTL_ENTRY;
+pub type PCTL_INFO = *mut CTL_INFO;
 pub type PDEVINST = *mut u32;
 pub type PENABLE_TRACE_PARAMETERS = *mut ENABLE_TRACE_PARAMETERS;
 pub type PEVENT_CALLBACK = Option<unsafe extern "system" fn(pevent: PEVENT_TRACE)>;
@@ -7857,6 +8116,17 @@ pub type PEVENT_TRACE_BUFFER_CALLBACKW =
     Option<unsafe extern "system" fn(logfile: PEVENT_TRACE_LOGFILEW) -> ULONG>;
 pub type PEVENT_TRACE_LOGFILEW = *mut _EVENT_TRACE_LOGFILEW;
 pub type PEVENT_TRACE_PROPERTIES = *mut EVENT_TRACE_PROPERTIES;
+pub type PFN_CMSG_STREAM_OUTPUT = Option<
+    unsafe extern "system" fn(
+        pvarg: *const core::ffi::c_void,
+        pbdata: *const BYTE,
+        cbdata: DWORD,
+        ffinal: windows_core::BOOL,
+    ) -> windows_core::BOOL,
+>;
+pub type PFN_CRYPT_ALLOC = Option<unsafe extern "system" fn(cbsize: size_t) -> LPVOID>;
+pub type PFN_CRYPT_FREE = Option<unsafe extern "system" fn(pv: LPVOID)>;
+pub const PKCS_7_ASN_ENCODING: i32 = 65536;
 pub const PM_REMOVE: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -8245,6 +8515,183 @@ pub type WICBitmapEncoderCacheOption = i32;
 pub const WICBitmapEncoderCacheTempFile: WICBitmapEncoderCacheOption = 1;
 pub const WICBitmapEncoderNoCache: WICBitmapEncoderCacheOption = 2;
 pub type WICPixelFormatGUID = windows_core::GUID;
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_BLOB_INFO {
+    pub cbStruct: DWORD,
+    pub gSubject: windows_core::GUID,
+    pub pcwszDisplayName: windows_core::PCWSTR,
+    pub cbMemObject: DWORD,
+    pub pbMemObject: *mut BYTE,
+    pub cbMemSignedMsg: DWORD,
+    pub pbMemSignedMsg: *mut BYTE,
+}
+impl Default for WINTRUST_BLOB_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_CATALOG_INFO {
+    pub cbStruct: DWORD,
+    pub dwCatalogVersion: DWORD,
+    pub pcwszCatalogFilePath: windows_core::PCWSTR,
+    pub pcwszMemberTag: windows_core::PCWSTR,
+    pub pcwszMemberFilePath: windows_core::PCWSTR,
+    pub hMemberFile: HANDLE,
+    pub pbCalculatedFileHash: *mut BYTE,
+    pub cbCalculatedFileHash: DWORD,
+    pub pcCatalogContext: PCCTL_CONTEXT,
+    pub hCatAdmin: HCATADMIN,
+}
+impl Default for WINTRUST_CATALOG_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_CERT_INFO {
+    pub cbStruct: DWORD,
+    pub pcwszDisplayName: windows_core::PCWSTR,
+    pub psCertContext: *mut CERT_CONTEXT,
+    pub chStores: DWORD,
+    pub pahStores: *mut HCERTSTORE,
+    pub dwFlags: DWORD,
+    pub psftVerifyAsOf: *mut FILETIME,
+}
+impl Default for WINTRUST_CERT_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_DATA {
+    pub cbStruct: DWORD,
+    pub pPolicyCallbackData: LPVOID,
+    pub pSIPClientData: LPVOID,
+    pub dwUIChoice: DWORD,
+    pub fdwRevocationChecks: DWORD,
+    pub dwUnionChoice: DWORD,
+    pub Anonymous: WINTRUST_DATA_0,
+    pub dwStateAction: DWORD,
+    pub hWVTStateData: HANDLE,
+    pub pwszURLReference: *mut WCHAR,
+    pub dwProvFlags: DWORD,
+    pub dwUIContext: DWORD,
+    pub pSignatureSettings: *mut WINTRUST_SIGNATURE_SETTINGS,
+}
+impl Default for WINTRUST_DATA {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub union WINTRUST_DATA_0 {
+    pub pFile: *mut WINTRUST_FILE_INFO,
+    pub pCatalog: *mut WINTRUST_CATALOG_INFO,
+    pub pBlob: *mut WINTRUST_BLOB_INFO,
+    pub pSgnr: *mut WINTRUST_SGNR_INFO,
+    pub pCert: *mut WINTRUST_CERT_INFO,
+    pub pDetachedSig: *mut WINTRUST_DETACHED_SIG_INFO,
+}
+impl Default for WINTRUST_DATA_0 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_DETACHED_SIG_BLOBS {
+    pub cbContentObject: LARGE_INTEGER,
+    pub pbContentObject: *mut BYTE,
+    pub cbSignatureObject: DWORD,
+    pub pbSignatureObject: *mut BYTE,
+}
+impl Default for WINTRUST_DETACHED_SIG_BLOBS {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_DETACHED_SIG_FILE_HANDLES {
+    pub hContentFile: HANDLE,
+    pub hSignatureFile: HANDLE,
+}
+impl Default for WINTRUST_DETACHED_SIG_FILE_HANDLES {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_DETACHED_SIG_INFO {
+    pub cbStruct: DWORD,
+    pub dwUnionChoice: DWORD,
+    pub Anonymous: WINTRUST_DETACHED_SIG_INFO_0,
+}
+impl Default for WINTRUST_DETACHED_SIG_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub union WINTRUST_DETACHED_SIG_INFO_0 {
+    pub pDetachedSigHandles: *mut WINTRUST_DETACHED_SIG_FILE_HANDLES,
+    pub pDetachedSigBlobs: *mut WINTRUST_DETACHED_SIG_BLOBS,
+}
+impl Default for WINTRUST_DETACHED_SIG_INFO_0 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_FILE_INFO {
+    pub cbStruct: DWORD,
+    pub pcwszFilePath: windows_core::PCWSTR,
+    pub hFile: HANDLE,
+    pub pgKnownSubject: *mut windows_core::GUID,
+}
+impl Default for WINTRUST_FILE_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_SGNR_INFO {
+    pub cbStruct: DWORD,
+    pub pcwszDisplayName: windows_core::PCWSTR,
+    pub psSignerInfo: *mut CMSG_SIGNER_INFO,
+    pub chStores: DWORD,
+    pub pahStores: *mut HCERTSTORE,
+}
+impl Default for WINTRUST_SGNR_INFO {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C, packed(8))]
+#[derive(Clone, Copy)]
+pub struct WINTRUST_SIGNATURE_SETTINGS {
+    pub cbStruct: DWORD,
+    pub dwIndex: DWORD,
+    pub dwFlags: DWORD,
+    pub cSecondarySigs: DWORD,
+    pub dwVerifiedSigIndex: DWORD,
+    pub pCryptoPolicy: PCERT_STRONG_SIGN_PARA,
+}
+impl Default for WINTRUST_SIGNATURE_SETTINGS {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DISPLAYCHANGE: i32 = 126;
@@ -8338,10 +8785,40 @@ impl Default for WNODE_HEADER_1 {
 }
 pub type WORD = u16;
 pub type WPARAM = usize;
+pub const WSS_GET_SECONDARY_SIG_COUNT: i32 = 2;
+pub const WSS_VERIFY_SPECIFIC: i32 = 1;
 pub const WS_EX_APPWINDOW: i32 = 262144;
 pub const WS_EX_NOACTIVATE: i32 = 134217728;
 pub const WS_MINIMIZE: i32 = 536870912;
 pub const WS_POPUP: u32 = 2147483648;
+pub const WTD_CHOICE_FILE: i32 = 1;
+pub const WTD_REVOKE_NONE: i32 = 0;
+pub const WTD_STATEACTION_CLOSE: i32 = 2;
+pub const WTD_STATEACTION_VERIFY: i32 = 1;
+pub const WTD_UI_NONE: i32 = 2;
+pub const X509_ASN_ENCODING: i32 = 1;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct _CRYPTOAPI_BLOB {
+    pub cbData: DWORD,
+    pub pbData: *mut BYTE,
+}
+impl Default for _CRYPTOAPI_BLOB {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct _CTL_USAGE {
+    pub cUsageIdentifier: DWORD,
+    pub rgpszUsageIdentifier: *mut windows_core::PSTR,
+}
+impl Default for _CTL_USAGE {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct _EVENT_TRACE_LOGFILEW {
@@ -8388,3 +8865,4 @@ impl Default for _EVENT_TRACE_LOGFILEW_1 {
     }
 }
 pub type _TDH_IN_TYPE = i32;
+pub type size_t = usize;

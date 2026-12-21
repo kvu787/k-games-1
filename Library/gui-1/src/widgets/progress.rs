@@ -1,9 +1,6 @@
-// WinUI's ProgressBar and ProgressRing: how far something has come, or that
-// it's going on for a time no one knows, with their indeterminate
-// animations' timing. Those move because their motion is what says that the
-// work goes on and the program isn't frozen; apart from a text field's
-// blinking caret, nothing else in the library animates. A determinate one
-// shows its value as it is, without easing to it.
+// WinUI's ProgressBar and ProgressRing, whose value is a fraction, or None
+// while how long is unknown. They move, unlike the rest of the library, as
+// their motion says that the work goes on.
 
 use crate::core::tree::{Draw, Widget};
 use crate::design::controls::{
@@ -12,8 +9,6 @@ use crate::design::controls::{
 };
 use crate::drawing::geometry::Rect;
 
-// A progress bar across its rectangle's middle: `Some` fraction from 0 to 1,
-// or None while how long is unknown.
 pub struct ProgressBar {
     value: Option<f32>,
 }
@@ -46,9 +41,7 @@ impl<M: 'static> Widget<M> for ProgressBar {
                 }
             }
             None => {
-                // Two indicators chase each other across, every 2 seconds:
-                // one 0.4 wide from -0.4 to 1.2 over 1.5 seconds, and one 0.6
-                // wide from -0.9 to 0.996, from 0.75 seconds to 2.
+                // WinUI's two indicators, in widths of the bar.
                 let cycle = (time % 2.0) as f32;
                 let width = rect.width;
                 let first = -0.4 + 1.6 * PROGRESS_BAR_CURVE.ease((cycle / 1.5).min(1.0));
@@ -64,8 +57,6 @@ impl<M: 'static> Widget<M> for ProgressBar {
     }
 }
 
-// A progress ring, centered in its rectangle: `Some` fraction, or None
-// while how long is unknown.
 pub struct ProgressRing {
     value: Option<f32>,
     size: f32,
@@ -79,7 +70,6 @@ impl ProgressRing {
         }
     }
 
-    // Its diameter.
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
         self
@@ -100,14 +90,11 @@ impl<M: 'static> Widget<M> for ProgressRing {
         let theme = painter.theme();
         match self.value {
             Some(value) => {
-                // Its track is ProgressRingBackgroundThemeBrush, which is
-                // transparent; the arc is all that shows.
+                // WinUI's track is transparent.
                 painter.arc(center, radius, stroke, 0.0, std::f32::consts::TAU * value.clamp(0.0, 1.0), theme.accent);
             }
             None => {
-                // Over 2 seconds the ring turns 900 degrees; in the first
-                // second its head runs half way round, and in the next its
-                // tail catches up.
+                // Its head runs half way round, and then its tail catches up.
                 let cycle = (time % 2.0) as f32;
                 let (half, t) = if cycle < 1.0 { (0, cycle) } else { (1, cycle - 1.0) };
                 let eased = PROGRESS_RING_CURVE.ease(t);

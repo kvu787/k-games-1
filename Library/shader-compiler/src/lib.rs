@@ -1,10 +1,8 @@
-// Compiles HLSL to DXIL with dxc.exe from the newest installed Windows SDK,
-// for build scripts and tests, so that no crate is needed for it.
+// Compiles HLSL to DXIL with dxc.exe from the newest installed Windows SDK.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Picks dxc.exe from the newest installed Windows SDK.
 pub fn find_dxc() -> PathBuf {
     let bin = PathBuf::from(r"C:\Program Files (x86)\Windows Kits\10\bin");
     let mut candidates: Vec<PathBuf> = std::fs::read_dir(&bin)
@@ -19,9 +17,8 @@ pub fn find_dxc() -> PathBuf {
         .expect("dxc.exe not found; install the Windows SDK")
 }
 
-// Compiles one entry point of `source` into `output`. `arguments` go to dxc
-// before the source, like ["-D", "COUNT=3", "-O3"]. Fails with what dxc
-// wrote, like the line of a mistake in the shader.
+// `arguments` go to dxc before the source, like ["-D", "COUNT=3", "-O3"]. Fails
+// with what dxc wrote.
 pub fn compile(
     source: &Path,
     entry_point: &str,
@@ -49,18 +46,15 @@ pub fn compile(
     }
 }
 
-// For build scripts: has Cargo run the build script again when anything in
-// the shader's folder changes, which covers the files it includes from there.
+// For build scripts. It covers the files that the shader includes from its
+// folder.
 pub fn rerun_if_changed(source: &Path) {
     let folder = source.parent().unwrap_or(source);
     println!("cargo::rerun-if-changed={}", folder.display());
 }
 
-// For build scripts: compiles the VSMain and PSMain of `source` for Shader
-// Model 6.0, into `<name>Vertex.cso` and `<name>Pixel.cso` in the build
-// script's OUT_DIR, for the crate to embed with include_bytes!, and has Cargo
-// run the build script again when the shader's folder changes. Panics with
-// what dxc wrote if it fails.
+// For build scripts: compiles VSMain and PSMain into `<name>Vertex.cso` and
+// `<name>Pixel.cso` in OUT_DIR.
 pub fn build_vertex_and_pixel(source: &Path, arguments: &[&str], name: &str) {
     rerun_if_changed(source);
     let output_directory = PathBuf::from(std::env::var("OUT_DIR").unwrap());

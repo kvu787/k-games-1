@@ -1,7 +1,3 @@
-// MeshModeler's files: a document's JSON keeps its mesh and paints; Save as,
-// Open and New go through their dialogs, which ask before changes are lost;
-// and files that are wrong say what's wrong with them.
-
 use std::path::{Path, PathBuf};
 
 use gui_1::{Event, Headless, Key, Modifiers};
@@ -66,8 +62,6 @@ fn names_are_checked_for_what_windows_forbids() {
     }
 }
 
-// A mesh that from_json would reject must not be written: save says what's
-// wrong instead of losing the model to a file that can't be opened.
 #[test]
 fn a_broken_mesh_refuses_to_save() {
     let folder = folder("Broken");
@@ -80,10 +74,8 @@ fn a_broken_mesh_refuses_to_save() {
     assert!(std::fs::read_dir(&folder).unwrap().next().is_none(), "nothing was written");
 }
 
-// Saving and exporting write a new file that takes the old one's place,
-// rather than writing into the old one, so that a write that fails part of
-// the way leaves the last good save whole: a hard link to the old file keeps
-// what it had. Nothing else is left beside them.
+// A hard link to the old file keeps what it had only if the save replaced the
+// file, which is what leaves the last save whole if one fails.
 #[test]
 fn saving_and_exporting_replace_the_old_file_rather_than_writing_into_it() {
     let folder = folder("Replace");
@@ -113,17 +105,13 @@ fn save_as_open_and_new_go_through_their_dialogs() {
     let folder = folder("Dialogs");
     let mut app = Headless::new(Modeler::new(folder.clone()));
     app.frames(2);
-    // An untitled model asks for a name.
     app.key(Key::A);
     app.key_with(Modifiers::CONTROL, Key::S);
     assert_eq!(app.program.prompt.map(|prompt| prompt.name()), Some("SaveAs"));
-    // A name that can't be a file's says so, and stays open.
     app.program.name_draft = "a/b".to_string();
     app.click("SaveAs/Primary");
     assert!(app.program.prompt_error.as_deref().unwrap().contains("can't be empty"));
     assert_eq!(app.program.prompt.map(|prompt| prompt.name()), Some("SaveAs"));
-    // Nor can the name that the dialog starts with, which a model without a
-    // name has: Save would ask for a name again, every time.
     assert_eq!(app.program.document.name, document::UNTITLED);
     app.program.name_draft = document::UNTITLED.to_string();
     app.click("SaveAs/Primary");
@@ -137,7 +125,6 @@ fn save_as_open_and_new_go_through_their_dialogs() {
     assert_eq!(app.program.document.name, "Box");
     assert!(!app.program.document.dirty);
 
-    // Ctrl+S saves under its name, without asking.
     app.key_with(Modifiers::ALT, Key::A);
     let center = app.program.view.center();
     app.click_point(center);
@@ -150,7 +137,6 @@ fn save_as_open_and_new_go_through_their_dialogs() {
     let saved = Document::open(&folder, "Box").unwrap();
     assert_eq!(saved.mesh.faces.len(), 10);
 
-    // New with changes asks first; Cancel keeps them.
     app.key_with(Modifiers::ALT, Key::A);
     app.key_with(Modifiers::CONTROL, Key::N);
     assert_eq!(app.program.prompt.map(|prompt| prompt.name()), Some("Unsaved"));
@@ -161,7 +147,6 @@ fn save_as_open_and_new_go_through_their_dialogs() {
     assert_eq!(app.program.document.name, document::UNTITLED);
     assert_eq!(app.program.document.mesh.faces.len(), 6);
 
-    // Open lists the saved models, and opens the one picked.
     app.key_with(Modifiers::CONTROL, Key::O);
     assert_eq!(app.program.prompt.map(|prompt| prompt.name()), Some("OpenModel"));
     assert_eq!(app.program.saved_names, vec!["Box".to_string()]);
@@ -170,7 +155,6 @@ fn save_as_open_and_new_go_through_their_dialogs() {
     assert_eq!(app.program.document.mesh.faces.len(), 10);
     assert!(app.program.prompt.is_none());
 
-    // Export writes an OBJ file beside the model.
     app.key_with(Modifiers::CONTROL, Key::E);
     let obj = std::fs::read_to_string(folder.join("Box.obj")).unwrap();
     assert_eq!(obj.lines().filter(|line| line.starts_with("f ")).count(), 10);
@@ -187,15 +171,13 @@ fn saving_an_untitled_model_from_the_unsaved_dialog_asks_for_its_name_then_goes_
     assert_eq!(app.program.prompt.map(|prompt| prompt.name()), Some("SaveAs"));
     app.program.name_draft = "First".to_string();
     app.click("SaveAs/Primary");
-    // Saved, then new, as asked.
     assert!(folder.join("First.json").is_file());
     assert_eq!(app.program.document.name, document::UNTITLED);
     assert!(app.program.prompt.is_none());
 }
 
-// A document counts its versions from 1, so one that Open or New brings may
-// be at the version of the one it replaces. The view still draws the new
-// one, on the frame that brought it.
+// Each document counts its versions from 1, so the new one may be at the
+// version of the one that it replaces.
 #[test]
 fn the_view_draws_the_model_that_open_or_new_brings_on_its_frame() {
     let folder = folder("Redrawn");
@@ -217,7 +199,6 @@ fn the_view_draws_the_model_that_open_or_new_brings_on_its_frame() {
     assert_eq!(app.program.scene.triangles.indices.len(), 12 * 8 * 2 * 3);
     app.release();
 
-    // And back to a cube, with New, on the frame that its key goes down.
     app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::N)]);
     assert_eq!(app.program.document.name, document::UNTITLED);
     assert_eq!(app.program.document.version, version);
@@ -226,9 +207,6 @@ fn the_view_draws_the_model_that_open_or_new_brings_on_its_frame() {
     app.send(&[Event::KeyReleased(Key::N), Event::KeyReleased(Key::CONTROL)]);
 }
 
-// Ctrl+S while a paint's name is typed in records the rename as its step of
-// the history before it saves, so leaving the name afterwards records
-// nothing more, and the model stays saved.
 #[test]
 fn saving_while_a_paint_is_renamed_leaves_the_model_saved() {
     let folder = folder("RenameThenSave");
@@ -243,7 +221,6 @@ fn saving_while_a_paint_is_renamed_leaves_the_model_saved() {
     let renamed = app.program.document.paints[0].name.clone();
     assert!(renamed.ends_with('x'), "{renamed}");
     assert_eq!(Document::open(&folder, "Named").unwrap().paints[0].name, renamed);
-    // Leaving the name records nothing more.
     app.click("Paint/Hex");
     assert!(!app.program.document.dirty);
     assert!(app.program.paint_edit.is_none());

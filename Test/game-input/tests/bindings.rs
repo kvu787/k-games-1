@@ -1,26 +1,15 @@
-// Library/gameinput-bindings-raw: that its bindings are laid out as the header
-// lays out GameInput's structs and vtables, and that they read what
-// GameInput's devices say about themselves, through the shapes that
-// windows-bindgen's rules give them, as Library/gui-1's devices read it.
-// KGames doesn't build without GameInput 4.1.327, so these run where it's
-// installed.
-
 use core::ffi::c_void;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use gameinput_bindings_raw::*;
 
-// Whether a type has the size and alignment that MSVC gives it.
 const fn laid_out<T>(size: usize, align: usize) -> bool {
     size_of::<T>() == size && align_of::<T>() == align
 }
 
-// The size and alignment of the structs that KGames reads, in the v4 header,
-// and in the Windows SDK's windef.h for APP_LOCAL_DEVICE_ID, as MSVC compiles
-// them for x64, and the interfaces' method counts, with IUnknown's three, so
-// that a field or slot missed or added in the .rdl files fails the tests'
-// build.
+// As MSVC compiles the v4 header, and the Windows SDK's windef.h, for x64. The
+// interfaces' method counts include IUnknown's three.
 const _: () = {
     assert!(laid_out::<APP_LOCAL_DEVICE_ID>(32, 1));
     assert!(laid_out::<GameInputGamepadInfo>(116, 4));
@@ -37,21 +26,18 @@ const _: () = {
     assert!(size_of::<IGameInputReading_Vtbl>() == (3 + 21) * size_of::<usize>());
 };
 
-// What a method writes through the pointer that it's given.
 fn written<T: Default>(write: impl FnOnce(*mut T)) -> T {
     let mut value = T::default();
     write(&mut value);
     value
 }
 
-// A name or a path, which a method writes as UTF-8 with a terminating zero,
-// into a buffer of the size that it's given.
+// Writes UTF-8 with a terminating zero.
 type Text = unsafe fn(&IGameInputDevice, u32, Option<*mut i8>) -> u32;
 
 #[test]
 fn devices_say_what_they_are() {
-    // GameInput calls back on a thread of its own, which pushes the devices
-    // through the context.
+    // GameInput calls back on a thread of its own.
     unsafe extern "system" fn on_connected(
         _: GameInputCallbackToken,
         context: *mut c_void,
@@ -67,8 +53,8 @@ fn devices_say_what_they_are() {
     }
     let connected: Mutex<Vec<IGameInputDevice>> = Mutex::new(Vec::new());
 
-    // The callback reports the devices that are already connected, about
-    // 600 ms after GameInput starts.
+    // The callback reports the devices that are already connected, some time
+    // after GameInput starts.
     let (game_input, _runtime) = game_input::create().unwrap();
     let kinds = GameInputKindGamepad | GameInputKindKeyboard | GameInputKindMouse;
     let mut token = GameInputCallbackToken::default();
@@ -90,8 +76,7 @@ fn devices_say_what_they_are() {
     for device in &devices {
         unsafe {
             for (text, get) in [("name", IGameInputDevice::GetDisplayName as Text), ("PnP path", IGameInputDevice::GetPnpPath)] {
-                // Without a buffer, its size, then the text in a buffer of
-                // that size.
+                // Without a buffer, it gives the size.
                 let size = get(device, 0, None);
                 if size == 0 {
                     continue;
@@ -102,8 +87,6 @@ fn devices_say_what_they_are() {
                 assert!(std::str::from_utf8(&buffer[..buffer.len() - 1]).is_ok(), "the {text}: {buffer:?}");
                 paths += usize::from(text == "PnP path");
             }
-            // What the methods write through their pointers is the same each
-            // time.
             assert_eq!(written(|usage| device.GetUsage(usage)), written(|usage| device.GetUsage(usage)));
             assert_eq!(written(|version| device.GetHardwareVersion(version)), written(|version| device.GetHardwareVersion(version)));
             assert_eq!(written(|version| device.GetFirmwareVersion(version)), written(|version| device.GetFirmwareVersion(version)));
@@ -114,7 +97,7 @@ fn devices_say_what_they_are() {
             let mut mouse = GameInputMouseInfo::default();
             assert_eq!(device.GetMouseInfo(&mut mouse), supported & GameInputKindMouse != 0);
             // Slots further down the device's vtable, and the GameInput
-            // object's: a connected device's ID finds the same device.
+            // object's.
             assert!(device.IsConnected());
             let mut id = APP_LOCAL_DEVICE_ID::default();
             device.GetDeviceId(&mut id);
@@ -122,7 +105,6 @@ fn devices_say_what_they_are() {
             assert_eq!(game_input.FindDeviceFromId(&id).unwrap(), *device);
         }
     }
-    // Keyboards and mice are on a bus, so they have a path in Windows' device
-    // tree.
+    // Keyboards and mice are on a bus, so they have a path.
     assert!(paths > 0, "no device of {} has a PnP path", devices.len());
 }

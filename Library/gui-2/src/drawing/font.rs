@@ -1,67 +1,40 @@
-// The pixel font: its glyphs, as Font/glyphs.aseprite, in this crate's
-// folder, draws them, and Font/glyphs.txt, next to it, maps them to
-// characters. Every program on the library draws its text in it.
-//
-// glyphs.aseprite's grid layer marks a cell for each glyph, and its glyphs
-// layer draws them, each in its cell; its other layers, like the background,
-// are left out. The font finds the cells in the grid, rather than at fixed
-// places, so that the sheet can grow:
-//
-// - A row of cells is a run of the grid's rows of pixels with ink in them,
-//   and a cell is a run of columns of pixels with ink in them, in its row,
-//   from the first to the last of its rows with ink in those columns. So a
-//   cell's outline and the lines inside it, like the baseline, are one cell.
-//   A pixel has ink if it isn't wholly transparent.
-// - The cells are all the same size, which is a glyph's: the font is
-//   monospaced. The grid's lines are over the glyph's pixels, not around
-//   them, and the glyph is every pixel of the glyphs layer in its cell, with
-//   its alpha as its coverage.
-//
-// glyphs.txt's lines are the grid's rows of cells, top to bottom, and each
-// line's characters are its row's cells, left to right. Space has a cell,
-// which is blank. Every character without one, like tab, has the box: the
-// outline of a glyph's whole cell.
+// The pixel font: Font/glyphs.aseprite, whose cells Font/glyphs.txt maps to
+// characters. The cells are found in the grid layer, rather than at fixed
+// places, so that the sheet can grow: a row of cells is a run of rows of pixels
+// with ink, and a cell is a run of columns with ink in its row. Characters
+// without a cell have the box.
 
 use std::path::{Path, PathBuf};
 
 use aseprite::Canvas;
 
-// The layers of glyphs.aseprite that the font reads.
 pub const GRID_LAYER: &str = "grid";
 pub const GLYPHS_LAYER: &str = "glyphs";
 
-// The characters that the font has glyphs for: ASCII's.
 pub const CHARACTERS: usize = 128;
 
-// glyphs.aseprite, which draws the font.
 pub fn glyphs_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.aseprite")
 }
 
-// glyphs.txt, which maps its cells to characters.
 pub fn mapping_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.txt")
 }
 
-// Whether the mapping can give a character a cell: ASCII's printable
-// characters, from space to tilde, and tab.
 fn is_mappable(character: char) -> bool {
     character == '\t' || (' '..='~').contains(&character)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Font {
-    // A glyph's size, in the font's pixels.
     pub glyph_width: u32,
     pub glyph_height: u32,
-    // Each ASCII character's glyph: its coverage, from 0 to 255, a row at a
-    // time from the top.
+    // Each character's coverage, a row at a time from the top.
     glyphs: Vec<Vec<u8>>,
     // Whether each character has a cell of its own, rather than the box.
     own: Vec<bool>,
 }
 
-// A run of rows or columns, first and last.
 #[derive(Clone, Copy, Debug)]
 struct Run {
     first: u32,
@@ -74,7 +47,6 @@ impl Run {
     }
 }
 
-// The runs of trues.
 fn runs(values: impl Iterator<Item = bool>) -> Vec<Run> {
     let mut runs = Vec::new();
     let mut start = None;
@@ -96,15 +68,12 @@ fn runs(values: impl Iterator<Item = bool>) -> Vec<Run> {
     runs
 }
 
-// A cell of the grid: its columns and rows.
 #[derive(Clone, Copy, Debug)]
 struct Cell {
     columns: Run,
     rows: Run,
 }
 
-// The characters of each row of cells: the mapping's lines, which have to be
-// characters that the text can have, each once.
 fn rows_of_characters(mapping: &str) -> Result<Vec<Vec<u8>>, String> {
     let mut mapped = [false; CHARACTERS];
     let mut rows = Vec::new();
@@ -129,8 +98,6 @@ fn rows_of_characters(mapping: &str) -> Result<Vec<Vec<u8>>, String> {
 }
 
 impl Font {
-    // The font in the .aseprite file at the first path, mapped by the text
-    // file at the second.
     pub fn load(glyphs: &Path, mapping: &Path) -> Result<Font, String> {
         let grid = aseprite::load_layer(glyphs, GRID_LAYER)?;
         let ink = aseprite::load_layer(glyphs, GLYPHS_LAYER)?;
@@ -139,8 +106,6 @@ impl Font {
             .map_err(|error| format!("{} and {} have no font that can be read: {error}", glyphs.display(), mapping.display()))
     }
 
-    // The font in the cells of the grid layer, drawn by the glyphs layer,
-    // which the mapping's lines map to characters.
     pub fn from_sheet(grid: &Canvas, glyphs: &Canvas, mapping: &str) -> Result<Font, String> {
         if (grid.width, grid.height) != (glyphs.width, glyphs.height) {
             return Err(format!(
@@ -199,7 +164,6 @@ impl Font {
                 }
             }
         }
-        // Every pixel that the glyphs layer draws is in a cell.
         let mut in_cell = vec![false; (grid.width * grid.height) as usize];
         for cell in cells.iter().flatten() {
             for y in cell.rows.first..=cell.rows.last {
@@ -241,26 +205,21 @@ impl Font {
         })
     }
 
-    // A character's glyph: glyph_width × glyph_height coverage, from 0 to
-    // 255, a row at a time from the top. Bytes past ASCII have the box.
+    // Bytes past ASCII have DEL's, the box.
     pub fn glyph(&self, character: u8) -> &[u8] {
         &self.glyphs[usize::from(character).min(CHARACTERS - 1)]
     }
 
-    // Whether a character has a cell of its own, rather than the box. Space
-    // does: it's blank.
     pub fn has_own_glyph(&self, character: u8) -> bool {
         self.own.get(usize::from(character)).copied().unwrap_or(false)
     }
 
-    // The coverage of a pixel of a character's glyph.
     pub fn coverage(&self, character: u8, x: u32, y: u32) -> u8 {
         self.glyph(character)[(y * self.glyph_width + x) as usize]
     }
 
     // Every glyph side by side in one row, character c's from x = c ×
-    // glyph_width, as the renderer's texture has them: its width, height
-    // and coverage.
+    // glyph_width: the width, height and coverage.
     pub fn atlas(&self) -> (u32, u32, Vec<u8>) {
         let width = self.glyph_width * CHARACTERS as u32;
         let mut pixels = vec![0u8; (width * self.glyph_height) as usize];

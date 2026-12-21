@@ -1,8 +1,3 @@
-// Runs the benchmarks and prints their tables, and writes them as JSON if
-// asked. It has no window. See README.md.
-//
-//     Benchmarks [--filter <text>] [--quick] [--json <path>] [--list]
-
 use std::process::ExitCode;
 
 use benchmarks::memory::{table as memory_table, video_table};
@@ -60,7 +55,6 @@ fn run() -> Result<(), String> {
         process.private_commit as f64 / (1024.0 * 1024.0)
     );
     if let Some(path) = &options.json {
-        // Its folder, like target\Benchmarks, which nothing else makes.
         if let Some(folder) = std::path::Path::new(path).parent() {
             std::fs::create_dir_all(folder).map_err(|error| format!("Couldn't make {}: {error}", folder.display()))?;
         }

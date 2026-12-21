@@ -1,12 +1,3 @@
-// The program's window: borderless, over the whole display.
-//
-// 1. A window class says how every window of the class behaves: its window
-//    procedure, which handles its messages, its cursor, and its background.
-// 2. The window is one of the class, with no border or title bar, over the
-//    whole display.
-// 3. The main loop hands the window the messages that Windows sends it,
-//    with handle_messages, before every frame.
-
 use std::ptr::null_mut;
 
 use windows_bindings_raw::*;
@@ -17,8 +8,8 @@ const CLASS: PCWSTR = w!("MainWindow");
 
 const TITLE: PCWSTR = w!("GuiPrototype");
 
-// Opens the window over the area, and shows it. Without `activate`, it opens
-// beneath the other windows, without taking focus.
+// Without `activate`, the window opens beneath the others, without taking
+// focus.
 pub fn create(area: RECT, activate: bool) -> Result<HWND> {
     unsafe {
         let instance = GetModuleHandleW(PCWSTR::null());
@@ -26,13 +17,11 @@ pub fn create(area: RECT, activate: bool) -> Result<HWND> {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(window_procedure),
             hInstance: instance,
-            // Without one, the cursor keeps whatever shape it had when it
-            // came over the window, like a resize arrow.
+            // Without one, the cursor keeps the shape it had when it came over
+            // the window.
             hCursor: LoadCursorW(null_mut(), IDC_ARROW),
-            // What the window shows until the first frame is presented:
-            // Windows fills it with this brush, as DefWindowProcW handles
-            // WM_ERASEBKGND. Stock objects belong to Windows, so they're
-            // never deleted.
+            // Shown until the first frame is presented. Stock objects are never
+            // deleted.
             hbrBackground: GetStockObject(WHITE_BRUSH) as HBRUSH,
             lpszClassName: CLASS,
             ..Default::default()
@@ -41,8 +30,8 @@ pub fn create(area: RECT, activate: bool) -> Result<HWND> {
             return Err(Error::from_thread());
         }
 
-        // WS_POPUP: no border or title bar. WS_EX_APPWINDOW: a button on
-        // the taskbar. WS_EX_NOACTIVATE: clicks on it never give it focus.
+        // WS_EX_APPWINDOW gives it a taskbar button. With WS_EX_NOACTIVATE,
+        // clicks on it never give it focus.
         let mut extended_style = WS_EX_APPWINDOW as u32;
         if !activate {
             extended_style |= WS_EX_NOACTIVATE as u32;
@@ -68,8 +57,6 @@ pub fn create(area: RECT, activate: bool) -> Result<HWND> {
         if activate {
             let _ = ShowWindow(window, SW_SHOW);
         } else {
-            // Shown without taking focus, beneath the other windows, where it
-            // never covers them.
             let _ = ShowWindow(window, SW_SHOWNA);
             let flags = (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER) as u32;
             let _ = SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, flags);
@@ -78,9 +65,7 @@ pub fn create(area: RECT, activate: bool) -> Result<HWND> {
     }
 }
 
-// Hands the window procedure every message that's waiting, without waiting
-// for more, so the main loop goes on to draw the next frame. False once the
-// window is destroyed, which ends the main loop.
+// Handles the messages that are waiting. False once the window is destroyed.
 pub fn handle_messages() -> bool {
     unsafe {
         let mut message = MSG::default();
@@ -94,10 +79,7 @@ pub fn handle_messages() -> bool {
     true
 }
 
-// Handles each message that Windows sends the window. DefWindowProcW does
-// what windows do by default, like closing the window, which destroys it, on
-// WM_CLOSE: from Alt+F4, the taskbar button's Close window, or
-// RunInBackground.
+// DefWindowProcW destroys the window on WM_CLOSE.
 unsafe extern "system" fn window_procedure(
     window: HWND,
     message: u32,

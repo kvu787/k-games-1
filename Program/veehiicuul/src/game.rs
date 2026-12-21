@@ -1,12 +1,3 @@
-// The game: the document, which has the scenes and the vehicles, the models,
-// the car in the current scene, the camera, and what each frame's controls
-// do to them in Play. drawing.rs draws it, and the editors change the
-// document.
-//
-// The car starts behind the start line, and the player drives it around the
-// track. If it touches an edge of the road, it goes back to the start, at
-// rest, and so does switching to another vehicle or scene.
-
 use std::path::Path;
 
 use json::Value;
@@ -22,41 +13,34 @@ use crate::settings::GameSettings;
 use crate::track::{Shape, Track};
 use crate::vehicles::Vehicle;
 
-// After the car is put back at the start, the controls don't move it for
-// this long, so that the player can let go of the stick first.
+// For this many seconds after the car is put at the start, the controls don't
+// move it, so that the player can let go first.
 pub const PAUSE: f64 = 0.35;
-// The longest that the car moves in one frame, in seconds, so that a frame
-// that comes late, like after the window was minimized, doesn't carry it
-// far. Each frame moves it by its own time, the time since the frame
-// before, in one drive: no fixed steps, which a frame would hold a varying
-// number of, and which would make the car judder.
+// The longest that the car moves in one frame, in seconds, for a frame that
+// comes late. Each frame moves the car once, by the frame's own time: fixed
+// steps would fit a varying number in each frame, and the car would judder.
 pub const LONGEST_FRAME: f64 = 0.1;
 
 pub struct Game {
     pub document: Document,
     pub models: Models,
     pub dead_zones: DeadZones,
-    // The current scene's and the vehicle's indices.
     pub scene: usize,
     pub vehicle: usize,
     pub car: Car,
     pub camera: Camera,
-    // How many times the car touched an edge, since the game started.
     pub crashes: u32,
     pub show_card: bool,
-    // When the car was last put at the start, and the last frame's time, in
-    // seconds.
+    // In seconds.
     restarted: f64,
     last: Option<f64>,
-    // The current scene's track's shape, and the track it's of.
     shape: Shape,
     shape_of: Track,
 }
 
 impl Game {
-    // The game, in the scene and with the vehicle that the settings name,
-    // or the first of each, with a notice about Settings.json, if they name
-    // none.
+    // Starts in the first scene or with the first vehicle, with a notice, if
+    // the settings name one that isn't there.
     pub fn new(document: Document, models: Models, settings: &GameSettings, notices: &mut Vec<String>) -> Game {
         let scene = document
             .scenes
@@ -100,7 +84,6 @@ impl Game {
         game
     }
 
-    // The game with the scenes, vehicles and models in `folder`.
     pub fn load(folder: &Path, settings: &GameSettings, notices: &mut Vec<String>) -> Result<Game, String> {
         let models = Models::load(&folder.join("Models"))?;
         let document = Document::load(folder, &models)?;
@@ -119,7 +102,6 @@ impl Game {
         self.current_vehicle().footprint
     }
 
-    // The current scene's track's shape, made again if the track changed.
     pub fn shape(&mut self) -> &Shape {
         let track = &self.document.scenes[self.scene].track;
         if *track != self.shape_of {
@@ -129,20 +111,18 @@ impl Game {
         &self.shape
     }
 
-    // The shape as of the last call to shape.
+    // As of the last call to `shape`.
     pub fn last_shape(&self) -> &Shape {
         &self.shape
     }
 
-    // The height of the camera's view before the player zooms it: the
-    // scene's, or the nearest that Play's views can be.
+    // The camera's height before the player zooms.
     pub fn default_height(&self) -> f64 {
         let scene = self.current_scene();
         let height = if self.camera.follow { scene.follow_height } else { scene.camera_height };
         height.clamp(camera::LOWEST, camera::HIGHEST)
     }
 
-    // Where the camera looks, on the ground.
     pub fn camera_center(&self) -> [f64; 2] {
         if self.camera.follow {
             self.car.position
@@ -151,20 +131,16 @@ impl Game {
         }
     }
 
-    // Whether the controls can't move the car yet, as it was just put back
-    // at the start.
     pub fn paused(&self) -> bool {
         self.last.is_some_and(|last| last - self.restarted <= PAUSE)
     }
 
-    // Starts the game's clock again at `seconds`, after time that it didn't
-    // run, like in an editor, so that its next frame moves it by that frame's
-    // own time, not by the time away.
+    // Restarts the clock after time that the game didn't run, so that the next
+    // frame moves the car by its own time only.
     pub fn resume(&mut self, seconds: f64) {
         self.last = Some(seconds);
     }
 
-    // Puts the car on the start, at rest, at `seconds`.
     pub fn put_at_start(&mut self, seconds: f64) {
         let start = self.current_scene().track.start;
         self.car = Car {
@@ -175,23 +151,19 @@ impl Game {
         self.restarted = seconds;
     }
 
-    // Goes to a scene, from the start.
     pub fn go_to_scene(&mut self, scene: usize, seconds: f64) {
         self.scene = scene.min(self.document.scenes.len() - 1);
         self.camera.height = self.default_height();
         self.put_at_start(seconds);
     }
 
-    // Keeps the indices in the document, after an editor changed it.
     pub fn keep_in_document(&mut self) {
         self.scene = self.scene.min(self.document.scenes.len() - 1);
         self.vehicle = self.vehicle.min(self.document.vehicles.list.len() - 1);
     }
 
-    // Puts in the document that an undo or a redo brings back, and returns
-    // the one it replaces. If the scene or the vehicle is another one in it,
-    // that's a switch to it, which puts the car back at the start, at
-    // `seconds`, as switching does.
+    // For undo and redo. If the document brings back another scene or vehicle,
+    // the car goes back to the start. Returns the document it replaces.
     pub fn replace_document(&mut self, document: Document, seconds: f64) -> Document {
         let scene = self.current_scene().name.clone();
         let vehicle = self.current_vehicle().name.clone();
@@ -205,10 +177,8 @@ impl Game {
         replaced
     }
 
-    // Moves the game to a frame's time, `seconds`, with its controls. A tick
-    // of no time, at the time of the last, moves nothing, as the steps of a
-    // frame before its last are, but the controls that do something once,
-    // like a restart, still do it.
+    // A frame's steps before its last come at the time of the last frame, so
+    // they move nothing, but what a control does once, like a restart, happens.
     pub fn update(&mut self, controls: &Controls, seconds: f64) {
         let step = self.last.map_or(0.0, |last| (seconds - last).clamp(0.0, LONGEST_FRAME));
         self.last = Some(seconds);
@@ -250,7 +220,6 @@ impl Game {
         }
     }
 
-    // What scripts save and check about Play.
     pub fn state(&self) -> Vec<(&'static str, Value)> {
         vec![
             ("Scene", self.current_scene().name.clone().into()),

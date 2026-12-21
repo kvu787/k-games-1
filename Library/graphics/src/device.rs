@@ -1,31 +1,22 @@
-// The GPU: its adapter, device, command queue and fence, and a command list
-// for setup work, like copying meshes into GPU memory.
-
 use std::ptr::null_mut;
 
 use windows_api::{check_handle, create};
 use windows_bindings_raw::*;
 use windows_core::{Error, Interface, PCWSTR, Result};
 
-// Which GPU draws.
 #[derive(Clone, Copy, Debug)]
 pub enum AdapterChoice {
-    // The GPU that the monitor is an output of. On a laptop whose screen is
-    // wired to the integrated GPU, drawing with the discrete one would add a
-    // copy between the GPUs to every frame, and keep Windows from flipping
-    // frames straight to the screen.
+    // The GPU that the monitor is an output of. Another one would add a copy
+    // between GPUs to every frame, and keep Windows from flipping frames
+    // straight to the screen.
     Monitor(HMONITOR),
-    // The fastest hardware GPU, or WARP if there's none, like for tests.
+    // Or WARP, if no hardware GPU works.
     HighPerformance,
-    // Microsoft's software rasterizer.
     Warp,
 }
 
-// Where the GPU's scheduler puts the process's work among other processes'.
-// Windows' job objects can't limit the GPU, so a process that must stay out
-// of a game's way lowers its own priority: RunLightly asks for Idle through
-// KGAMES_GPU_PRIORITY, which Gpu::new reads, for coding agents' tests and
-// test runs while someone plays a game, whose frames then go first.
+// The process's GPU scheduling priority. Windows' job objects can't limit the
+// GPU, so RunLightly lowers this through KGAMES_GPU_PRIORITY.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GpuPriority {
     Idle,
@@ -36,7 +27,6 @@ pub enum GpuPriority {
 }
 
 impl GpuPriority {
-    // The priority of the name, like "Idle".
     pub fn from_name(name: &str) -> Option<GpuPriority> {
         match name {
             "Idle" => Some(GpuPriority::Idle),
@@ -48,7 +38,6 @@ impl GpuPriority {
         }
     }
 
-    // What KGAMES_GPU_PRIORITY asks for, or Normal when it's unset.
     pub fn from_environment() -> Result<GpuPriority> {
         match std::env::var("KGAMES_GPU_PRIORITY") {
             Err(_) => Ok(GpuPriority::Normal),
@@ -72,14 +61,12 @@ impl GpuPriority {
     }
 }
 
-// Sets where the GPU's scheduler puts this process's work, for every device
-// it has and makes. Raising it above Normal needs a privilege that only
-// administrators have.
+// Applies to every device of the process. Above Normal needs administrator
+// rights.
 pub fn set_gpu_priority(priority: GpuPriority) -> Result<()> {
     unsafe { D3DKMTSetProcessSchedulingPriorityClass(GetCurrentProcess(), priority.class()) }.ok()
 }
 
-// Where the GPU's scheduler puts this process's work now.
 pub fn gpu_priority() -> Result<GpuPriority> {
     let mut class = D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL;
     unsafe { D3DKMTGetProcessSchedulingPriorityClass(GetCurrentProcess(), &mut class) }.ok()?;
@@ -89,9 +76,7 @@ pub fn gpu_priority() -> Result<GpuPriority> {
         .unwrap_or(GpuPriority::Normal))
 }
 
-// What a GPU memory segment holds for this process: the bytes of it that the
-// process has reserved, and the bytes that the GPU's scheduler is letting it
-// have, which depends on what else is running.
+// In bytes. The budget is what the GPU's scheduler lets the process have.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VideoMemory {
     pub used: u64,
@@ -99,9 +84,11 @@ pub struct VideoMemory {
 }
 
 pub struct Gpu {
+    // First, as NVIDIA asks for it to go before the device, queue and factory.
+    streamline: Option<Streamlined>,
+    // The program's own, not Streamline's proxies.
     pub factory: IDXGIFactory6,
     pub adapter: IDXGIAdapter1,
-    // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub name: String,
     pub device: ID3D12Device,
     pub queue: ID3D12CommandQueue,
@@ -110,14 +97,23 @@ pub struct Gpu {
     last_signal: u64,
     setup_allocator: ID3D12CommandAllocator,
     setup_list: ID3D12GraphicsCommandList,
-    // With the debug layer, which only debug builds turn on.
     info_queue: Option<ID3D12InfoQueue>,
 }
 
 impl Gpu {
     pub fn new(choice: AdapterChoice) -> Result<Self> {
-        // Before the device, so that the GPU's scheduler has the priority
-        // for all of the process's devices.
+        Self::make(choice, None)
+    }
+
+    // Streamline must start before the factory and the device are made. It has
+    // one session for a process at a time, so this waits for another Gpu's to
+    // end.
+    pub fn with_streamline(choice: AdapterChoice) -> Result<Self> {
+        let session = streamline::Session::start().map_err(streamline_error)?;
+        Self::make(choice, Some(session))
+    }
+
+    fn make(choice: AdapterChoice, session: Option<streamline::Session>) -> Result<Self> {
         let priority = GpuPriority::from_environment()?;
         if priority != GpuPriority::Normal {
             set_gpu_priority(priority)?;
@@ -134,10 +130,13 @@ impl Gpu {
                 .trim_end_matches('\0')
                 .to_string();
 
-            let queue: ID3D12CommandQueue = device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
-                Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
-                ..Default::default()
-            })?;
+            let streamline = session
+                .map(|session| Streamlined::new(session, &factory, description.AdapterLuid, &device))
+                .transpose()?;
+            let queue: ID3D12CommandQueue = match &streamline {
+                Some(streamlined) => streamlined.session.native(&streamlined.queue).map_err(streamline_error)?,
+                None => device.CreateCommandQueue(&QUEUE)?,
+            };
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
             let fence_event = CreateEventW(null_mut(), false.into(), false.into(), PCWSTR::null());
             check_handle(fence_event)?;
@@ -149,6 +148,7 @@ impl Gpu {
 
             let info_queue = if debug { device.cast::<ID3D12InfoQueue>().ok() } else { None };
             Ok(Self {
+                streamline,
                 factory,
                 adapter,
                 name,
@@ -164,11 +164,41 @@ impl Gpu {
         }
     }
 
-    // How much GPU memory this process has reserved, and how much the GPU's
-    // scheduler is letting it have, for both of the GPU's segments: local,
-    // which on a discrete GPU is its own memory, and non-local, which is
-    // system memory that it reads across PCIe. Every committed resource
-    // counts, and so does what the driver allocates for the process.
+    pub fn streamline(&self) -> Option<&streamline::Session> {
+        self.streamline.as_ref().map(|streamlined| &streamlined.session)
+    }
+
+    // Or why there's none. On a GPU that isn't NVIDIA's, Streamline has Reflex,
+    // but no low latency mode (see streamline::State).
+    pub fn reflex(&self) -> std::result::Result<&streamline::Reflex, String> {
+        let streamlined = self.streamline.as_ref().ok_or("The GPU has no Streamline session.")?;
+        match &streamlined.no_reflex {
+            Some(why) => Err(why.clone()),
+            None => streamlined.session.reflex().ok_or_else(|| "Streamline didn't find Reflex.".to_string()),
+        }
+    }
+
+    // Only swap chains are made with Streamline's proxies.
+    pub(crate) fn swap_chain_factory(&self) -> &IDXGIFactory6 {
+        self.streamline.as_ref().map_or(&self.factory, |streamlined| &streamlined.factory)
+    }
+
+    pub(crate) fn swap_chain_queue(&self) -> &ID3D12CommandQueue {
+        self.streamline.as_ref().map_or(&self.queue, |streamlined| &streamlined.queue)
+    }
+
+    // The object behind one of Streamline's proxies, for the calls that
+    // Streamline doesn't hook.
+    pub(crate) fn native<T: Interface>(&self, object: &T) -> Result<T> {
+        match &self.streamline {
+            Some(streamlined) => streamlined.session.native(object).map_err(streamline_error),
+            None => Ok(object.clone()),
+        }
+    }
+
+    // Of the local segment, a discrete GPU's own memory, and the non-local one,
+    // system memory that it reads across PCIe. Includes the driver's
+    // allocations for the process.
     pub fn video_memory(&self) -> Result<[VideoMemory; 2]> {
         let adapter = self.adapter.cast::<IDXGIAdapter3>()?;
         let mut segments = [VideoMemory::default(); 2];
@@ -183,21 +213,18 @@ impl Gpu {
         Ok(segments)
     }
 
-    // The fence that `signal` has the queue signal, for what waits on its
-    // own, like the presenter as it goes.
     pub(crate) fn fence(&self) -> ID3D12Fence {
         self.fence.clone()
     }
 
-    // Has the queue signal the fence once the GPU finishes all the work
-    // submitted so far, and returns the value that it will signal.
+    // Returns the fence value that the queue signals once the GPU finishes all
+    // the work submitted so far.
     pub fn signal(&mut self) -> Result<u64> {
         self.last_signal += 1;
         unsafe { self.queue.Signal(&self.fence, self.last_signal).ok()? };
         Ok(self.last_signal)
     }
 
-    // The newest value that the GPU has signaled.
     pub fn completed(&self) -> u64 {
         unsafe { self.fence.GetCompletedValue() }
     }
@@ -206,7 +233,6 @@ impl Gpu {
         self.completed() >= value
     }
 
-    // Blocks until the GPU has signaled the value.
     pub fn wait_for(&self, value: u64) -> Result<()> {
         if self.is_complete(value) {
             return Ok(());
@@ -218,15 +244,12 @@ impl Gpu {
         Ok(())
     }
 
-    // Blocks until the GPU has finished everything submitted so far.
     pub fn flush(&mut self) -> Result<()> {
         let value = self.signal()?;
         self.wait_for(value)
     }
 
-    // Records commands with `record`, runs them, and waits for the GPU to
-    // finish them, so that whatever they read, like an upload buffer, can go
-    // right after. For setup, not for frames.
+    // Runs setup work, and waits for it, so what it reads can go right after.
     pub fn run(&mut self, record: impl FnOnce(&ID3D12GraphicsCommandList)) -> Result<()> {
         unsafe {
             self.setup_allocator.Reset().ok()?;
@@ -241,9 +264,8 @@ impl Gpu {
         Ok(())
     }
 
-    // Writes what the debug layer reported since the last call to standard
-    // error, and returns how many were errors. Without the debug layer, it
-    // has nothing to report.
+    // Writes the debug layer's new messages to standard error, and returns how
+    // many were errors.
     pub fn report_messages(&self) -> usize {
         let Some(queue) = &self.info_queue else {
             return 0;
@@ -255,7 +277,7 @@ impl Gpu {
                 if queue.GetMessage(index, None, &mut length).is_err() || length == 0 {
                     continue;
                 }
-                // D3D12_MESSAGE is followed by its description in one allocation.
+                // The message's text follows D3D12_MESSAGE in one allocation.
                 let mut bytes = vec![0u64; length.div_ceil(8)];
                 let message = bytes.as_mut_ptr() as *mut D3D12_MESSAGE;
                 if queue.GetMessage(index, Some(message), &mut length).is_err() {
@@ -286,7 +308,6 @@ impl Gpu {
 
 impl Drop for Gpu {
     fn drop(&mut self) {
-        // Nothing may still use what the GPU's objects hold.
         let _ = self.flush();
         unsafe {
             let _ = CloseHandle(self.fence_event);
@@ -294,17 +315,54 @@ impl Drop for Gpu {
     }
 }
 
-// A process makes its devices one at a time: in a debug build, DXGI's
-// factory, made with its debug layer, failed now and then with
-// DXGI_ERROR_INVALID_CALL while another thread made a device, as tests do,
-// each on a thread of its own. And it turns D3D12's debug layer on once,
-// before its first device, as D3D12 removes the devices that exist when the
-// debug layer is turned on.
+const QUEUE: D3D12_COMMAND_QUEUE_DESC = D3D12_COMMAND_QUEUE_DESC {
+    Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
+    Priority: 0,
+    Flags: 0,
+    NodeMask: 0,
+};
+
+fn streamline_error(message: String) -> Error {
+    Error::new(E_FAIL, message)
+}
+
+// The proxies go before the session, as fields drop in order. A proxy queue
+// points to the proxy device without holding it.
+struct Streamlined {
+    factory: IDXGIFactory6,
+    queue: ID3D12CommandQueue,
+    _device: ID3D12Device,
+    no_reflex: Option<String>,
+    session: streamline::Session,
+}
+
+impl Streamlined {
+    fn new(mut session: streamline::Session, factory: &IDXGIFactory6, adapter: LUID, device: &ID3D12Device) -> Result<Streamlined> {
+        let no_reflex = [streamline::sl::FEATURE_REFLEX, streamline::sl::FEATURE_PCL]
+            .into_iter()
+            .find_map(|feature| session.supports(feature, adapter).err());
+        session.set_d3d12_device(device, no_reflex.is_none()).map_err(streamline_error)?;
+        let proxy_factory = session.upgrade(factory).map_err(streamline_error)?;
+        let proxy_device = session.upgrade(device).map_err(streamline_error)?;
+        let queue: ID3D12CommandQueue = unsafe { proxy_device.CreateCommandQueue(&QUEUE)? };
+        Ok(Streamlined {
+            factory: proxy_factory,
+            queue,
+            _device: proxy_device,
+            no_reflex,
+            session,
+        })
+    }
+}
+
+// Devices are made one at a time: DXGI's debug factory sometimes fails with
+// DXGI_ERROR_INVALID_CALL while another thread makes a device. The debug layer
+// is turned on once, before the first device, as turning it on removes the
+// devices that exist.
 static MAKING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static DEBUG_LAYER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
-// Turns on the D3D12 debug layer, if Windows' optional "Graphics Tools"
-// feature is installed.
+// Fails without Windows' optional "Graphics Tools" feature.
 unsafe fn enable_debug_layer() -> bool {
     unsafe {
         if let Ok(debug) = create::<ID3D12Debug>(|iid, debug| D3D12GetDebugInterface(iid, debug)) {
@@ -338,7 +396,6 @@ unsafe fn create_device(
         let mut candidates: Vec<IDXGIAdapter1> = Vec::new();
         match choice {
             AdapterChoice::Monitor(monitor) => {
-                // The monitor's own GPU first, then the others.
                 let (outputs_monitor, others): (Vec<_>, Vec<_>) = hardware
                     .into_iter()
                     .partition(|adapter| drives_monitor(adapter, monitor));

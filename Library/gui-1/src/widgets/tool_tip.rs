@@ -1,10 +1,5 @@
-// WinUI's ToolTip: what a control is for, TOOLTIP_DELAY after the pointer
-// gets on it, as WinUI's ToolTipService opens it, however the pointer moves
-// on it meanwhile. It's in-app acrylic with a flyout's stroke, without a
-// shadow, above where the pointer is as it shows, or below if there's no
-// room above, and always in the window, and it stays there while it shows.
-// A press or the wheel puts it away until the pointer moves to another
-// control. Elements get one with Element::tooltip; this places and draws it.
+// WinUI's ToolTip. It opens above where the pointer is, or below if there's no
+// room, and stays there while it shows.
 
 use crate::core::interface::Interface;
 use crate::core::tree::{Tooltip, TooltipLine};
@@ -13,8 +8,6 @@ use crate::design::tokens::{CAPTION, CAPTION_STRONG, RADIUS_CONTROL, SPACE_S, SP
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::painter::{Align, Border, Layer};
 
-// A tooltip, laid out where it shows: its area, the width of its pairs'
-// label column, and the height of each of its lines.
 pub(crate) struct PlacedTooltip {
     pub(crate) rect: Rect,
     lines: Vec<TooltipLine>,
@@ -22,8 +15,6 @@ pub(crate) struct PlacedTooltip {
     heights: Vec<f32>,
 }
 
-// Lays out the tooltip, anchored where the pointer was as it showed, or
-// nothing if it has no lines, which shows nothing.
 pub(crate) fn place_tooltip(ui: &mut Interface, tooltip: Tooltip, anchor: Point) -> Option<PlacedTooltip> {
     let lines = tooltip.lines;
     if lines.is_empty() {
@@ -31,7 +22,6 @@ pub(crate) fn place_tooltip(ui: &mut Interface, tooltip: Tooltip, anchor: Point)
     }
     let bounds = ui.bounds();
     let inner_width = tooltip.max_width.min(bounds.width - SPACE_S * 2.0) - TOOLTIP_PADDING.horizontal();
-    // The label column of pairs is as wide as its widest label.
     let label_width = lines
         .iter()
         .filter_map(|line| if let TooltipLine::Pair(label, _) = line { Some(ui.fonts.measure(label, CAPTION).width) } else { None })
@@ -64,8 +54,6 @@ pub(crate) fn place_tooltip(ui: &mut Interface, tooltip: Tooltip, anchor: Point)
     Some(PlacedTooltip { rect, lines, label_width, heights })
 }
 
-// Draws the tooltip where it's placed, over everything but the PerfBar and
-// the pointer.
 pub(crate) fn draw_tooltip(ui: &mut Interface, tooltip: &PlacedTooltip) {
     let PlacedTooltip { rect, lines, label_width, heights } = tooltip;
     let (rect, label_width) = (*rect, *label_width);

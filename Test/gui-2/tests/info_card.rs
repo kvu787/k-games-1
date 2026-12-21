@@ -1,8 +1,3 @@
-// The card that test programs float over their scenes: what it says, a line
-// each, how big it is, where it goes, 10 pixels from the window's bottom
-// left corner, and F2, which shows and hides it. What holds here holds
-// however the font's glyphs are drawn.
-
 use gui_2::tokens::{CARD_PADDING, CORNER_MARGIN, LINE};
 use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Size, Startup, Tree, Ui};
 
@@ -39,7 +34,6 @@ impl Program for Test {
     }
 }
 
-// The card's lines, as its texts' labels, from the top.
 fn lines(app: &Headless<Test>) -> Vec<String> {
     let card = app.area(InfoCard::NAME);
     let mut texts: Vec<_> = app.ui.widgets().iter().filter(|widget| widget.kind == "Text" && card.contains(widget.area.center())).collect();
@@ -49,7 +43,6 @@ fn lines(app: &Headless<Test>) -> Vec<String> {
 
 #[test]
 fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
-    // What's wrong with Settings.json, as the program starts.
     let mut startup = Startup::for_tests("{}", &std::env::temp_dir());
     startup.notify("Settings.json", "Sphere is wrong, so it's the default.");
     let app = Headless::start(startup, |_| Ok(Test { shown: true }));
@@ -57,8 +50,6 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     let card = app.area(InfoCard::NAME);
     assert_eq!(app.label("Notice/0").as_deref(), Some("Settings.json: Sphere is wrong, so it's the default."));
     assert!(card.contains(app.area("Notice/0").center()));
-    // The named lines, and the card as big as the widest line and all of
-    // them, inside its border and padding.
     let expected = [
         "A test",
         "What it shows",
@@ -77,8 +68,6 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     let content = fonts.measure_lines(shown.iter().map(String::as_str));
     assert_eq!(Size::new(card.width, card.height), Size::new(content.width + 2.0 * (LINE + CARD_PADDING), content.height + 2.0 * (LINE + CARD_PADDING)));
     assert_eq!(Card::size_around(content), Size::new(card.width, card.height));
-    // The first line starts inside the 2-pixel border and 4 pixels of
-    // padding.
     let first = app.area(&format!("{}/0", InfoCard::NAME));
     assert_eq!((first.x - card.x, first.y - card.y), (6.0, 6.0));
 }

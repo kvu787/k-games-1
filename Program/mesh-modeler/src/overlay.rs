@@ -1,9 +1,4 @@
-// What the view draws over the mesh: the floor's grid and axes, the cage's
-// edges and vertices, the selected faces' tint, the element under the
-// pointer, and the loop that the loop cut tool would cut. Each is an
-// OverlayItem for Viewport, in the theme's colors: the accent for what's
-// selected, as Fluent marks selection, and its data colors for the axes and
-// creases.
+// Builds what the view draws over the mesh.
 
 use gui_1::{Color, Theme};
 use math::Vector3;
@@ -13,10 +8,10 @@ use crate::document::Document;
 use crate::editing::{Editor, Element, Mode, Tool};
 use crate::viewport::{KIND_LINE, KIND_POINT, KIND_TRIANGLE, OverlayItem};
 
-// The grid: lines a unit apart, out to this many units from the origin.
+// In the world's units.
 pub const GRID_REACH: i32 = 10;
 
-// Widths of lines and sizes of dots, in pixels.
+// In pixels.
 const GRID_WIDTH: f32 = 1.0;
 const AXIS_WIDTH: f32 = 2.0;
 const EDGE_WIDTH: f32 = 1.5;
@@ -59,19 +54,14 @@ pub fn triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> OverlayItem
     }
 }
 
-// What the overlay shows, besides the document and the editor.
 pub struct Look<'a> {
     pub theme: &'a Theme,
-    // The surface that's drawn, when the mesh is subdivided, and the
-    // triangles drawn, of it or of the mesh.
     pub surface: Option<&'a SubdivisionSurface>,
     pub triangles: &'a Triangles,
     pub grid: bool,
-    // The loop cut's preview's edges.
     pub preview: &'a [[Vector3; 2]],
 }
 
-// The floor's grid on the XZ plane, with the X axis in red and Z in blue.
 pub fn grid(theme: &Theme, items: &mut Vec<OverlayItem>) {
     let reach = GRID_REACH as f32;
     let minor = theme.divider;
@@ -88,8 +78,8 @@ pub fn grid(theme: &Theme, items: &mut Vec<OverlayItem>) {
     items.push(line([0.0, 0.0, -reach], [0.0, 0.0, reach], AXIS_WIDTH, theme.data.blue));
 }
 
-// Builds the overlay: what the mesh hides into `tested`, and what shows
-// through it into `through`, which is everything in X-ray.
+// What the mesh hides goes into `tested`, and what shows through it into
+// `through`.
 pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, tested: &mut Vec<OverlayItem>, through: &mut Vec<OverlayItem>) {
     tested.clear();
     through.clear();
@@ -103,7 +93,6 @@ pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, test
     let selection = &document.selection;
     let accent = theme.accent;
 
-    // The selected faces' tint, on the triangles drawn.
     let tint = accent.fade(if xray { 0.18 } else { 0.28 });
     let hover_face = match editor.hover {
         Some(Element::Face(face)) if editor.operation.is_none() => Some(face),
@@ -127,7 +116,6 @@ pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, test
         }
     }
 
-    // The cage's edges: creased ones in pink, selected ones in the accent.
     let cage = if look.surface.is_some() { theme.text_secondary.fade(0.8) } else { theme.text_primary.fade(0.7) };
     let crease = theme.data.pink;
     let mut selected_edges = Vec::new();
@@ -150,7 +138,6 @@ pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, test
         items.push(line(a, b, SELECTED_EDGE_WIDTH, accent));
     }
 
-    // Vertices, in vertex mode.
     if editor.mode == Mode::Vertices {
         let dot = theme.text_primary;
         for vertex in 0..mesh.positions.len() as u32 {
@@ -165,7 +152,6 @@ pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, test
         }
     }
 
-    // What the pointer is on, over the rest.
     let hover = accent.fade(0.65);
     match editor.hover {
         Some(Element::Vertex(vertex)) if editor.operation.is_none() && (vertex as usize) < mesh.positions.len() => {
@@ -183,7 +169,6 @@ pub fn build(document: &Document, editor: &Editor, look: &Look, xray: bool, test
         tested.append(&mut cage_items);
     }
 
-    // The loop cut's preview shows through the mesh, as it goes around it.
     if editor.tool == Tool::LoopCut {
         let color = theme.data.orange;
         for [a, b] in look.preview {

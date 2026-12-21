@@ -1,6 +1,4 @@
-// What the showcase's widgets show, what its shortcuts and menus do, its
-// log, and its state for scripts: the model, the messages, and `update`,
-// which applies them. `cards::view` describes the page from the model.
+// The showcase's state, and what its widgets, shortcuts and menus do to it.
 
 use std::collections::VecDeque;
 
@@ -17,23 +15,20 @@ pub const OPTIONS: [&str; 4] = ["Snap to grid", "Show rulers", "Autosave", "Spel
 pub const BUTTONS: [&str; 4] = ["Standard", "Accent", "Subtle", "Save"];
 const LOG_LENGTH: usize = 200;
 
-// The list's 120 items.
 pub fn items() -> Vec<String> {
     const WORDS: [&str; 12] = ["Aurora", "Basalt", "Cobalt", "Dune", "Ember", "Fjord", "Glacier", "Harbor", "Iris", "Juniper", "Kelp", "Lagoon"];
     (0..120).map(|index| format!("{} {}", WORDS[index % WORDS.len()], index / WORDS.len() + 1)).collect()
 }
 
-// What the input on the showcase's widgets means, and what its keys and
-// menus do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
-    // A press of one of BUTTONS, by index.
+    // By index in BUTTONS.
     Press(usize),
     Link,
     Pin(bool),
     Add,
     Remove,
-    // A menu's command, by its label.
+    // By its label.
     Command(String),
     ToggleTheme,
     ToggleTooltips,
@@ -57,7 +52,7 @@ pub enum Message {
     Color(Color),
     Swatch(usize),
     Tab(usize),
-    // A row of the list, among the items the search matches.
+    // By index in `items`.
     Select(usize),
     Activate(usize),
     CloseCaution,
@@ -66,8 +61,8 @@ pub enum Message {
     Ask,
     Answer(DialogResult),
     Reset,
-    // What the interface is on changed: the theme, if it did, and the names
-    // of what has focus, what's pressed, and the open popup.
+    // The names of what has focus, what's pressed, and the open popup, or the
+    // theme, changed.
     Watch([Option<String>; 3]),
 }
 
@@ -104,9 +99,7 @@ pub struct Showcase {
     pub dialog_result: Option<String>,
     pub menu_choice: Option<String>,
     pub log: VecDeque<String>,
-    // What the interface was on last frame, and its theme, to log what
-    // changes. The theme starts as the one the settings start the program
-    // in, which isn't a change.
+    // What the log last told of.
     seen: [Option<String>; 3],
     seen_theme: ThemeKind,
 }
@@ -165,7 +158,6 @@ impl Showcase {
         self.log.truncate(LOG_LENGTH);
     }
 
-    // The items that the search matches, by their index in the list.
     pub fn matches(&self) -> Vec<usize> {
         let search = self.search.trim().to_lowercase();
         (0..self.items.len()).filter(|index| self.items[*index].to_lowercase().contains(&search)).collect()
@@ -186,8 +178,6 @@ impl Showcase {
 
     fn toggle_theme(&mut self, ui: &mut Context<Message>) {
         ui.toggle_theme();
-        // Logged here, on the frame that switches it: the theme is the one
-        // the frame draws in, as the toggle leaves it.
         let kind = ui.theme().kind;
         self.seen_theme = kind;
         self.log(format!("{} theme", kind.name()));
@@ -198,7 +188,6 @@ impl Showcase {
         self.log(format!("Tooltips {}", if self.tooltips { "on" } else { "off" }));
     }
 
-    // What a menu's command does, by its label.
     fn command(&mut self, ui: &mut Context<Message>, label: &str) {
         match label {
             "Reset" => self.reset(ui.time()),
@@ -208,7 +197,7 @@ impl Showcase {
             "Pinned" => self.pinned = !self.pinned,
             _ => {}
         }
-        // After the command, so Reset's fresh state keeps the choice too.
+        // After the command, as Reset clears it.
         self.menu_choice = Some(label.to_string());
         self.log(format!("Chose {label}"));
     }
@@ -221,8 +210,6 @@ impl Program for Showcase {
         "UiShowcase".to_string()
     }
 
-    // The shortcuts, and what the interface is on, which the log tells of
-    // when it changes.
     fn input(&self, ui: &Ui) -> Vec<Message> {
         let mut messages = Vec::new();
         if ui.key_pressed(Key::F2) {
@@ -324,9 +311,8 @@ impl Program for Showcase {
             }
             Message::Reset => self.reset(ui.time()),
             Message::Watch(names) => {
-                // The theme as it stands NOW, not as input() saw it: a
-                // toggle earlier in this frame's queue already logged and
-                // marked itself, so a stale snapshot would double-log.
+                // The theme now, not as input() saw it: a toggle earlier in
+                // this frame has already logged itself.
                 let theme = ui.theme().kind;
                 if theme != self.seen_theme {
                     self.seen_theme = theme;

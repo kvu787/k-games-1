@@ -1,12 +1,9 @@
-// Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl. This lists
-// every shader in the repository, with what it draws, and fails on one that
-// isn't listed, and on HLSL written into Rust, so that a shader for models
-// can't come in beside those two without anyone noticing. A shader that
-// draws something that isn't a model goes on the list, with what it draws.
+// Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl. A shader that
+// draws something else goes on this list, with what it draws.
 
 use std::path::{Path, PathBuf};
 
-// Each shader, from the root of the repository, and what it draws.
+// From the root of the repository.
 const SHADERS: [(&str, &str); 7] = [
     ("Library/simple-paint/Shaders/SimplePaint.hlsl", "3D models, painted with SimplePaint"),
     ("Library/simple-paint/Shaders/SimplePaintCore.hlsli", "SimplePaint's math, which SimplePaint.hlsl includes"),
@@ -16,11 +13,9 @@ const SHADERS: [(&str, &str); 7] = [
     ("Library/antialiasing/Shaders/Sprite.hlsl", "sprites of pixel art anywhere between pixels, like Library/gui-2's pointer"),
     ("Program/mesh-modeler/Shaders/Overlay.hlsl", "the modeler's overlay of edges, dots, tints and grid over its mesh"),
 ];
-// The extensions of shader sources.
 const EXTENSIONS: [&str; 6] = ["hlsl", "hlsli", "fx", "fxh", "glsl", "wgsl"];
 
-// Every file under `folder`, but not in what Git and Cargo keep of their own,
-// or in a worktree, which are in folders whose names start with a period.
+// Folders whose names start with a period have Git's own files, and worktrees.
 fn files(folder: &Path, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).unwrap() {
         let entry = entry.unwrap();

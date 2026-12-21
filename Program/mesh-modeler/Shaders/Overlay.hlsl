@@ -1,13 +1,5 @@
-// Draws what goes over the mesh in the view: the cage's edges as lines a few
-// pixels wide, its vertices as dots, selected faces as tinted triangles, and
-// the floor's grid. Each is an instance of a quad that the vertex shader puts
-// on the screen from its points in the world, so lines and dots are as wide in
-// pixels however far they are. Depth tests against the mesh, pulled a little
-// toward the camera, hide what's behind the mesh, unless the host draws them
-// with its pipeline that doesn't test depth, for X-ray.
-//
-// Colors are sRGB and premultiplied, for the frame's view that stores them as
-// they are.
+// Draws lines, dots and triangles over the mesh, with widths in pixels. Colors
+// are premultiplied sRGB, for a view that stores them as they are.
 #define ROOT_SIGNATURE \
     "RootConstants(num32BitConstants=4, b0), " \
     "CBV(b1), " \
@@ -19,16 +11,14 @@
 
 cbuffer Frame : register(b0)
 {
-    // The view's size in the screen's pixels, how far toward the camera depth
-    // moves, and the screen's pixels in each logical pixel, which items'
-    // widths are in.
+    // In the screen's pixels.
     float2 viewportSize;
     float depthBias;
     float scale;
 };
 cbuffer View : register(b1)
 {
-    // From the world to the clip space of the view, as rows: v * M.
+    // v * M.
     row_major float4x4 worldToClip;
 };
 
@@ -61,7 +51,7 @@ float4 unpack(uint color)
 float3 toScreen(float3 world)
 {
     const float4 clip = mul(float4(world, 1.0f), worldToClip);
-    // Orthographic: w is 1. x and y to pixels, y down; z stays.
+    // Orthographic, so w is 1.
     return float3((clip.x * 0.5f + 0.5f) * viewportSize.x, (0.5f - clip.y * 0.5f) * viewportSize.y, clip.z);
 }
 
@@ -95,7 +85,6 @@ Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID)
         output.local = offset;
         return output;
     }
-    // A line: a box around it, a pixel wider than it.
     const float3 b = toScreen(item.b);
     const float2 along = b.xy - a.xy;
     const float segment = length(along);

@@ -1,8 +1,5 @@
-// Which line of a display the scanout is on, and whether it's in the vertical
-// blank, from D3DKMTGetScanLine, and the times of the display's refreshes,
-// from reading it every few tens of microseconds: when each vertical blank
-// started, and when each refresh's first line did, on the performance
-// counter. See README.md.
+// Where a display's scanout is, from D3DKMTGetScanLine, and when its refreshes
+// start, from reading that over and over. Times are the performance counter's.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,25 +7,19 @@ use std::thread::JoinHandle;
 
 use windows_bindings_raw::*;
 
-// Where the scanout is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
-    // The line that it's on, counted from the top of the display. In the
-    // vertical blank, it's past the last line, as far as the display's
-    // timing goes.
+    // From the top of the display. Past the last line in the vertical blank.
     pub line: u32,
     pub vertical_blank: bool,
 }
 
-// A display's scan line, open on the display's adapter until it's dropped.
 pub struct ScanLine {
     adapter: D3DKMT_HANDLE,
     source: D3DDDI_VIDEO_PRESENT_SOURCE_ID,
 }
 
 impl ScanLine {
-    // The scan line of the display that shows `monitor`, by its GDI device
-    // name, like \\.\DISPLAY1.
     pub fn open(monitor: HMONITOR) -> Result<ScanLine, String> {
         let mut info = MONITORINFOEXW::default();
         info.base.cbSize = size_of::<MONITORINFOEXW>() as u32;
@@ -57,7 +48,6 @@ impl ScanLine {
         })
     }
 
-    // Where the scanout is now.
     pub fn read(&self) -> Result<Position, String> {
         let mut scan = D3DKMT_GETSCANLINE {
             hAdapter: self.adapter,
@@ -82,23 +72,21 @@ impl Drop for ScanLine {
     }
 }
 
-// The performance counter's time now.
 pub fn now() -> i64 {
     let mut time = 0i64;
     let _ = unsafe { QueryPerformanceCounter((&raw mut time).cast()) };
     time
 }
 
-// The performance counter's ticks a second.
+// Ticks a second.
 pub fn frequency() -> i64 {
     let mut frequency = 0i64;
     let _ = unsafe { QueryPerformanceFrequency((&raw mut frequency).cast()) };
     frequency
 }
 
-// Where the scanout was, read at some time from start to nd on the
-// performance counter: during a call to D3DKMTGetScanLine, which can take
-// far longer than usual if Windows interrupts it.
+// Where the scanout was at some time from start to end. Windows can hold up a
+// call to D3DKMTGetScanLine for far longer than usual.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Reading {
     pub start: i64,
@@ -110,12 +98,12 @@ pub struct Reading {
 pub enum Edge {
     // The scanout left the last line for the vertical blank.
     BlankStart,
-    // It left the vertical blank for the first line, which starts a refresh.
+    // The scanout left the vertical blank, which starts a refresh.
     FirstLine,
 }
 
-// An edge, between two readings in a row: at the time halfway from the first's
-// start to the second's end, which it's within `uncertainty` of.
+// Within `uncertainty` of `time`: from the start of the last reading before it
+// to the end of the first after it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Event {
     pub edge: Edge,
@@ -123,7 +111,6 @@ pub struct Event {
     pub uncertainty: i64,
 }
 
-// Finds the edges in readings that come one after another, in order.
 #[derive(Default)]
 pub struct Edges {
     last: Option<Reading>,
@@ -134,10 +121,7 @@ impl Edges {
         Edges::default()
     }
 
-    // The edges between the last reading and this one: none, one, or both,
-    // if the readings are far enough apart that the scanout left the last line
-    // and reached the first between them, or wrapped from one refresh's lines
-    // to the next without a reading in the blank.
+    // Both edges, if no reading was in the blank between them.
     pub fn push(&mut self, reading: Reading) -> Vec<Event> {
         let Some(last) = self.last.replace(reading) else {
             return Vec::new();
@@ -158,42 +142,32 @@ impl Edges {
     }
 }
 
-// What a Sampler found.
 #[derive(Clone, Debug, Default)]
 pub struct Recording {
     pub events: Vec<Event>,
-    // When it started and stopped reading.
     pub start: i64,
     pub end: i64,
     pub readings: u64,
-    // Readings that D3DKMTGetScanLine failed.
     pub errors: u64,
-    // The longest time that an edge could be anywhere in: from a reading's
-    // start to the next one's end.
+    // From a reading's start to the next one's end.
     pub longest_gap: i64,
 }
 
-// How long a Sampler waits between reads, in microseconds, without calling
-// Windows. Reads back to back hold up the presents of the process that makes
-// them: a program that read its own display's scan line so, as it presented
-// 100 frames a second with G-SYNC, had a third of its frames late, and the
-// display refreshed at fixed times. Any wait, even 5 microseconds, lets them
-// through.
+// Reads back to back hold up the presents of the process that makes them. Even
+// a much shorter wait lets them through.
 pub const READ_GAP_MICROSECONDS: i64 = 20;
 
-// Reads a display's scan line every few tens of microseconds, on a thread of
-// its own, which Windows runs before the threads of normal priority, until
-// it's stopped, or dropped. It keeps a core busy all the while.
+// Reads a display's scan line over and over, on a thread of its own, until it's
+// stopped or dropped. It keeps a core busy all the while.
 pub struct Sampler {
     stop: Arc<AtomicBool>,
-    // None once it's stopped.
     thread: Option<JoinHandle<Recording>>,
 }
 
 impl Sampler {
     pub fn start(monitor: HMONITOR) -> Result<Sampler, String> {
         let scan_line = ScanLine::open(monitor)?;
-        // Fails here, rather than on the thread, if the display can't be read.
+        // To fail here, rather than on the thread.
         scan_line.read()?;
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
@@ -214,8 +188,6 @@ impl Sampler {
     }
 }
 
-// A sampler that's dropped, like as an error ends what read it, stops, so
-// that it doesn't keep a core busy.
 impl Drop for Sampler {
     fn drop(&mut self) {
         self.finish();
@@ -254,8 +226,6 @@ fn sample(scan_line: &ScanLine, stop: &AtomicBool) -> Recording {
     recording
 }
 
-// The times between first lines in a row, of refreshes whose first lines are
-// both known to within `max_uncertainty`.
 pub fn refresh_intervals(events: &[Event], max_uncertainty: i64) -> Vec<i64> {
     let first_lines: Vec<&Event> = events.iter().filter(|event| event.edge == Edge::FirstLine).collect();
     first_lines

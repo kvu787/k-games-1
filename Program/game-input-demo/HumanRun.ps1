@@ -1,8 +1,5 @@
 #Requires -Version 7
 
-# Builds GameInputDemo and runs it on the primary display, in the foreground.
-# Other arguments go to the demo, like --no-activate.
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

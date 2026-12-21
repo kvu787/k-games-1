@@ -1,9 +1,3 @@
-// The libraries' CPU work: Catmull-Clark subdivision, triangulation,
-// topology and ray casts of Library/polygon-mesh, Library/gltf reading the
-// game's models, Library/json with a scene file, Library/math's matrices,
-// and Library/present-timing's tracker following presents through Windows'
-// events.
-
 use std::path::Path;
 
 use polygon_mesh::{Mesh, Shading, primitives};
@@ -12,12 +6,11 @@ use present_timing::tracker::Tracker;
 
 use crate::harness::{Budget, Measurement, measure};
 
-// Veehiicuul's folder, whose models and scenes are the inputs.
 fn veehiicuul() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../veehiicuul"))
 }
 
-// A torus of 1152 quads, like a model a modeler would subdivide.
+// 1,152 quads.
 fn torus() -> Mesh {
     primitives::torus(1.0, 0.3, 48, 24)
 }
@@ -161,9 +154,7 @@ fn event(time: i64, process: u32, thread: u32, kind: Kind) -> Event {
     Event { time, process, thread, kind }
 }
 
-// The events of one present that the display took at once, as the tracker's
-// tests make them: the Present call, its token and queue packet, the token
-// going in frame, the flip, and the display's interrupt.
+// The events of a present that the display took at once, mid-refresh.
 fn torn(tracker: &mut Tracker, start: i64, sequence: u32) {
     let key = (1, sequence as u64, 1);
     for (offset, kind) in [

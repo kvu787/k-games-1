@@ -1,13 +1,3 @@
-// The hexel terrain editor: paints the current scene's terrain, a hexel at a
-// time or a brush of them, with the colors of its palette, under the track.
-//
-// | Tool  | What a press and a drag in the view do                              |
-// | ----- | ------------------------------------------------------------------- |
-// | Paint | Paints the hexels under the brush with the palette's color          |
-// | Erase | Takes the paint off them, so that the background shows             |
-// | Fill  | Paints the hexel and those joined to it that are its color, nearby  |
-// | Pick  | Makes the hexel's color the palette's color                         |
-
 use gui_1::tokens::{BODY, CONTROL_HEIGHT};
 use gui_1::{Button, Canvas, Card, Color, Field, Form, Icon, Palette, Rect, Segmented, Tree, Ui};
 use json::Value;
@@ -19,17 +9,13 @@ use crate::terrain::{PALETTE_SIZE, Terrain, disk};
 
 pub const TOOLS: [&str; 4] = ["Paint", "Erase", "Fill", "Pick"];
 const TOOL_ICONS: [Icon; 4] = [Icon::Brush, Icon::Erase, Icon::Fill, Icon::Eyedropper];
-// How far a fill reaches from the hexel it starts at, in hexels.
 const FILL_REACH: i32 = 60;
-// The width of the labels of the lines about the hexels.
 const LABEL_WIDTH: f32 = 160.0;
 
-// What the card's controls do.
 #[derive(Clone, Debug)]
 pub enum TerrainMsg {
     Tool(usize),
     Radius(f64),
-    // The palette's swatch picked, and an edit to the picked color.
     PickColor(usize),
     Color(files::Color),
     AddColor,
@@ -40,11 +26,10 @@ pub enum TerrainMsg {
 
 pub struct TerrainEditor {
     pub tool: usize,
-    // The palette's color that Paint and Fill use.
+    // An index in the palette.
     pub color: u8,
-    // The brush's radius, in hexels around the one under the pointer.
+    // In hexels around the one under the pointer.
     pub radius: f64,
-    // The hexel under the pointer, if it's on the view.
     pub hover: Option<(i32, i32)>,
 }
 
@@ -60,7 +45,6 @@ impl Default for TerrainEditor {
 }
 
 impl TerrainEditor {
-    // What the pointer in the view does: the tool, on the hexels under it.
     pub fn view_input(&mut self, input: GroundInput, terrain: &mut Terrain) {
         self.hover = input.ground.map(|point| terrain.cell_at(point));
         if let Some(cell) = self.hover
@@ -71,7 +55,6 @@ impl TerrainEditor {
         }
     }
 
-    // A control on the card.
     pub fn apply(&mut self, message: TerrainMsg, terrain: &mut Terrain) {
         match message {
             TerrainMsg::Tool(tool) => self.tool = tool,
@@ -128,9 +111,7 @@ impl TerrainEditor {
         }
     }
 
-    // The overlay over the view, then the card, over both.
     pub fn view(&self, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect, view: Rect, viewport: &Viewport, terrain: &Terrain) {
-        // The hexels that the tool would use, outlined.
         if let Some(cell) = self.hover {
             let cells = if self.tool < 2 { disk(cell, self.radius as i32) } else { vec![cell] };
             let outlines: Vec<Vec<[f64; 2]>> = cells.into_iter().map(|cell| terrain.corners(cell).to_vec()).collect();

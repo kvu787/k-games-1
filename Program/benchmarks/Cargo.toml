@@ -4,15 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The harness and the benchmarks, which Test/benchmarks tests.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "benchmarks"
-# Every test is in Test.
 test = false
 
 [dependencies]

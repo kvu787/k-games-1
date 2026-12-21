@@ -1,14 +1,5 @@
-// The pointer, which the interface draws over everything while the window
-// keeps Windows' cursor, hidden (see platform/cursor.rs), where the mice's
-// motion moved it (see input/events.rs), in the shape that the widget under
-// it asks for (see
-// Widget::cursor). It looks unlike Windows' cursors, so that the two are easy
-// to tell apart: filled with the theme's accent, without an outline, and its
-// arrow is a dart, without the tail of Windows' arrow.
-//
-// It's drawn where the pointer is, in parts of a pixel, as shapes with
-// antialiased edges, not on the pixels' grid, which the painter's unsnapped
-// keeps the renderer from rounding them to.
+// The GameInput pointer, in the shape that the widget under it asks for. It
+// looks unlike Windows' cursors, so that the two are easy to tell apart.
 
 use crate::core::interaction::{Cursor, Sense};
 use crate::core::interface::Interface;
@@ -16,16 +7,13 @@ use crate::core::tree::{Draw, Widget};
 use crate::drawing::geometry::{Color, Point, Rect};
 use crate::drawing::painter::Painter;
 
-// The dart's corners from its tip, its hot spot: it points up and to the
-// left, symmetric about the diagonal, with a notch in its back.
+// The dart's corners from its tip, its hot spot.
 const DART_TIP: (f32, f32) = (0.0, 0.0);
 const DART_RIGHT: (f32, f32) = (15.0, 6.0);
 const DART_NOTCH: (f32, f32) = (8.5, 8.5);
 const DART_LEFT: (f32, f32) = (6.0, 15.0);
 
-// A cursor as a picture, the pointer's look, with the middle of its shape in
-// the middle of its rectangle, like for a list of them. While the pointer is
-// on it, the pointer has its look too.
+// A picture of a cursor, which the pointer looks like while it's on it.
 pub struct CursorView {
     cursor: Cursor,
 }
@@ -56,19 +44,17 @@ impl<M: 'static> Widget<M> for CursorView {
     }
 }
 
-// The middle of the cursor's shape, from its hot spot: the dart's and the
-// hand's hot spots are their tips, and the others' are their middles.
+// The middle of the cursor's shape, from its hot spot.
 fn middle(cursor: Cursor) -> Point {
     match cursor {
         Cursor::Arrow => Point::new(DART_RIGHT.0 / 2.0, DART_LEFT.1 / 2.0),
-        // From the thumb's side to the little finger's, and the fingertip to
-        // the palm's bottom.
+        // From `hand`'s thumb to its little finger, and its fingertip to its
+        // palm.
         Cursor::Hand => Point::new((-6.75 + 13.0) / 2.0, 17.5 / 2.0),
         _ => Point::ZERO,
     }
 }
 
-// Draws the pointer's cursor with its hot spot at the point.
 pub(crate) fn draw_pointer(painter: &mut Painter, at: Point, cursor: Cursor) {
     painter.unsnapped(|painter| draw_cursor(painter, at, cursor));
 }
@@ -80,7 +66,6 @@ fn draw_cursor(painter: &mut Painter, at: Point, cursor: Cursor) {
         Cursor::Arrow => dart(painter, at, color),
         Cursor::Hand => hand(painter, at, color),
         Cursor::Text => {
-            // An I-beam, with its hot spot in its middle.
             let strokes = [((0.0, -8.0), (0.0, 8.0)), ((-3.0, -8.0), (3.0, -8.0)), ((-3.0, 8.0), (3.0, 8.0))];
             lines(painter, &strokes.map(|((x0, y0), (x1, y1))| (point(x0, y0), point(x1, y1))), color);
         }
@@ -100,21 +85,16 @@ fn draw_cursor(painter: &mut Painter, at: Point, cursor: Cursor) {
     }
 }
 
-// The dart: two convex halves that overlap down its middle, as the painter
-// fills only convex polygons, and two that only met there would leave a seam
-// of their antialiased edges.
+// Two convex halves, as the painter fills only convex polygons, which overlap
+// so that their antialiased edges leave no seam.
 fn dart(painter: &mut Painter, at: Point, color: Color) {
     let corner = |(x, y): (f32, f32)| Point::new(at.x + x, at.y + y);
     let [tip, right, notch, left] = [DART_TIP, DART_RIGHT, DART_NOTCH, DART_LEFT].map(corner);
-    // Halfway along each side from the tip: the halves reach across the
-    // middle to them.
     let halfway = |to: Point| Point::new((tip.x + to.x) / 2.0, (tip.y + to.y) / 2.0);
     painter.polygon(&[tip, right, notch, halfway(left)], color);
     painter.polygon(&[tip, halfway(right), notch, left], color);
 }
 
-// A hand that points up, with its hot spot at its fingertip: four fingers and
-// a thumb, round-ended lines, and a palm.
 fn hand(painter: &mut Painter, at: Point, color: Color) {
     let point = |x: f32, y: f32| Point::new(at.x + x, at.y + y);
     let fingers = [
@@ -130,16 +110,14 @@ fn hand(painter: &mut Painter, at: Point, color: Color) {
     painter.shape(Rect::new(at.x - 1.75, at.y + 10.0, 14.75, 7.5), 3.0, color, None);
 }
 
-// Lines 2 pixels wide, which cover a pixel whole wherever they are, where a
-// line a pixel wide on the line between two pixels covers half of each.
+// 2 pixels wide, as a thinner line between two pixels covers half of each.
 fn lines(painter: &mut Painter, strokes: &[(Point, Point)], color: Color) {
     for (from, to) in strokes {
         painter.line(*from, *to, 2.0, color);
     }
 }
 
-// Arrows both ways through the point, each `reach` along its direction each
-// way, with their heads.
+// Each arrow is its direction, and how far it reaches each way.
 fn double_arrows(painter: &mut Painter, at: Point, arrows: &[(Point, f32)], color: Color) {
     for &(direction, reach) in arrows {
         let length = (direction.x * direction.x + direction.y * direction.y).sqrt();

@@ -1,7 +1,3 @@
-// What the Devices card's tooltip says about a device, from what GameInput
-// and Windows' device tree say about it. A test gives the device's data, so
-// it doesn't need the devices themselves.
-
 use gameinput_bindings_raw::*;
 use game_input_demo::device_tree::{Node, Tree};
 use game_input_demo::devices::{Device, Section};
@@ -9,7 +5,6 @@ use game_input_demo::input::Input;
 use game_input_demo::scripted_source::ScriptedSource;
 use windows_core::GUID;
 
-// A keyboard from a script, which has only the data that scripts give.
 fn keyboard() -> Device {
     let mut input = Input::new(Box::new(ScriptedSource::default()), 0.1);
     let step = r#"{ "Connect": { "Id": 1, "Name": "Keys", "Input": ["Keyboard"] } }"#;
@@ -99,7 +94,6 @@ fn names_what_game_input_says() {
         "ISO, layout 0x00000409, 104 keys, 12 function keys, 6 at once, type 4, subtype 0"
     );
     assert_eq!(value(game_input, "Mouse"), "buttons Left, Right, wheel, 1000 Hz");
-    // Only what the device has.
     for missing in ["Gamepad", "Rumble", "System buttons", "XInput index"] {
         assert!(game_input.rows.iter().all(|(name, _)| name != missing), "{missing} is shown");
     }
@@ -140,9 +134,7 @@ fn shows_the_device_node_then_what_it_is_connected_through() {
     assert_eq!(value(windows, "Manufacturer"), "(Standard keyboards)");
     assert_eq!(value(windows, "Driver"), "kbdhid");
     assert_eq!(value(windows, "INF file"), "keyboard.inf");
-    // One line each.
     assert_eq!(value(windows, "Hardware IDs"), "HID\\VID_29EA&PID_0360&MI_01\nHID_DEVICE");
-    // It doesn't report a name on its bus, or say where it is.
     assert!(windows.rows.iter().all(|(name, _)| name != "Bus name" && name != "Location"));
 
     let through = section(&sections, "Connected through, nearest first");
@@ -184,7 +176,6 @@ fn says_while_windows_is_looked_up() {
     assert_eq!(windows.rows, [("Device tree".to_string(), "looking it up".to_string())]);
 }
 
-// Why a lookup found nothing, once its thread is done.
 fn problem(pnp_path: &str) -> String {
     let tree = Tree::look_up(pnp_path.to_string());
     let start = std::time::Instant::now();

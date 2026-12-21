@@ -1,12 +1,4 @@
-// Laying a card's content out in fixed pixels, top to bottom: a Form gives
-// rows for controls with their headers above them, as XAML's Header puts
-// them, and headings, captions and gaps between them, adding the text to the
-// tree as it goes. Its `bottom` is where the content
-// ends, for a card that sizes itself.
-//
-// And a 3D view's area, which takes every mouse button and the wheel without
-// taking keyboard focus, so that the program's keys keep working while it's
-// used, and sends what the pointer does in it.
+// Laying out a card's content top to bottom, and a 3D view's area.
 
 use crate::core::interaction::{Cursor, Interaction, Sense};
 use crate::core::interface::{Interface, Ui};
@@ -22,12 +14,10 @@ pub struct Form {
     area: Rect,
     gap: f32,
     used: f32,
-    // Whether everything taken so far fit in the area.
     fits: bool,
 }
 
 impl Form {
-    // Headers above the controls.
     pub fn new(area: Rect) -> Self {
         Self {
             area,
@@ -37,13 +27,11 @@ impl Form {
         }
     }
 
-    // The gap between rows.
     pub fn gap(mut self, gap: f32) -> Self {
         self.gap = gap;
         self
     }
 
-    // A rectangle `height` tall for anything, and the gap after it.
     pub fn take(&mut self, height: f32) -> Rect {
         self.fits &= height <= self.area.height;
         let rect = self.area.cut_top(height, self.gap);
@@ -51,8 +39,7 @@ impl Form {
         rect
     }
 
-    // A control's row with its label above it, which goes in the tree.
-    // Returns the control's rectangle, `height` tall.
+    // Returns the control's rectangle, under its label.
     pub fn row<M: 'static>(&mut self, tree: &mut Tree<M>, label: &str, height: f32) -> Rect {
         if !label.is_empty() {
             let header = self.area.cut_top(BODY.line_height, TEXT_BOX_HEADER_GAP);
@@ -61,12 +48,10 @@ impl Form {
         self.take(height)
     }
 
-    // A control's row of the standard height.
     pub fn control<M: 'static>(&mut self, tree: &mut Tree<M>, label: &str) -> Rect {
         self.row(tree, label, CONTROL_HEIGHT)
     }
 
-    // A heading in Body Strong, with a divider under it.
     pub fn heading<M: 'static>(&mut self, tree: &mut Tree<M>, text: &str) {
         let row = self.area.cut_top(BODY_STRONG.line_height + SPACE_XS + 1.0, self.gap);
         tree.draw(row.top_strip(BODY_STRONG.line_height), Text::heading(text));
@@ -74,28 +59,23 @@ impl Form {
         self.used = row.bottom();
     }
 
-    // A caption, wrapped, in the secondary color.
     pub fn caption<M: 'static>(&mut self, ui: &mut Ui, tree: &mut Tree<M>, text: &str) {
         let height = ui.paragraph_height(self.area.width, text, CAPTION);
         let rect = self.take(height);
         tree.draw(rect, Text::caption(text).wrap());
     }
 
-    // Body text, wrapped.
     pub fn paragraph<M: 'static>(&mut self, ui: &mut Ui, tree: &mut Tree<M>, text: &str) {
         let height = ui.paragraph_height(self.area.width, text, BODY);
         let rect = self.take(height);
         tree.draw(rect, Text::paragraph(text));
     }
 
-    // N columns of equal width, `height` tall, like a row of buttons.
     pub fn columns<const N: usize>(&mut self, height: f32) -> [Rect; N] {
         self.take(height).columns::<N>(SPACE_S)
     }
 
-    // N controls side by side, each with its header above it, as `row` puts
-    // one, in columns of equal width with a gap of a card's padding between
-    // them. Returns the controls' rectangles, `height` tall.
+    // Like `row`, side by side.
     pub fn headed_columns<M: 'static, const N: usize>(&mut self, tree: &mut Tree<M>, labels: [&str; N], height: f32) -> [Rect; N] {
         let headed = labels.iter().any(|label| !label.is_empty());
         let header_height = if headed { BODY.line_height + TEXT_BOX_HEADER_GAP } else { 0.0 };
@@ -113,17 +93,14 @@ impl Form {
         self.area.cut_top(height, 0.0);
     }
 
-    // What's left.
     pub fn rest(&self) -> Rect {
         self.area
     }
 
-    // Where the content ends.
     pub fn bottom(&self) -> f32 {
         self.used
     }
 
-    // Whether everything taken fit in the area, for content that may not.
     pub fn fits(&self) -> bool {
         self.fits
     }
@@ -133,8 +110,7 @@ impl Form {
     }
 }
 
-// A surface that the pointer stops at, like a card's, without a widget:
-// what's under it isn't under the pointer.
+// A surface without a widget that the pointer stops at.
 pub struct Cover;
 
 impl<M: 'static> Widget<M> for Cover {
@@ -147,8 +123,7 @@ impl<M: 'static> Widget<M> for Cover {
     }
 }
 
-// An element that only groups its children, like to disable a run of them
-// at once, with no target and nothing drawn of its own.
+// Only groups its children, so that they can be disabled at once.
 pub struct Group;
 
 impl<M: 'static> Widget<M> for Group {
@@ -157,34 +132,25 @@ impl<M: 'static> Widget<M> for Group {
     }
 }
 
-// What the pointer did in a 3D view in a step of a frame's input.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ViewInput {
-    // The pointer is on the view, and where it is, while it's on the view or
-    // holds it.
     pub hovered: bool,
     pub pointer: Option<Point>,
-    // Each button's press on the view in this step, which is what a click
-    // in it acts on, and whether the left one was the second of a
-    // double-click.
+    // `pressed`, `double_clicked` and `released` are the left button's.
     pub pressed: bool,
     pub secondary_pressed: bool,
     pub middle_pressed: bool,
     pub double_clicked: bool,
-    // The view is held, by which button, and how far the pointer moved
-    // while it was.
     pub held: bool,
     pub held_button: Option<MouseButton>,
     pub drag_delta: Point,
-    // The left press ended in this step, which ends a drag.
     pub released: bool,
-    // Notches of the wheel turned over it.
+    // In notches.
     pub wheel: Point,
     pub modifiers: Modifiers,
 }
 
 impl ViewInput {
-    // Whether the left button holds it down.
     pub fn pressing(&self) -> bool {
         self.held && self.held_button == Some(MouseButton::Left)
     }
@@ -194,9 +160,7 @@ impl ViewInput {
     }
 }
 
-// A 3D view's area. It takes presses of every mouse button and the wheel,
-// but never keyboard focus, and a press in it, as anywhere but on a text
-// field, takes focus from the field that had it, so that the program's keys
+// A 3D view's area. It never takes keyboard focus, so that the program's keys
 // work while it's used.
 pub struct View<M> {
     cursor: Option<Cursor>,
@@ -217,35 +181,27 @@ impl<M: Clone + 'static> View<M> {
         }
     }
 
-    // What it takes from the pointer, instead of every button and the
-    // wheel, like an area that only takes clicks.
     pub fn sense(mut self, sense: Sense) -> Self {
         self.sense = sense;
         self
     }
 
-    // What it is to scripts, instead of "View".
     pub fn kind(mut self, kind: &'static str) -> Self {
         self.kind = kind;
         self
     }
 
-    // Sends its input in every step of every frame, even one where nothing
-    // happened to it, like for clearing what was under the pointer once it
-    // leaves.
+    // Sends its input in every step, even where nothing happened to it.
     pub fn every_frame(mut self) -> Self {
         self.every_frame = true;
         self
     }
 
-    // The pointer's look over the view.
     pub fn cursor(mut self, cursor: Cursor) -> Self {
         self.cursor = Some(cursor);
         self
     }
 
-    // What the pointer doing anything in the view sends, each step that it
-    // does.
     pub fn on_input(mut self, reaction: impl Fn(ViewInput) -> M + 'static) -> Self {
         self.on_input = Some(react(reaction));
         self

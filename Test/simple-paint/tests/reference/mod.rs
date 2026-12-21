@@ -1,5 +1,5 @@
 // An independent binary64 evaluation of Specification.md, and the cases that
-// the GPU test compares it with. Shared by the tests as `mod reference;`.
+// the GPU test compares it with.
 
 #![allow(dead_code)]
 
@@ -13,7 +13,7 @@ pub struct Case {
     pub normal: Normal,
 }
 
-// SplitMix64, so the cases are the same on every run without a crate.
+// SplitMix64, so that every run has the same cases.
 pub struct Random(u64);
 
 impl Random {
@@ -29,12 +29,10 @@ impl Random {
         z ^ (z >> 31)
     }
 
-    // Uniform in [0, 1).
     pub fn unit(&mut self) -> f64 {
         (self.next() >> 11) as f64 / (1u64 << 53) as f64
     }
 
-    // Uniform in [low, high).
     pub fn range(&mut self, low: f64, high: f64) -> f64 {
         low + (high - low) * self.unit()
     }
@@ -62,9 +60,7 @@ pub fn curve(color: f64, brightness: f64, tone: f64) -> f64 {
     a * tone / (a * tone + b * (1.0 - tone))
 }
 
-// The rational facing of the normalized, rotated normal, the explicit tone
-// interpolation, and the uncomposed Schlick color function. Only roundoff
-// beyond the mathematical [0, 1] facing range is removed here.
+// Only roundoff beyond the mathematical [0, 1] facing range is removed here.
 pub fn reference(case: &Case) -> [f64; 3] {
     let p = &case.parameters;
     let [nx, ny, nz] = case.normal.map(|n| n as f64);
@@ -86,9 +82,8 @@ pub fn reference(case: &Case) -> [f64; 3] {
 
 pub fn cases() -> Vec<Case> {
     let mut cases = Vec::new();
-    // Cartesian extremes, full, inverted and constant tone ranges, exact
-    // axis normals, both slice poles, both sides of the silhouette, and tiny
-    // positive slices.
+    // Cartesian extremes, tone ranges, exact axis normals, both slice poles,
+    // both sides of the silhouette, and tiny positive slices.
     for color in [MARGIN, 0.04045, 0.5, INTERIOR_MAXIMUM] {
         for brightness in [MARGIN, 0.126, 0.5, INTERIOR_MAXIMUM] {
             for shift in [0.0, 1.0e-12, 0.5, INTERIOR_MAXIMUM] {
@@ -115,9 +110,8 @@ pub fn cases() -> Vec<Case> {
                         ] {
                             cases.push(Case { parameters, normal });
                         }
-                        // Dense rings around the lobe maximum: these expose
-                        // loss of 1 - facing much more effectively than
-                        // uniformly random normals.
+                        // Dense rings around the lobe maximum expose loss of
+                        // 1 - facing much more than random normals.
                         for offset in [
                             -0.01, -0.001, -0.0001, -0.00001, 0.0, 0.00001, 0.0001, 0.001, 0.01,
                         ] {

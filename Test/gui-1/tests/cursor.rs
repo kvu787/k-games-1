@@ -1,7 +1,5 @@
-// Tests what the window does with Windows' cursor, in both of its modes,
-// which platform/cursor.rs decides on the facts that the window gathers from
-// Windows, through whole sequences, without a window, as one with focus is
-// what the facts describe, and tests never take focus.
+// Tests what the window does with Windows' cursor, on made-up facts, as tests
+// never take focus.
 
 use gui_1::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
 use windows_bindings_raw::{POINT, RECT};
@@ -14,8 +12,6 @@ const AREA: RECT = RECT { left: 0, top: 0, right: 2560, bottom: 1440 };
 const SCREENS: RECT = RECT { left: -2560, top: 0, right: 5120, bottom: 1440 };
 const OTHER: RECT = RECT { left: 2560, top: 0, right: 5120, bottom: 1440 };
 
-// Where Windows' cursor is, in the area, where the pointer is placed as the
-// window starts to keep it.
 const AT_CURSOR: POINT = POINT { x: 300, y: 400 };
 
 fn facts(focused: bool, clip: RECT) -> CursorFacts {
@@ -30,7 +26,6 @@ fn facts(focused: bool, clip: RECT) -> CursorFacts {
     }
 }
 
-// A keeper that keeps the cursor, with the pointer at (100, 200).
 fn keeping() -> CursorKeeper {
     let mut keeper = CursorKeeper::new(true);
     keeper.set_pointer(POINT { x: 100, y: 200 });
@@ -40,9 +35,6 @@ fn keeping() -> CursorKeeper {
 
 const AT_POINTER: POINT = POINT { x: 100, y: 200 };
 
-// With focus, the cursor is kept, hidden, at once, and nothing more is done
-// while nothing changes. Alt+Tab, which activates another window, lets it go
-// where the pointer was, and Alt+Tab back keeps it again.
 #[test]
 fn alt_tab_out_and_back() {
     let mut keeper = keeping();
@@ -54,9 +46,7 @@ fn alt_tab_out_and_back() {
     assert_eq!(keeper.update(facts(true, SCREENS)), [Confine(AREA), Hide, PlacePointer(AT_CURSOR)]);
 }
 
-// Windows releases the confinement itself when a normal window is activated,
-// so the window may find it released already: it only shows and places the
-// cursor.
+// Windows releases the confinement itself when it activates a normal window.
 #[test]
 fn a_confinement_that_windows_released_is_not_released_again() {
     let mut keeper = keeping();
@@ -64,16 +54,15 @@ fn a_confinement_that_windows_released_is_not_released_again() {
 }
 
 // The Start menu takes the foreground without Windows releasing the
-// confinement, so the window releases it.
+// confinement.
 #[test]
 fn the_start_menu_lets_the_cursor_go() {
     let mut keeper = keeping();
     assert_eq!(keeper.update(facts(false, AREA)), [Release, Show, Place(AT_POINTER)]);
 }
 
-// A program that got focus may confine the cursor before the window finds
-// that it lost focus: the window leaves its confinement, and the cursor, to
-// it.
+// The program that got focus may confine the cursor before the window finds
+// that it lost focus.
 #[test]
 fn another_program_s_confinement_is_left_alone() {
     let mut keeper = keeping();
@@ -81,9 +70,7 @@ fn another_program_s_confinement_is_left_alone() {
     assert!(!keeper.keeps());
 }
 
-// Something that changes the confinement while the window keeps the cursor,
-// like the secure desktop, or a program in the background, which may, is
-// undone, without hiding the cursor again.
+// The secure desktop, or a program in the background, can change it.
 #[test]
 fn a_changed_confinement_is_confined_again() {
     let mut keeper = keeping();
@@ -92,8 +79,6 @@ fn a_changed_confinement_is_confined_again() {
     assert_eq!(keeper.update(facts(true, AREA)), []);
 }
 
-// A minimized window has no area on the screen, and no focus: the cursor is
-// let go of, but not placed, as there's nowhere to place it.
 #[test]
 fn minimizing_lets_the_cursor_go_without_placing_it() {
     let mut keeper = keeping();
@@ -101,9 +86,7 @@ fn minimizing_lets_the_cursor_go_without_placing_it() {
     assert_eq!(keeper.update(minimized), [Release, Show]);
 }
 
-// As the window closes, the cursor is let go of where the pointer was, as
-// Windows doesn't release a confinement when its program ends; and nothing
-// happens if it wasn't kept.
+// Windows doesn't release a confinement when its program ends.
 #[test]
 fn closing_lets_the_cursor_go() {
     let mut keeper = keeping();
@@ -111,11 +94,7 @@ fn closing_lets_the_cursor_go() {
     assert_eq!(keeper.let_go(facts(false, AREA)), []);
 }
 
-// A button held as the window gets focus, from a click that isn't on it,
-// like a drag in another program, or onto the window's taskbar button, which
-// brings it to the front, puts off keeping the cursor until it's let go of,
-// so the drag isn't kept on the window. A button held while it keeps it,
-// like for a drag, changes nothing.
+// The button is held from a click elsewhere, like a drag in another program.
 #[test]
 fn a_held_button_puts_off_keeping_the_cursor_but_doesn_t_let_it_go() {
     let mut keeper = CursorKeeper::new(true);
@@ -128,8 +107,6 @@ fn a_held_button_puts_off_keeping_the_cursor_but_doesn_t_let_it_go() {
     assert!(keeper.keeps());
 }
 
-// A click on the window that gives it focus keeps the cursor as the button
-// goes down, while it's held, and its release changes nothing.
 #[test]
 fn a_click_on_the_window_keeps_the_cursor_as_it_goes_down() {
     let mut keeper = CursorKeeper::new(true);
@@ -142,9 +119,6 @@ fn a_click_on_the_window_keeps_the_cursor_as_it_goes_down() {
     assert!(keeper.keeps());
 }
 
-// As the window starts to keep the cursor, the pointer is placed where
-// Windows' cursor is, in the client area's pixels, up to the area's edges,
-// and only then: not while the window keeps it.
 #[test]
 fn the_pointer_is_placed_where_the_cursor_is_as_the_window_starts_to_keep_it() {
     let shifted = RECT { left: 100, top: 50, right: 2660, bottom: 1490 };
@@ -160,11 +134,6 @@ fn the_pointer_is_placed_where_the_cursor_is_as_the_window_starts_to_keep_it() {
     }
 }
 
-// A cursor outside the area that the window keeps it in, like on another
-// display as Alt+Tab gives the window focus, places the pointer in the middle
-// of the client area, and not at the area's edge, where the confinement puts
-// Windows' cursor: the middle of the part on the screens if the middle isn't
-// on them.
 #[test]
 fn the_pointer_is_placed_in_the_middle_if_the_cursor_is_outside() {
     let shifted = RECT { left: 100, top: 50, right: 2660, bottom: 1490 };
@@ -183,11 +152,7 @@ fn the_pointer_is_placed_in_the_middle_if_the_cursor_is_outside() {
     assert_eq!(keeper.update(off), [Confine(part), Hide, PlacePointer(POINT { x: 1119, y: 720 })]);
 }
 
-// A click on a window that doesn't get focus from it, like one that mustn't
-// take focus, keeps nothing. The window says that it clicked only on the
-// check after it (see platform/window.rs), and the keeper doesn't remember
-// it: focus that comes later, with a button held elsewhere, waits for it to
-// be let go of.
+// Focus that comes later, with a button held elsewhere, waits for the button.
 #[test]
 fn a_click_counts_only_on_the_check_that_hears_of_it() {
     let mut keeper = CursorKeeper::new(true);
@@ -199,8 +164,6 @@ fn a_click_counts_only_on_the_check_that_hears_of_it() {
     assert!(!keeper.keeps());
 }
 
-// The cursor is placed in the middle of the area if the pointer was nowhere
-// yet, and inside the area wherever the pointer was.
 #[test]
 fn the_cursor_is_placed_inside_the_area() {
     let mut keeper = CursorKeeper::new(true);
@@ -211,9 +174,6 @@ fn the_cursor_is_placed_inside_the_area() {
     assert_eq!(keeper.update(facts(false, AREA)), [Release, Show, Place(POINT { x: 2559, y: 0 })]);
 }
 
-// The confinement is shared by every program, and the window tells whose it
-// is by where it kept the cursor, and by the screens, which are the
-// confinement without one.
 #[test]
 fn whose_confinement_it_is() {
     assert_eq!(clip_holder(AREA, AREA, SCREENS), ClipHolder::Window);
@@ -221,10 +181,7 @@ fn whose_confinement_it_is() {
     assert_eq!(clip_holder(OTHER, AREA, SCREENS), ClipHolder::Other);
 }
 
-// Windows keeps a confinement within the screens: a client area that goes
-// past their edge, as on a display set up wrong, is confined to its part on
-// them, which is the window's own confinement from then on, and the cursor
-// is let go of on them.
+// Windows keeps a confinement within the screens.
 #[test]
 fn a_client_area_past_the_screens_edge_keeps_its_part_on_them() {
     let area = RECT { left: 4000, top: 0, right: 6560, bottom: 1440 };
@@ -238,9 +195,7 @@ fn a_client_area_past_the_screens_edge_keeps_its_part_on_them() {
     assert_eq!(keeper.update(past(false, part)), [Release, Show, Place(POINT { x: 5119, y: 700 })]);
 }
 
-// A confinement that another program left, like one that ended while the
-// Start menu was up, which Windows doesn't release, isn't taken for nobody's
-// as the window lets the cursor go: Windows' release, to the screens, is.
+// Windows doesn't release what a program that ended left behind.
 #[test]
 fn a_confinement_left_from_before_is_not_nobody_s() {
     let mut keeper = CursorKeeper::new(true);
@@ -249,9 +204,7 @@ fn a_confinement_left_from_before_is_not_nobody_s() {
     assert_eq!(keeper.update(facts(false, SCREENS)), [Show, Place(AT_POINTER)]);
 }
 
-// The screens can change while the window keeps the cursor, like with a
-// display that's connected: Windows' release is to the screens as they are
-// then.
+// A display was connected meanwhile.
 #[test]
 fn a_release_is_to_the_screens_as_they_are() {
     let mut keeper = keeping();
@@ -260,8 +213,7 @@ fn a_release_is_to_the_screens_as_they_are() {
     assert_eq!(keeper.update(after), [Show, Place(AT_POINTER)]);
 }
 
-// A client area with nothing on the screens, like an empty one, keeps
-// nothing: a confinement to it would pin the cursor to a point, hidden.
+// A confinement to it would pin the cursor to a point, hidden.
 #[test]
 fn an_empty_client_area_keeps_nothing() {
     let mut keeper = CursorKeeper::new(true);
@@ -273,9 +225,6 @@ fn an_empty_client_area_keeps_nothing() {
     assert!(!keeper.keeps());
 }
 
-// A client area that leaves the screens while the window has focus, as they
-// change under it, lets the cursor go, as there's nowhere on them to keep it,
-// without placing it, and one that comes back keeps it again.
 #[test]
 fn a_client_area_that_leaves_the_screens_lets_the_cursor_go_with_focus() {
     let mut keeper = keeping();
@@ -286,9 +235,6 @@ fn a_client_area_that_leaves_the_screens_lets_the_cursor_go_with_focus() {
     assert!(keeper.keeps());
 }
 
-// A run whose input is a script's, or that has none, doesn't read GameInput's
-// mice, so nothing moves the pointer, and the window leaves Windows' cursor
-// alone, with focus too, and as it closes.
 #[test]
 fn without_mice_the_cursor_is_left_alone() {
     let mut keeper = CursorKeeper::new(false);
@@ -298,10 +244,6 @@ fn without_mice_the_cursor_is_left_alone() {
     assert_eq!(keeper.let_go(facts(false, SCREENS)), []);
 }
 
-// Ctrl+Shift+Alt+F11 switches the cursor to Windows' mode: while the window
-// keeps the cursor, it shows where the pointer is, which it went its own way
-// from while it was hidden, and is still kept. Switching back hides it, where
-// it is. Switching to the mode it's in does nothing.
 #[test]
 fn switching_while_the_window_keeps_the_cursor_shows_it_where_the_pointer_is_or_hides_it() {
     let mut keeper = keeping();
@@ -315,8 +257,6 @@ fn switching_while_the_window_keeps_the_cursor_shows_it_where_the_pointer_is_or_
     assert!(keeper.keeps());
 }
 
-// Windows' cursor shows where the pointer is, inside the area that it's kept
-// in, or in the middle of the client area if the pointer was nowhere yet.
 #[test]
 fn switching_to_windows_mode_places_the_cursor_inside_the_area() {
     let mut keeper = CursorKeeper::new(true);
@@ -333,10 +273,6 @@ fn switching_to_windows_mode_places_the_cursor_inside_the_area() {
     assert_eq!(keeper.set_mode(CursorMode::Windows, at), [Show, Place(POINT { x: 110, y: 70 })]);
 }
 
-// In Windows' mode, the window keeps the cursor as it does in GameInput's,
-// but shown: as it starts to keep it, it doesn't hide it, and the pointer is
-// placed where it is. As focus goes, the confinement is released, and the
-// cursor stays where it is, which the pointer followed, and shows already.
 #[test]
 fn windows_mode_keeps_the_cursor_shown_and_lets_it_go_where_it_is() {
     let mut keeper = CursorKeeper::new(true);
@@ -359,10 +295,6 @@ fn windows_mode_keeps_the_cursor_shown_and_lets_it_go_where_it_is() {
     assert_eq!(keeper.let_go(facts(false, AREA)), [Release]);
 }
 
-// In Windows' mode, a cursor outside the area that the window keeps it in,
-// like on another display as Alt+Tab gives the window focus, is put in the
-// middle of the client area, where the pointer is placed, and not left at
-// the area's edge, where the confinement puts it, shown.
 #[test]
 fn in_windows_mode_a_cursor_outside_is_put_in_the_middle() {
     let shifted = RECT { left: 100, top: 50, right: 2660, bottom: 1490 };
@@ -379,10 +311,6 @@ fn in_windows_mode_a_cursor_outside_is_put_in_the_middle() {
     assert_eq!(keeper.update(at(700, 650)), [Confine(kept), PlacePointer(POINT { x: 600, y: 600 })]);
 }
 
-// Switching while the window doesn't keep the cursor, like while another
-// window has focus, or a click from elsewhere is held as it gets focus,
-// changes only how the window keeps it next. So does switching in a run
-// without mice, which never keeps it.
 #[test]
 fn switching_without_keeping_the_cursor_changes_only_how_it_s_kept_next() {
     let mut keeper = CursorKeeper::new(true);
@@ -401,10 +329,6 @@ fn switching_without_keeping_the_cursor_changes_only_how_it_s_kept_next() {
     assert_eq!(keeper.mode(), CursorMode::Windows);
 }
 
-// In Windows' mode, while the window keeps the cursor, the pointer follows
-// it to where Windows says it is, in the client area's pixels, as each check
-// finds it moved: not to where it already was as the window started to keep
-// it, and the pointer was placed there, and not again while it stays.
 #[test]
 fn the_pointer_follows_the_cursor_s_moves_in_windows_mode() {
     let shifted = RECT { left: 100, top: 50, right: 2660, bottom: 1490 };
@@ -421,9 +345,6 @@ fn the_pointer_follows_the_cursor_s_moves_in_windows_mode() {
     assert_eq!(keeper.follow(POINT { x: 700, y: 650 }, shifted), Some(POINT { x: 600, y: 600 }));
 }
 
-// Where the window put Windows' cursor isn't a move of it: in the middle, as
-// it started to keep a cursor that was outside, and where the pointer is, as
-// it switched to Windows' mode. Moves from there are.
 #[test]
 fn where_the_window_put_the_cursor_is_no_move_of_it() {
     let mut keeper = CursorKeeper::new(true);
@@ -439,11 +360,6 @@ fn where_the_window_put_the_cursor_is_no_move_of_it() {
     assert_eq!(keeper.follow(AT_CURSOR, AREA), Some(AT_CURSOR));
 }
 
-// The pointer follows nothing in GameInput's mode, where the mice move it,
-// or while the window doesn't keep the cursor. As the window keeps it again
-// after letting it go, the pointer is placed where the cursor is, which is
-// no move either, and switching back to Windows' mode starts over from
-// where the window put the cursor.
 #[test]
 fn the_pointer_follows_only_while_the_window_keeps_the_cursor_in_windows_mode() {
     let mut keeper = keeping();

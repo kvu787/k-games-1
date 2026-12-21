@@ -1,35 +1,15 @@
-// What the player does in a step of a frame's input, from the gamepad and
-// the keyboard, which both do everything:
-//
-// | Gamepad               | Keyboard              | Does                                 |
-// | --------------------- | --------------------- | ------------------------------------ |
-// | Right stick           | Arrows or WASD        | Pushes the car toward there          |
-// | Left trigger          | Space                 | Brakes                               |
-// | D-pad left and right  | Q and E               | The previous and next vehicle        |
-// | D-pad down and up     | PageDown and PageUp   | The previous and next scene          |
-// | X                     | R                     | Puts the car back at the start       |
-// | Menu                  | C                     | The fixed or the following camera    |
-// | RB and left stick     | The wheel             | Zooms                                |
-// | Y                     | Home                  | Zooms back to the camera's height    |
-// | View                  | F2                    | Shows or hides the card              |
-//
-// Without the window's focus, the interface has no input at all, so the
-// controls are at rest.
-
 use gui_1::{GamepadButtons, Key, Ui};
 
 use crate::driving::DeadZone;
 
-// The left stick zooms only past this, so that resting a thumb on it while
-// holding RB doesn't.
+// So that resting a thumb on the left stick while holding RB doesn't zoom.
 const ZOOM_DEAD_ZONE: DeadZone = DeadZone {
     inner: 0.05,
     outer: 0.95,
 };
 
-// The left trigger brakes only past this, as any braking at all takes the
-// push away: a trigger that rests a little off its end, like a worn one's,
-// or one under a finger, would leave the car without its controls.
+// Any braking takes the push away, so a trigger that rests a little off its
+// end mustn't brake.
 const BRAKE_DEAD_ZONE: DeadZone = DeadZone {
     inner: 0.05,
     outer: 0.95,
@@ -37,19 +17,17 @@ const BRAKE_DEAD_ZONE: DeadZone = DeadZone {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Controls {
-    // Where the player pushes the car, on the screen, +X right and +Y up,
-    // about 1 long at most. The dead zones apply later, along the car's
-    // own directions.
+    // On the screen, +X right and +Y up, about 1 long at most, before the dead
+    // zones.
     pub push: [f64; 2],
-    // How hard they brake, from 0 to 1.
+    // From 0 to 1.
     pub brake: f64,
-    // To the previous vehicle or scene, -1, or the next, 1.
+    // -1 is the previous vehicle or scene, and 1 the next.
     pub vehicle: i32,
     pub scene: i32,
     pub restart: bool,
     pub toggle_camera: bool,
-    // How fast to zoom in, from -1, out, to 1, and by how many notches of the
-    // wheel, positive in.
+    // `zoom` is from -1, out, to 1, and `notches` the wheel's, positive in.
     pub zoom: f64,
     pub notches: f64,
     pub default_zoom: bool,
@@ -57,17 +35,15 @@ pub struct Controls {
 }
 
 impl Controls {
-    // The step's controls, with the wheel's notches over the game's view.
     pub fn read(ui: &Ui, notches: f64) -> Controls {
         let gamepad = *ui.gamepad();
         let input = ui.input();
-        // Not with Ctrl, which is for the editors' shortcuts, like Ctrl+S,
-        // which mustn't push the car.
+        // Ctrl is for the editors' shortcuts, like Ctrl+S, which mustn't push
+        // the car.
         let control = input.modifiers().control;
         let held = |keys: [Key; 2]| !control && keys.iter().any(|&key| ui.key_down(key));
         let key = |key: Key| ui.key_pressed(key) && !control;
         let pressed = |button: u32, other: Key| input.gamepad_pressed(button) || key(other);
-        // Keys push all the way, and a diagonal as far as a straight push.
         let keys = [
             held([Key::RIGHT, Key::D]) as i32 - held([Key::LEFT, Key::A]) as i32,
             held([Key::UP, Key::W]) as i32 - held([Key::DOWN, Key::S]) as i32,

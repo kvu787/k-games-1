@@ -1,19 +1,3 @@
-// The vehicles, from Vehicles.json. Each is a model, painted its own way,
-// so that it looks like no other, with its own acceleration and footprint,
-// the same on every track. Its paint goes over its model's, slot by slot.
-//
-//     {
-//       "Vehicles": [
-//         {
-//           "Name": "Green",
-//           "Model": "SlopeCar",
-//           "Acceleration": { "Forward": 10, "Reverse": 100, "Left": 40, "Right": 40 },
-//           "Footprint": { "Left": 1.5, "Right": 1.5, "Front": 2.9925, "Back": 3 },
-//           "Paint": { "SlopeCarBodyBlue": { ... } }
-//         }
-//       ]
-//     }
-
 use json::Value;
 
 use crate::collision::Footprint;
@@ -45,7 +29,7 @@ impl Vehicles {
         let mut list = Vec::new();
         for (index, item) in items.iter().enumerate() {
             let vehicle = vehicle(item).map_err(|problem| format!("Vehicles[{index}]: {problem}"))?;
-            // Names match without case, as find reads them.
+            // Names match without case, as in `find`.
             if let Some(other) = list.iter().find(|other: &&Vehicle| other.name.eq_ignore_ascii_case(&vehicle.name)) {
                 return Err(format!("Vehicles[{index}]: another vehicle is called {}", other.name));
             }
@@ -66,7 +50,6 @@ impl Vehicles {
         self.list.iter().position(|vehicle| vehicle.name.eq_ignore_ascii_case(name))
     }
 
-    // A name that no vehicle has yet, like "Vehicle 7".
     pub fn new_name(&self) -> String {
         (self.list.len() + 1..)
             .map(|number| format!("Vehicle {number}"))

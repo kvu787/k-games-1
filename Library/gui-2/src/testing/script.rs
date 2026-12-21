@@ -1,29 +1,5 @@
-// Scripts: input from a file instead of the user, on a fixed clock, which
-// tests a program in its real window without touching the user's input or
-// focus. RunInBackground runs them, and the README describes the format.
-//
-//     {
-//       "FrameTime": 0.016666666666666666,
-//       "Steps": [
-//         { "Frame": 1, "Move": "InfoCard" },
-//         { "Frame": 20, "Key": "Ctrl+S" },
-//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "CursorMode": "GameInput" } } },
-//         { "Frame": 22, "Capture": "Saved" }
-//       ]
-//     }
-//
-// Frame N's steps happen before frame N's update, which sees them as input,
-// except Capture and Expect, which happen after it, so an Expect on the
-// frame of the input that it checks sees all that the input does, as the
-// law of the frame says it must, and a later one wouldn't see that some of
-// it was a frame late. Frame N is at N times FrameTime seconds, a 60th of a
-// second unless the script says. Frame 0, before the first step, draws what
-// steps can point at. The program exits
-// after the last frame that the steps' input reaches, like a key's release
-// after its last step, and fails if an expectation wasn't met. A program that
-// closes itself exits after the frame that closes it, whose captures and
-// expectations still happen, and fails if the script has steps after it,
-// which never ran.
+// Scripts: input from a file instead of the user, on a fixed clock. README.md
+// describes the format.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -40,10 +16,8 @@ pub const DEFAULT_FRAME_TIME: f64 = 1.0 / 60.0;
 
 const ACTIONS: [&str; 10] = ["Move", "Press", "Release", "Scroll", "Key", "Hold", "Gamepad", "Capture", "Expect", "Program"];
 
-// Where a step points: a widget's middle, by its name; a place in the
-// window; or a place in a widget, as fractions of its size from its top
-// left, like [0.25, 0.5] for a quarter of the way across it. Names are found
-// in the frame before the step's.
+// Widgets are found in the frame before the step's. A place in one is fractions
+// of its size, from its top left.
 #[derive(Clone, Debug)]
 enum Place {
     Widget(String),
@@ -51,15 +25,12 @@ enum Place {
     InWidget(String, Point),
 }
 
-// What a step does, as its script says.
 #[derive(Clone, Debug)]
 enum Action {
     Move(Place),
     Press(Place, MouseButton),
     Release(MouseButton),
     Scroll(Place, f32),
-    // Keys as a keyboard's reading gives them to the interface: LeftCtrl,
-    // RightShift and the like are Ctrl, Shift and Alt (see Key::merged).
     Key(Shortcut),
     Hold(Vec<Key>),
     Gamepad(Gamepad),
@@ -71,7 +42,7 @@ enum Action {
 #[derive(Clone, Debug)]
 struct Step {
     frame: u64,
-    // The action's name, for what a failure says.
+    // For what a failure says.
     name: String,
     action: Action,
 }
@@ -82,12 +53,11 @@ pub struct Script {
     steps: Vec<Step>,
 }
 
-// What a frame of a script does around the program's update.
 #[derive(Default)]
 pub struct ScriptFrame {
     pub events: Vec<Event>,
     pub program_steps: Vec<Value>,
-    // These happen after the update.
+    // After the update.
     pub expectations: Vec<Value>,
     pub captures: Vec<String>,
 }
@@ -98,8 +68,6 @@ impl Script {
         Script::parse(&text).map_err(|error| format!("The script {} {error}", path.display()))
     }
 
-    // Reads every step, so that one that's wrong says so before the run
-    // starts.
     pub fn parse(text: &str) -> Result<Script, String> {
         let root = json::parse(text).map_err(|error| format!("isn't valid JSON, at line {}, column {}: {}", error.line, error.column, error.message))?;
         let frame_time = match root.get("FrameTime") {
@@ -129,20 +97,18 @@ impl Script {
             let action = action(name, value).map_err(|error| format!("has step {index}, at frame {frame}, whose {name} {error}"))?;
             steps.push((index, Step { frame, name: name.clone(), action }));
         }
-        // The steps run by frame, and in the script's order within a frame.
+        // A stable sort, so a frame's steps stay in the script's order.
         steps.sort_by_key(|(_, step)| step.frame);
         no_platform_shortcut(&steps)?;
         let steps = steps.into_iter().map(|(_, step)| step).collect();
         Ok(Script { frame_time, steps })
     }
 
-    // The frame of the last step.
     pub fn last_frame(&self) -> u64 {
         self.steps.last().map_or(1, |step| step.frame)
     }
 }
 
-// The action that a step names, with its value.
 fn action(name: &str, value: &Value) -> Result<Action, String> {
     let member = |name: &str| value.get(name).ok_or_else(|| format!("needs {name}"));
     Ok(match name {
@@ -193,7 +159,7 @@ fn action(name: &str, value: &Value) -> Result<Action, String> {
 
 pub struct ScriptRunner {
     script: Script,
-    // Input that steps put off to later frames, like a key's release.
+    // Input for later frames, like a key's release.
     scheduled: BTreeMap<u64, Vec<Made>>,
     held: Vec<Key>,
     gamepad: Gamepad,
@@ -215,18 +181,14 @@ impl ScriptRunner {
         self.script.frame_time
     }
 
-    // The last frame that the script's input reaches, as the frames run so
-    // far know it: its last step's, or a later one that a step's gesture
-    // goes on to, like a key's release, so that the run doesn't end with a
-    // key held.
+    // The last frame that the script's input reaches, like a key's release
+    // after the last step, so that the run doesn't end with a key held.
     pub fn last_frame(&self) -> u64 {
         let scheduled = self.scheduled.keys().next_back().copied().unwrap_or(0);
         self.script.last_frame().max(scheduled)
     }
 
-    // What frame N does. `ui` has the last frame's widgets, which names point
-    // at, and the pointer, which moves to the places that steps point at, as
-    // the mice's motion that takes it there.
+    // `ui` has the last frame's widgets and pointer.
     pub fn frame(&mut self, frame: u64, ui: &Interface) -> Result<ScriptFrame, String> {
         let mut output = ScriptFrame::default();
         let mut made: Vec<Made> = self.scheduled.remove(&frame).unwrap_or_default();
@@ -261,7 +223,6 @@ impl ScriptRunner {
                     Vec::new()
                 }
             };
-            // The gesture's first frame is this one, and the rest follow.
             for (index, input) in gesture.into_iter().enumerate() {
                 match index {
                     0 => made.extend(input),
@@ -275,19 +236,14 @@ impl ScriptRunner {
         Ok(output)
     }
 
-    // Checks an expectation against the state, and remembers what didn't
-    // match.
     pub fn check(&mut self, frame: u64, expected: &Value, state: &Value) {
         let mut mismatches = Vec::new();
         compare(expected, state, &mut String::new(), &mut mismatches);
         self.failures.extend(mismatches.into_iter().map(|mismatch| format!("Frame {frame}: {mismatch}")));
     }
 
-    // After frame N is drawn, with the state it left: checks the frame's
-    // expectations, and says whether the run is done, after the last frame
-    // that the script's input reaches, or once the program closed itself in
-    // the frame. Then the steps of the frames after it never run, which
-    // fails the run.
+    // Returns whether the run is done. A program that closes itself before the
+    // script's last steps fails it.
     pub fn end_frame(&mut self, frame: u64, script: &ScriptFrame, state: &Value, closed: bool) -> bool {
         for expectation in &script.expectations {
             self.check(frame, expectation, state);
@@ -308,8 +264,6 @@ impl ScriptRunner {
     }
 }
 
-// A step's place, from its value: a widget's name, [x, y] in the window, or
-// { "Widget": name, "At": [x, y] }.
 fn place(value: &Value) -> Result<Place, String> {
     let pair = |items: &[Value]| match items {
         [Value::Number(x), Value::Number(y)] => Some(Point::new(*x as f32, *y as f32)),
@@ -332,8 +286,6 @@ fn place(value: &Value) -> Result<Place, String> {
     }
 }
 
-// Where a place is in the window, with the widgets that the last frame
-// showed.
 fn point(place: &Place, ui: &Interface) -> Result<Point, String> {
     let widget = |name: &str| {
         ui.widget(name).map(|widget| widget.area).ok_or_else(|| {
@@ -348,13 +300,10 @@ fn point(place: &Place, ui: &Interface) -> Result<Point, String> {
     }
 }
 
-// The keys that a Key or Hold step presses and lets go of, in each frame
-// from its own, with the keys that Hold steps held before it. Nothing for
-// other steps.
+// Nothing for steps other than Key and Hold.
 fn keys_gesture(action: &Action, held: &[Key]) -> Result<Frames, String> {
     Ok(match action {
         Action::Key(shortcut) => gestures::key(shortcut.modifiers, shortcut.key, held),
-        // Hold's keys stay held, for the steps after it.
         Action::Hold(keys) => {
             let released = held.iter().filter(|key| !keys.contains(key)).map(|key| Event::KeyReleased(*key));
             let pressed = keys.iter().filter(|key| !held.contains(key)).map(|key| Event::KeyPressed(*key));
@@ -365,16 +314,12 @@ fn keys_gesture(action: &Action, held: &[Key]) -> Result<Frames, String> {
     })
 }
 
-// The platform's shortcut, Ctrl+Shift+Alt+F12, which quits, never reaches the
-// interface, so a script can't press it: F12's press while Ctrl, Shift and
-// Alt are held, whichever steps hold them. This plays the steps' keys frame
-// by frame, as the runner makes them: in a frame, those that earlier frames'
-// steps put off to it, like a key's release, and then its own steps'. F12 is
-// otherwise a key like any other. `steps` are in the order they run, each
-// with its index in the script.
+// A script can't press the platform's shortcut, whichever steps hold its
+// modifiers. This plays the steps' keys as the runner does: in a frame, what
+// earlier steps put off to it goes before its own steps'. Each step has its
+// index in the script.
 fn no_platform_shortcut(steps: &[(usize, Step)]) -> Result<(), String> {
-    // Each frame's key events, with the step that made each: its index, and
-    // its action's name.
+    // Each frame's key events, with the step's index and its action's name.
     let mut frames: BTreeMap<u64, Vec<(Event, usize, &str)>> = BTreeMap::new();
     let mut held: Vec<Key> = Vec::new();
     for (index, step) in steps {
@@ -418,7 +363,6 @@ fn button_of(value: Option<&Value>) -> Result<MouseButton, String> {
     }
 }
 
-// A gamepad from a script's Gamepad step.
 pub fn parse_gamepad(value: &Value) -> Result<Gamepad, String> {
     let mut gamepad = Gamepad {
         connected: !matches!(value.get("Connected"), Some(Value::Bool(false))),
@@ -452,9 +396,8 @@ pub fn parse_gamepad(value: &Value) -> Result<Gamepad, String> {
     Ok(gamepad)
 }
 
-// Whether `actual` has everything that `expected` has: objects match if each
-// member that `expected` names matches, lists match item by item, and
-// numbers match to a millionth. Each mismatch says where it is.
+// Objects match if each member that `expected` names matches, and numbers match
+// to a millionth.
 pub fn compare(expected: &Value, actual: &Value, path: &mut String, mismatches: &mut Vec<String>) {
     match (expected, actual) {
         (Value::Object(members), Value::Object(_)) => {

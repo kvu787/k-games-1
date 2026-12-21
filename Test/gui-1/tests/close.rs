@@ -1,16 +1,5 @@
-// Tests closing. Ctrl+Shift+Alt+F12 and the taskbar's Close quit at once,
-// under the interface, without asking the program (see application/run.rs):
-// Ctrl+Shift+Alt+F12 never reaches the interface. F12 alone, or with fewer of
-// the modifiers, is only a key, and so is F1, and Alt+F4 is only two keys. A
-// program can close itself with Context::close, and the steps of its frame
-// after the one that closes don't happen. And the platform's other shortcut,
-// Ctrl+Shift+Alt+F11, which switches the cursor, and never reaches the
-// interface either.
-
 use gui_1::{Button, Context, Event, Headless, Key, Program, Rect, Tree, Ui};
 
-// A program that closes itself on Q, and counts the presses of A that no
-// widget takes, and the keys it was given.
 #[derive(Default)]
 struct Closing {
     typed: u32,
@@ -57,8 +46,6 @@ impl Program for Closing {
     }
 }
 
-// Alt+F4 is two keys, which the program gets like any others, and which
-// close nothing.
 #[test]
 fn alt_f4_is_only_two_keys() {
     let mut app = Headless::new(Closing::default());
@@ -67,9 +54,6 @@ fn alt_f4_is_only_two_keys() {
     assert_eq!(app.program.keys, [Key::ALT, Key::F4]);
 }
 
-// The steps after one that closes the program don't happen: a key pressed
-// after it, in the same frame, came after the program closed, and mustn't
-// change what it closes with, like making its work unsaved.
 #[test]
 fn nothing_happens_after_a_step_that_closes() {
     let mut app = Headless::new(Closing::default());
@@ -78,8 +62,6 @@ fn nothing_happens_after_a_step_that_closes() {
     assert_eq!(app.program.typed, 0);
 }
 
-// A key before the step that closes, in the same frame, happens, as it came
-// first.
 #[test]
 fn what_comes_before_a_step_that_closes_happens() {
     let mut app = Headless::new(Closing::default());
@@ -88,8 +70,6 @@ fn what_comes_before_a_step_that_closes_happens() {
     assert_eq!(app.program.typed, 1);
 }
 
-// F1 is a key, which the program gets like any other, and which closes
-// nothing.
 #[test]
 fn f1_is_only_a_key() {
     let mut app = Headless::new(Closing::default());
@@ -98,9 +78,6 @@ fn f1_is_only_a_key() {
     assert_eq!(app.program.keys, [Key::F1]);
 }
 
-// F12 alone, with fewer of the modifiers, or pressed before them, is a key,
-// which the program gets like any other, and which closes nothing. Its
-// release with the three held is only a release.
 #[test]
 fn f12_otherwise_is_only_a_key() {
     let mut app = Headless::new(Closing::default());
@@ -111,9 +88,6 @@ fn f12_otherwise_is_only_a_key() {
     assert_eq!(app.program.keys, [Key::F12, Key::CONTROL, Key::ALT, Key::F12, Key::F12, Key::SHIFT]);
 }
 
-// Ctrl+Shift+Alt+F12 is the platform's: whoever made a frame's events, F12's
-// press while Ctrl, Shift and Alt are held never reaches the interface, in
-// the frame that holds them or a later one.
 #[test]
 #[should_panic(expected = "Ctrl+Shift+Alt+F12 is the platform's")]
 fn ctrl_shift_alt_f12_never_reaches_the_interface() {
@@ -133,9 +107,6 @@ fn ctrl_shift_alt_f12_never_reaches_the_interface_with_the_modifiers_held_before
     app.send(&[Event::KeyPressed(Key::F12)]);
 }
 
-// A script can't press it either, whichever steps hold the modifiers: one
-// that does says so before it runs, with the step that presses it. It can
-// press F12 otherwise, and F1.
 #[test]
 fn a_script_can_t_press_ctrl_shift_alt_f12() {
     let quits = [
@@ -150,8 +121,7 @@ fn a_script_can_t_press_ctrl_shift_alt_f12() {
         let error = gui_1::Script::parse(&script).unwrap_err();
         assert!(error.contains("Ctrl+Shift+Alt+F12 is the platform's"), "{error}");
     }
-    // The steps run by frame, whatever the script's order, and the error
-    // names the step by its place in the script.
+    // Steps run by frame, but the error names one by its place in the script.
     let script = r#"{ "Steps": [ { "Frame": 2, "Key": "F12" }, { "Frame": 1, "Hold": ["Ctrl", "Shift", "Alt"] } ] }"#;
     let error = gui_1::Script::parse(script).unwrap_err();
     assert!(error.starts_with("has step 0, whose Key presses Ctrl+Shift+Alt+F12 at frame 2"), "{error}");
@@ -171,9 +141,6 @@ fn a_script_can_t_press_ctrl_shift_alt_f12() {
     }
 }
 
-// Ctrl+Shift+Alt+F11, which switches the cursor, is the platform's too:
-// whoever made a frame's events, F11's press while Ctrl, Shift and Alt are
-// held never reaches the interface.
 #[test]
 #[should_panic(expected = "Ctrl+Shift+Alt+F11 is the platform's")]
 fn ctrl_shift_alt_f11_never_reaches_the_interface() {
@@ -182,8 +149,6 @@ fn ctrl_shift_alt_f11_never_reaches_the_interface() {
     app.send(&[Event::KeyPressed(Key::F11)]);
 }
 
-// F11 alone, or with fewer of the modifiers, is a key, which the program
-// gets like any other.
 #[test]
 fn f11_otherwise_is_only_a_key() {
     let mut app = Headless::new(Closing::default());
@@ -193,8 +158,6 @@ fn f11_otherwise_is_only_a_key() {
     assert_eq!(app.program.keys, [Key::F11, Key::CONTROL, Key::SHIFT, Key::F11]);
 }
 
-// A script can't press Ctrl+Shift+Alt+F11 either, whichever steps hold the
-// modifiers, and the error says what it does. It can press F11 otherwise.
 #[test]
 fn a_script_can_t_press_ctrl_shift_alt_f11() {
     let switches = [

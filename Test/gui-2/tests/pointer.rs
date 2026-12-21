@@ -1,11 +1,3 @@
-// Tests the pointer, which is the interface's (input/events.rs): the mice's
-// motion moves it, in GameInput's counts times the mouse's sensitivity, which
-// is MOUSE_SENSITIVITY unless it's changed (see sensitivity.rs), inside the
-// frame, from the frame's middle, where it starts with the mice's first
-// event. And the motion that tests and scripts make to point at a place,
-// which lands on it exactly, and the pointer that follows Windows' cursor.
-// And what a sprite has to be for the pointer to be drawn as it.
-
 use aseprite::Canvas;
 use gui_2::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
 use gui_2::widgets::pointer::{PointerSprite, cursor_path};
@@ -24,20 +16,16 @@ fn moved(x: f64, y: f64) -> Event {
     Event::MouseMoved { x, y }
 }
 
-// Where counts of motion take a coordinate from `from`: by the counts times
-// MOUSE_SENSITIVITY, worked out in f64, then kept as an f32.
+// Worked out in f64, then kept as an f32, as the pointer is.
 fn after(from: f32, counts: f64) -> f32 {
     (from as f64 + counts * MOUSE_SENSITIVITY) as f32
 }
 
-// Asserts that a point is within the rounding of a few f32s of (x, y).
 #[track_caller]
 fn assert_near(point: Point, x: f64, y: f64) {
     assert!((point.x as f64 - x).abs() < 1e-3 && (point.y as f64 - y).abs() < 1e-3, "{point:?} isn't near ({x}, {y})");
 }
 
-// There's no pointer until the mice's first event, which starts it in the
-// frame's middle, and it carries on from where it is after that.
 #[test]
 fn the_pointer_starts_in_the_middle_with_the_mice_s_first_event() {
     let mut input = new_input();
@@ -47,7 +35,6 @@ fn the_pointer_starts_in_the_middle_with_the_mice_s_first_event() {
     assert_eq!(input.pointer, Some(Point::new(after(1280.0, 2.0), after(720.0, -1.0))));
     input.begin(0.0, &[moved(40.0, 0.0)]);
     assert_eq!(input.pointer, Some(Point::new(after(after(1280.0, 2.0), 40.0), after(720.0, -1.0))));
-    // A press is the mice's first event too, in the middle.
     for first in [Event::ButtonPressed(MouseButton::Left), Event::Wheel(Point::new(0.0, 1.0))] {
         let mut input = new_input();
         input.begin(0.0, &[first]);
@@ -55,26 +42,19 @@ fn the_pointer_starts_in_the_middle_with_the_mice_s_first_event() {
     }
 }
 
-// The pointer moves by the counts times MOUSE_SENSITIVITY, in parts of a
-// pixel, worked out in f64.
 #[test]
 fn the_pointer_moves_by_the_counts_times_the_mouse_sensitivity() {
     assert_eq!(MOUSE_SENSITIVITY, 0.7777777);
     let mut input = new_input();
     input.begin(0.0, &[moved(0.0, 0.0), moved(1.0, 1.0)]);
     assert_eq!(input.pointer, Some(Point::new(after(1280.0, 1.0), after(720.0, 1.0))));
-    // The pointer is kept as f32s, so moves add up to within a rounding of
-    // each.
+    // The pointer is kept as f32s, so moves add up only to within a rounding.
     input.begin(0.0, &[moved(1.0, 1.0), moved(1.0, 1.0)]);
     assert_near(input.pointer.unwrap(), 1280.0 + 3.0 * MOUSE_SENSITIVITY, 720.0 + 3.0 * MOUSE_SENSITIVITY);
-    // A step's motion says how far it went.
     input.begin(0.0, &[moved(-10.0, 5.0)]);
     assert_near(input.pointer_delta, -10.0 * MOUSE_SENSITIVITY, 5.0 * MOUSE_SENSITIVITY);
 }
 
-// The pointer stays in the frame, as Windows' cursor, which the window keeps
-// inside it, does: motion past an edge is lost, and motion back moves it off
-// the edge at once. A smaller frame takes it in.
 #[test]
 fn the_pointer_stays_inside_the_frame() {
     let mut input = new_input();
@@ -88,12 +68,7 @@ fn the_pointer_stays_inside_the_frame() {
     assert_eq!(input.pointer, Some(Point::new(999.0, 0.0)));
 }
 
-// A window places the pointer where Windows' cursor was, or in the middle, as
-// it starts to keep the cursor, which starts the pointer too, and isn't
-// motion: a step's delta is only
-// its motion, before the placement and after it, so a drag or a camera that
-// the pointer turns doesn't jump. A place outside the frame is its nearest
-// point inside.
+// A placement isn't motion, so a camera that the pointer turns doesn't jump.
 #[test]
 fn a_placed_pointer_goes_there_without_moving() {
     let mut input = new_input();
@@ -108,9 +83,6 @@ fn a_placed_pointer_goes_there_without_moving() {
     assert_eq!((input.pointer, input.pointer_delta), (Some(Point::new(2559.0, 0.0)), Point::ZERO));
 }
 
-// A placement only moves the pointer, as motion does: it's in the step of the
-// press after it, which lands where it put the pointer, and one after a
-// frame's last press is a step of its own.
 #[test]
 fn a_placement_is_in_the_step_of_what_comes_after_it() {
     let mut input = new_input();
@@ -122,9 +94,6 @@ fn a_placement_is_in_the_step_of_what_comes_after_it() {
     assert_eq!(input.steps(&events), vec![&events[..1], &events[1..]]);
 }
 
-// The motion that a test or a script makes to point at a place lands on it
-// exactly, wherever the pointer is, in pixels or parts of them, and a place
-// outside the frame is as far as the pointer goes toward it.
 #[test]
 fn motion_to_a_place_lands_on_it_exactly() {
     let places = [Point::new(0.0, 0.0), Point::new(2559.0, 1439.0), Point::new(123.25, 456.75), Point::new(1279.5, 719.5), Point::new(0.1, 1438.9), Point::new(2000.3, 3.7)];
@@ -146,7 +115,6 @@ fn motion_to_a_place_lands_on_it_exactly() {
     }
 }
 
-// A program that records where each press of the left button landed.
 #[derive(Default)]
 struct Pointing {
     presses: Vec<Point>,
@@ -178,9 +146,6 @@ const RELEASE: Event = Event::ButtonReleased(MouseButton::Left);
 const THERE: Point = Point::new(200.0, 116.0);
 const AWAY: Point = Point::new(5.0, 900.0);
 
-// Headless points at places as a script does: its moves land exactly, one
-// after another in a frame too, and a press goes where the pointer was as
-// it went down.
 #[test]
 fn headless_moves_land_exactly() {
     let mut app = Headless::new(Pointing::default());
@@ -192,8 +157,6 @@ fn headless_moves_land_exactly() {
     assert_eq!(app.program.presses, [THERE]);
 }
 
-// A placed pointer is there in the frame that places it, and a press after it
-// in that frame lands where it put the pointer.
 #[test]
 fn a_press_after_a_placement_lands_where_it_put_the_pointer() {
     let mut app = Headless::new(Pointing::default());
@@ -203,11 +166,7 @@ fn a_press_after_a_placement_lands_where_it_put_the_pointer() {
     assert_eq!(app.program.presses, [AWAY, THERE]);
 }
 
-// In Windows' cursor mode, the pointer follows Windows' cursor, to where it
-// went, which starts the pointer too, and which is motion, unlike a
-// placement: a step's delta has it, so a camera that the pointer turns moves
-// with Windows' cursor. A place outside the frame is its nearest point
-// inside.
+// Unlike a placement, following Windows' cursor is motion.
 #[test]
 fn a_pointer_that_follows_windows_cursor_moves_there() {
     let mut input = new_input();
@@ -221,8 +180,6 @@ fn a_pointer_that_follows_windows_cursor_moves_there() {
     assert_eq!(input.pointer, Some(Point::new(2559.0, 0.0)));
 }
 
-// Following Windows' cursor only moves the pointer, as motion does: it's in
-// the step of the press after it, which lands where it took the pointer.
 #[test]
 fn a_press_after_following_windows_cursor_lands_where_it_went() {
     let mut app = Headless::new(Pointing::default());
@@ -234,14 +191,11 @@ fn a_press_after_following_windows_cursor_lands_where_it_went() {
     assert_eq!(Input::default().steps(&events), vec![&events[..2], &events[2..]]);
 }
 
-// The pointer that every program draws, from cursor.aseprite.
 #[test]
 fn cursor_aseprite_draws_a_pointer() {
     PointerSprite::load(&cursor_path()).unwrap();
 }
 
-// A sprite has to draw something, and it's pixel art, so each of its pixels
-// has to be opaque or transparent.
 #[test]
 fn a_sprite_that_can_t_be_the_pointer_says_why() {
     let mut canvas = Canvas::new(3, 2);

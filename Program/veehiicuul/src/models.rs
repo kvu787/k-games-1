@@ -1,16 +1,6 @@
-// The models that vehicles and decorations are made of: the .glb files in
-// Models, which Blender exports, with Library/gltf. A model's materials are
-// its slots, each painted with a SimplePaint material. What Blender says a
-// slot looks like is its first paint: the SimplePaint material in its
-// custom property "SimplePaint", in Library/paint-settings' format, if it has
-// one, or else one with its base color. The game can paint over that, for
-// the model, in Models/<Name>.json, and for a vehicle, in Vehicles.json.
-//
-//     {
-//       "Paint": {
-//         "SlopeCarAxles": { "BaseColor": [0.2159, 0.2159, 0.2159], ... }
-//       }
-//     }
+// The .glb files from Blender. A material is a slot, whose first paint is the
+// SimplePaint material in its custom property "SimplePaint", or else one with
+// its base color.
 
 use std::path::Path;
 
@@ -20,31 +10,26 @@ use simple_paint::{Parameters, Vertex, validate_mesh};
 use crate::collision::Footprint;
 use crate::files;
 
-// The most slots a model has, as SIMPLE_PAINT_MATERIAL_COUNT in build.rs
-// says.
+// SIMPLE_PAINT_MATERIAL_COUNT in build.rs.
 pub const MOST_SLOTS: usize = 16;
 
 pub struct Model {
     pub name: String,
     pub slots: Vec<String>,
-    // Each slot's paint, as Blender says.
     pub blender_paints: Vec<Parameters>,
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
-    // The rectangle around it seen from above.
     pub footprint: Footprint,
 }
 
-// A model's paint: some of its slots' SimplePaint materials, by the slots'
-// names. The slots it leaves out keep their paint from before.
+// Materials by the slots' names. The slots it leaves out keep their paint.
 pub type Paint = Vec<(String, Parameters)>;
 
-// The smallest and largest of SimplePaint's color channels.
+// The range of SimplePaint's color channels.
 const LOWEST: f64 = 1.0 / 1024.0;
 const HIGHEST: f64 = 1.0 - 1.0 / 1024.0;
 
-// A slot's paint from its base color, which glTF says as linear RGB: a
-// little shaded, with the color itself where the surface faces sideways.
+// From a base color in linear RGB, as glTF has it.
 pub fn paint_from_color([red, green, blue, _]: [f32; 4]) -> Parameters {
     let srgb = |channel: f32| {
         let channel = channel.clamp(0.0, 1.0) as f64;
@@ -98,8 +83,7 @@ impl Model {
         })
     }
 
-    // Its slots' materials, with these paints over Blender's, each over
-    // the ones before it.
+    // `paints` go over Blender's, each over the ones before it.
     pub fn materials(&self, paints: &[&Paint]) -> Vec<Parameters> {
         let mut materials = self.blender_paints.clone();
         for paint in paints {
@@ -118,7 +102,6 @@ pub struct Models {
 }
 
 impl Models {
-    // Every .glb file in a folder, by name.
     pub fn load(folder: &Path) -> Result<Models, String> {
         let entries = std::fs::read_dir(folder).map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?;
         let mut paths: Vec<_> = entries
@@ -147,7 +130,6 @@ impl Models {
     }
 }
 
-// A paint, from its object of slots' materials.
 pub fn parse_paint(value: &Value, name: &str) -> Result<Paint, String> {
     let Value::Object(members) = value else {
         return Err(format!("{name} must be an object of materials by their slots' names, not {}", value.describe()));
@@ -171,7 +153,6 @@ pub fn paint_value(paint: &Paint) -> Value {
     )
 }
 
-// A model's paint file's text, like Models/SlopeCar.json.
 pub fn paint_file(paint: &Paint) -> String {
     json::object([("Paint", paint_value(paint))]).to_json() + "\n"
 }
@@ -182,7 +163,6 @@ pub fn parse_paint_file(text: &str) -> Result<Paint, String> {
     parse_paint(files::member(&value, "Paint", "")?, "Paint")
 }
 
-// Sets a slot's material in a paint, in the slots' order.
 pub fn set_slot(paint: &mut Paint, slots: &[String], slot: &str, parameters: Parameters) {
     match paint.iter_mut().find(|(name, _)| name == slot) {
         Some((_, existing)) => *existing = parameters,

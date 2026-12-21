@@ -1,22 +1,9 @@
-// Frames drawn offscreen with the GPU, as the window draws them, against the
-// same frames drawn on the CPU from their quads: each pixel of a glyph is a
-// pixel of the frame, on the display's pixel grid, with nothing filtered or
-// blended across pixels' edges. The font's pixels are opaque or
-// transparent, so the frames match exactly: the PerfBar, a test program's
-// card, and the error page of a setup that isn't supported.
-// The pointer alone is antialiased, by Library/antialiasing, whose own tests
-// check its pixels against how much of each of the sprite's lies on them. And
-// the pointer is what cursor.aseprite draws, with its top left corner at the
-// pointer, wherever between pixels that is. Each of the art's pixels is
-// SCALE × SCALE of the frame's, the screen's.
-
 use antialiasing::AntialiasedSprite;
 use gui_2::graphics::{AdapterChoice, Gpu, Image, Offscreen};
 use gui_2::tokens::{SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::cursor_path;
 use gui_2::{Context, Headless, InfoCard, PixelRect, Point, Program, Tree, Ui};
 
-// A program with a test program's card, which draws no 3D.
 struct Carded;
 
 impl Program for Carded {
@@ -41,12 +28,12 @@ impl Program for Carded {
     }
 }
 
-// What the last frame drew, on the CPU, over white.
+// Over white.
 fn on_cpu(app: &Headless<Carded>) -> Vec<[u8; 3]> {
     app.ui.draw_list().draw_on_cpu(app.ui.fonts().font(), WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, [255; 3])
 }
 
-// The frame's pixels that the pointer that the last frame drew lies across.
+// The frame's pixels that the pointer lies across.
 fn pointer_area(app: &Headless<Carded>) -> PixelRect {
     let at = app.ui.draw_list().pointer().expect("the frame draws the pointer");
     let sprite = aseprite::load(&cursor_path()).unwrap();
@@ -55,9 +42,6 @@ fn pointer_area(app: &Headless<Carded>) -> PixelRect {
     PixelRect::new(left, top, left + (sprite.width * SCALE) as i32 + 1, top + (sprite.height * SCALE) as i32 + 1)
 }
 
-// Each of the frame's pixels is the expected one, of the art's pixel that
-// it's in, exactly, but where the pointer is, which the tests of the pointer
-// check.
 fn assert_matches(image: &Image, expected: &[[u8; 3]], pointer: PixelRect, what: &str) {
     let mut wrong = 0;
     let mut first = None;
@@ -78,7 +62,7 @@ fn assert_matches(image: &Image, expected: &[[u8; 3]], pointer: PixelRect, what:
 fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
     let mut app = Headless::new(Carded);
-    // With the pointer over the card, which it draws over, between pixels.
+    // Between pixels.
     let card = app.area(InfoCard::NAME);
     app.move_point(Point::new(card.x + 20.5, card.y + 10.25)).draw_pointer(true);
     let image = app.render(&mut gpu).unwrap();
@@ -90,10 +74,6 @@ fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     assert_matches(&image, &on_cpu(&app), pointer_area(&app), "unsupported");
 }
 
-// On a whole pixel, the pointer is cursor.aseprite's pixels, in their own
-// colors, each SCALE × SCALE of the frame's, with the top left one at the
-// pointer's pixel, over everything. Where the sprite is transparent, and
-// around it, the frame is as it is without the pointer.
 #[test]
 fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -103,14 +83,13 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
     let at = Point::new(card.x + 30.0, card.y + 5.0);
     let without = app.move_point(at).render(&mut gpu).unwrap();
     let with = app.draw_pointer(true).render(&mut gpu).unwrap();
-    // In the frame's pixels.
+    // In the frame's pixels, which are the screen's.
     let (x, y) = (at.x as u32 * SCALE, at.y as u32 * SCALE);
     let (width, height) = (sprite.width * SCALE, sprite.height * SCALE);
     let around = 4;
     for row in 0..height + 2 * around {
         for column in 0..width + 2 * around {
             let (left, top) = (x + column - around, y + row - around);
-            // The sprite's pixel there, if it has one that's opaque.
             let own = column
                 .checked_sub(around)
                 .zip(row.checked_sub(around))
@@ -123,12 +102,6 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
     }
 }
 
-// Between pixels, the pointer is cursor.aseprite's pixels as
-// Library/antialiasing draws them, each SCALE × SCALE of the frame's, with
-// their top left corner at the pointer, which Test/antialiasing checks
-// against how much of each lies on each of the frame's pixels: where the
-// frame is white under it, the same pixels as the sprite drawn on its own
-// over white, at the same place, exactly.
 #[test]
 fn between_pixels_the_pointer_is_its_sprite_as_library_antialiasing_draws_it() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -142,7 +115,7 @@ fn between_pixels_the_pointer_is_its_sprite_as_library_antialiasing_draws_it() {
     let sprite = AntialiasedSprite::new(&mut gpu, width, height, &pixels).unwrap();
     let mut app = Headless::new(Carded);
     let scale = SCALE as f32;
-    // Over the white in the window's middle, above the card.
+    // Over the white above the card.
     for (x, y) in [(0.5, 0.0), (0.25, 0.75), (0.377, 0.613), (0.999, 0.002)] {
         let at = Point::new(1500.0 + x, 500.0 + y);
         let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();

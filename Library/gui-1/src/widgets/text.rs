@@ -1,8 +1,4 @@
-// Text and the small things that go with it, like XAML's TextBlock in the
-// type ramp's styles: labels, captions, paragraphs, label and value fields,
-// lines of several styles; keycaps for shortcuts; WinUI's InfoBadge; the
-// status icon of InfoBar; swatches; dividers; and a canvas for a program's
-// own drawing. None of them is a target: the pointer goes through them.
+// Text and the small things that go with it, which the pointer goes through.
 
 use crate::core::tree::{Draw, Widget};
 use crate::design::controls::{INFO_BADGE_DOT, INFO_BADGE_FONT_SIZE, INFO_BADGE_HEIGHT, INFO_BADGE_TEXT_MARGIN};
@@ -14,12 +10,10 @@ use crate::drawing::painter::{Align, Border, Painter};
 use crate::drawing::text::{Fonts, TextStyle};
 use crate::widgets::info_bar::Severity;
 
-// A keycap's height, and the gap between the keycaps of a shortcut.
 pub const KEYCAP_HEIGHT: f32 = 20.0;
 const KEYCAP_PADDING: f32 = 6.0;
 const KEYCAP_GAP: f32 = 4.0;
 
-// A text's color: one of the theme's roles for text, or a color of its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TextColor {
     Primary,
@@ -53,26 +47,22 @@ impl From<Color> for TextColor {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Flow {
-    // One line, centered in the rectangle's height, cut short with an
-    // ellipsis if it's too wide.
+    // One line, centered vertically, cut short with an ellipsis if it's too
+    // wide.
     Fit,
-    // Wrapped at the rectangle's width, from its top.
     Wrap,
 }
 
-// A line of text, or a paragraph.
 pub struct Text {
     text: String,
     style: TextStyle,
     color: TextColor,
     align: Align,
     flow: Flow,
-    // Whether it's a target the pointer can rest on, for a tooltip.
     hoverable: bool,
 }
 
 impl Text {
-    // Body text in the primary color, on one line.
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -88,17 +78,14 @@ impl Text {
         Self::new(text)
     }
 
-    // Body Strong in the primary color.
     pub fn heading(text: impl Into<String>) -> Self {
         Self::new(text).style(BODY_STRONG)
     }
 
-    // Caption in the secondary color.
     pub fn caption(text: impl Into<String>) -> Self {
         Self::new(text).style(CAPTION).color(TextColor::Secondary)
     }
 
-    // Body text wrapped at the width, in the primary color.
     pub fn paragraph(text: impl Into<String>) -> Self {
         Self::new(text).wrap()
     }
@@ -139,7 +126,7 @@ impl Text {
         self
     }
 
-    // Makes the text a target the pointer can rest on, for a tooltip.
+    // Makes it a target that the pointer can rest on, for a tooltip.
     pub fn hoverable(mut self) -> Self {
         self.hoverable = true;
         self
@@ -178,8 +165,7 @@ impl<M: 'static> Widget<M> for Text {
     }
 }
 
-// A label in the secondary color, and its value after it, at `label_width`
-// from the left.
+// A label, and its value after it.
 pub struct Field {
     label: String,
     label_width: f32,
@@ -216,7 +202,6 @@ impl<M: 'static> Widget<M> for Field {
     }
 }
 
-// A run of text in its own style and color, for a line of several.
 #[derive(Clone, Debug)]
 pub struct Run {
     pub text: String,
@@ -234,8 +219,7 @@ impl Run {
     }
 }
 
-// Runs of text in their own styles and colors, one after another on a
-// line, from the rectangle's top left.
+// Runs of text in their own styles, on one line.
 pub struct Spans {
     runs: Vec<Run>,
 }
@@ -245,7 +229,6 @@ impl Spans {
         Self { runs }
     }
 
-    // The width of the runs, for laying them out.
     pub fn width(&self, fonts: &mut Fonts) -> f32 {
         self.runs.iter().map(|run| fonts.measure(&run.text, run.style).width).sum()
     }
@@ -265,7 +248,6 @@ impl<M: 'static> Widget<M> for Spans {
     }
 }
 
-// An icon, centered in its rectangle.
 pub struct IconView {
     icon: Icon,
     size: f32,
@@ -299,8 +281,6 @@ impl<M: 'static> Widget<M> for IconView {
     }
 }
 
-// InfoBar's status icon: a circle in the status's color with its mark,
-// centered in its rectangle.
 pub struct StatusIcon {
     severity: Severity,
     size: f32,
@@ -312,7 +292,6 @@ impl StatusIcon {
     }
 }
 
-// The icon itself, for widgets that draw their own, like InfoBar.
 pub fn status_icon(painter: &mut Painter, center: Point, severity: Severity, size: f32) {
     let theme = painter.theme();
     let mark = match severity {
@@ -336,8 +315,7 @@ impl<M: 'static> Widget<M> for StatusIcon {
     }
 }
 
-// A 1-pixel divider along the rectangle's middle, across it if it's wider
-// than it's tall, or down it.
+// Along the rectangle's longer side.
 pub struct Divider;
 
 impl<M: 'static> Widget<M> for Divider {
@@ -357,7 +335,6 @@ impl<M: 'static> Widget<M> for Divider {
     }
 }
 
-// A color in a rounded square, only to show, like a paint's in a row.
 pub struct Swatch {
     color: Color,
 }
@@ -385,8 +362,6 @@ impl<M: 'static> Widget<M> for Swatch {
     }
 }
 
-// A shortcut's keys, like "Ctrl+S", as keycaps, from the rectangle's top
-// left.
 pub struct Keycaps {
     keys: String,
 }
@@ -396,8 +371,6 @@ impl Keycaps {
         Self { keys: keys.into() }
     }
 
-    // How wide the keycaps are.
-    // How wide one key's keycap is, like "Ctrl".
     pub fn key_width(fonts: &mut Fonts, key: &str) -> f32 {
         keycap_width(fonts, key)
     }
@@ -422,8 +395,7 @@ impl<M: 'static> Widget<M> for Keycaps {
     }
 }
 
-// A key, like "Ctrl" or "S", on a keycap whose top left is at the point.
-// Returns its width.
+// Returns the keycap's width.
 pub(crate) fn draw_keycap(painter: &mut Painter, origin: Point, key: &str) -> f32 {
     let width = keycap_width(painter.fonts(), key);
     let rect = Rect::new(origin.x, origin.y, width, KEYCAP_HEIGHT);
@@ -437,7 +409,6 @@ pub(crate) fn keycap_width(fonts: &mut Fonts, key: &str) -> f32 {
     (fonts.measure(key, CAPTION).width.ceil() + KEYCAP_PADDING * 2.0).max(KEYCAP_HEIGHT)
 }
 
-// A shortcut's keys as keycaps from the point. Returns the width.
 pub(crate) fn draw_keys(painter: &mut Painter, origin: Point, keys: &str) -> f32 {
     let mut x = origin.x;
     for (index, key) in keys_of(keys).iter().enumerate() {
@@ -454,8 +425,7 @@ pub(crate) fn keys_width(fonts: &mut Fonts, keys: &str) -> f32 {
     names.iter().map(|key| keycap_width(fonts, key)).sum::<f32>() + KEYCAP_GAP * names.len().saturating_sub(1) as f32
 }
 
-// WinUI's InfoBadge: a count or a short word on a pill, or a dot if the
-// text is empty, centered in its rectangle.
+// WinUI's InfoBadge: a short word on a pill, or a dot if the text is empty.
 pub struct Badge {
     text: String,
 }
@@ -469,7 +439,6 @@ impl Badge {
         Self::new("")
     }
 
-    // Its size, for laying it out.
     pub fn size(fonts: &mut Fonts, text: &str) -> Size {
         if text.is_empty() {
             return Size::square(INFO_BADGE_DOT);
@@ -506,13 +475,11 @@ impl<M: 'static> Widget<M> for Badge {
     }
 }
 
-// A program's own drawing in its rectangle, like a graph: whatever `draw`
-// paints, from the state it captured when the view was built.
+// A program's own drawing.
 pub struct Canvas {
     draw: Box<Painting>,
 }
 
-// What a canvas paints, given the painter and its rectangle.
 type Painting = dyn Fn(&mut Painter, Rect);
 
 impl Canvas {
@@ -532,8 +499,7 @@ impl<M: 'static> Widget<M> for Canvas {
     }
 }
 
-// The keys of a combination like "Ctrl+S" or "RB+Left stick", each on its
-// own keycap. "+" alone is the plus key's.
+// The keys of a combination like "Ctrl+S". "+" alone is the plus key's.
 fn keys_of(keys: &str) -> Vec<String> {
     let parts: Vec<String> = keys.split('+').map(|key| key.trim().to_string()).collect();
     if parts.len() > 1 && parts.iter().all(|part| !part.is_empty()) { parts } else { vec![keys.to_string()] }

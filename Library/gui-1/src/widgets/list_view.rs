@@ -1,19 +1,6 @@
-// WinUI's ListView: rows that scroll, of which one may be selected. Only the
-// rows in sight are shown, so a list may be long. Each row is a target named
-// "<name>/<index>", with its label, and what's in it is the list's children,
-// which the program lays out in the rows that `rows` gives, inside
-// ListViewItem's padding:
-//
-//     let list = ListView::new(count, LIST_ITEM_HEIGHT).selection(self.selected).on_select(Message::Select);
-//     let rows = list.rows(ui, "Devices", rect);
-//     tree.container(Some("Devices"), rect, list, |list| {
-//         for index in rows.indices() {
-//             list.draw(rows.content(index), Text::label(&names[index]));
-//         }
-//     });
-//
-// A row's backplate is inset from it by 4 and 2, with a subtle fill under the
-// pointer, and the selected row has the accent's pill at its left.
+// WinUI's ListView. What's in its rows is its children, which the program lays
+// out in the rows in sight, which `rows` gives. Rows are named
+// "<name>/<index>".
 
 use std::ops::Range;
 
@@ -28,7 +15,6 @@ use crate::drawing::geometry::Rect;
 use crate::widgets::scrolling::{Scrolled, bar_draw, bar_input, bar_part, scroll_bar_part};
 use crate::widgets::widget::{Reaction, react};
 
-// Rows that a notch of the wheel scrolls.
 pub const WHEEL_ROWS: f32 = 3.0;
 
 pub struct ListView<M> {
@@ -43,14 +29,13 @@ pub struct ListView<M> {
     tooltip_of: Option<Box<dyn Fn(usize) -> Option<Tooltip>>>,
 }
 
-// The rows of a list in sight, and where each is.
 #[derive(Clone, Copy, Debug)]
 pub struct ListRows {
     pub first: usize,
     // One past the last.
     pub last: usize,
     pub offset: f32,
-    // The rows' area: the list's, less its bar.
+    // Less the scroll bar.
     pub area: Rect,
     list: Rect,
     row_height: f32,
@@ -61,19 +46,16 @@ impl ListRows {
         self.first..self.last
     }
 
-    // A row's whole area, as scrolled.
     pub fn row(&self, index: usize) -> Rect {
         Rect::new(self.area.x, self.list.y + index as f32 * self.row_height - self.offset, self.area.width, self.row_height)
     }
 
-    // A row's area for what's in it, inside ListViewItem's padding.
     pub fn content(&self, index: usize) -> Rect {
         self.row(index).pad(LIST_ITEM_PADDING)
     }
 }
 
 impl<M: Clone + 'static> ListView<M> {
-    // `count` rows, `row_height` tall.
     pub fn new(count: usize, row_height: f32) -> Self {
         Self {
             count,
@@ -88,48 +70,41 @@ impl<M: Clone + 'static> ListView<M> {
         }
     }
 
-    // Rows can be selected, one at a time, and this one is. A selection
-    // past the rows, like one that a program keeps of a list that got
-    // shorter, is none: the list never draws it, moves from it, or gives it
-    // to what the program set with on_activate, labels or tooltips.
+    // A selection past the rows, like one of a list that got shorter, is none.
     pub fn selection(mut self, selected: Option<usize>) -> Self {
         self.selectable = true;
         self.selected = selected.filter(|index| *index < self.count);
         self
     }
 
-    // What selecting a row sends, with its index.
     pub fn on_select(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_select = Some(react(reaction));
         self
     }
 
-    // What a double-click on a row sends.
+    // On a double-click.
     pub fn on_activate(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_activate = Some(react(reaction));
         self
     }
 
-    // What a right-click on a row sends.
+    // On a right-click.
     pub fn on_context(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_context = Some(react(reaction));
         self
     }
 
-    // Each row's label, for scripts and tests.
+    // For scripts and tests.
     pub fn labels(mut self, label_of: impl Fn(usize) -> String + 'static) -> Self {
         self.label_of = Some(Box::new(label_of));
         self
     }
 
-    // Each row's tooltip, if it has one.
     pub fn tooltips(mut self, tooltip_of: impl Fn(usize) -> Option<Tooltip> + 'static) -> Self {
         self.tooltip_of = Some(Box::new(tooltip_of));
         self
     }
 
-    // The rows in sight of the list with the name in the rectangle, as it's
-    // scrolled, for laying out what's in them.
     pub fn rows(&self, ui: &mut Ui, name: &str, rect: Rect) -> ListRows {
         let offset = ui.memory::<Scrolled>(name).offset;
         self.geometry(rect, offset)
@@ -175,9 +150,7 @@ impl<M: Clone + 'static> Widget<M> for ListView<M> {
         let rect = ctx.rect();
         let offset = ctx.memory::<Scrolled>().offset;
         let rows = self.geometry(rect, offset);
-        // How far it's scrolled stays inside its rows as they change, like
-        // as a search leaves fewer, so that it doesn't come back once they're
-        // back.
+        // So that an old offset doesn't come back once the rows do.
         ctx.memory::<Scrolled>().offset = rows.offset;
         for index in rows.indices() {
             let label = self.label_of.as_ref().map(|label_of| label_of(index));

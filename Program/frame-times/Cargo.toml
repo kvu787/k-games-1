@@ -4,16 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The statistics, the command line and finding the process, which
-# Test/frame-times tests without an ETW session.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "frame-times"
-# Every test is in Test.
 test = false
 
 [dependencies]

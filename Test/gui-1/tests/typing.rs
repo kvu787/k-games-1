@@ -1,14 +1,7 @@
-// Tests typed text, which the interface makes from keys with a US keyboard's
-// table (input/typing.rs): what each key types, with Shift and without, that
-// Ctrl and Alt type nothing, and that a key's press and its text are one
-// step.
-
 use gui_1::input::typing::{key_for, typed};
 use gui_1::testing::headless::Headless;
 use gui_1::{Context, Event, Input, Key, Program, Tree, Ui};
 
-// Every printable ASCII character has a key that types it, with Shift or
-// without, and that key types it.
 #[test]
 fn every_printable_ascii_character_has_a_key_that_types_it() {
     for character in ' '..='~' {
@@ -17,8 +10,6 @@ fn every_printable_ascii_character_has_a_key_that_types_it() {
     }
 }
 
-// Nothing else is typed: no accents, no control characters, nothing but
-// ASCII.
 #[test]
 fn only_printable_ascii_is_typed() {
     for character in ['é', '\t', '\n', '\u{7F}', '€', '中'] {
@@ -42,20 +33,17 @@ fn shift_types_a_key_s_other_character() {
     assert_eq!((typed(Key::SPACE, false), typed(Key::SPACE, true)), (Some(' '), Some(' ')));
 }
 
-// The numpad's digits and operators type the same with Shift or without.
 #[test]
 fn the_numpad_types_its_digits_and_operators() {
     for (code, character) in [(0x60, '0'), (0x69, '9'), (0x6A, '*'), (0x6B, '+'), (0x6D, '-'), (0x6E, '.'), (0x6F, '/')] {
         assert_eq!(typed(Key(code), false), Some(character));
         assert_eq!(typed(Key(code), true), Some(character));
     }
-    // Keys with no character type nothing.
     for key in [Key::ENTER, Key::BACKSPACE, Key::TAB, Key::ESCAPE, Key::F2, Key::LEFT, Key::SHIFT, Key::CAPS_LOCK] {
         assert_eq!(typed(key, false), None, "{key:?}");
     }
 }
 
-// A frame's text, as the interface's steps type it from the keys.
 fn text_of(events: &[Event]) -> String {
     let mut input = Input::default();
     let mut text = String::new();
@@ -70,8 +58,6 @@ fn tap(key: Key) -> [Event; 2] {
     [Event::KeyPressed(key), Event::KeyReleased(key)]
 }
 
-// Shift types the other character while it's held, Ctrl and Alt type
-// nothing, as they make shortcuts, and a key's release types nothing.
 #[test]
 fn the_interface_types_with_shift_and_never_with_ctrl_or_alt() {
     let mut events = tap(Key::A).to_vec();
@@ -88,8 +74,6 @@ fn the_interface_types_with_shift_and_never_with_ctrl_or_alt() {
     assert_eq!(text_of(&events), "aA@c");
 }
 
-// A key's press and the text that it types are one step, so a widget that
-// hears the press hears its text with it.
 #[test]
 fn a_key_s_press_and_its_text_are_one_step() {
     let mut input = Input::default();
@@ -103,8 +87,6 @@ fn a_key_s_press_and_its_text_are_one_step() {
     assert_eq!(input.text, "");
 }
 
-// A test types text with the keys that type it, and fails on a character
-// that no key types.
 #[derive(Default)]
 struct Typing {
     typed: String,
@@ -137,8 +119,6 @@ fn a_test_types_text_with_its_keys() {
     assert_eq!(app.program.typed, "Hi, 42!");
 }
 
-// A Shift that the test holds stays held after the text is typed, and the
-// characters that need no Shift are typed without it.
 #[test]
 fn typing_keeps_a_held_shift() {
     let mut app = Headless::new(Typing::default());
@@ -150,7 +130,6 @@ fn typing_keeps_a_held_shift() {
     assert!(!app.ui.input().key_down(Key::SHIFT));
 }
 
-// A script's Type step after a Hold of Shift keeps it held too.
 #[test]
 fn a_script_types_with_a_held_shift() {
     let app = Headless::new(Typing::default());

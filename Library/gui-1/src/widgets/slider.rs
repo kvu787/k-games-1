@@ -1,15 +1,4 @@
-// WinUI's Slider, horizontal: a rail in ControlStrongFill, the part up to the
-// value in the accent, and a round thumb whose accent dot is bigger with the
-// pointer over it and smaller while it's pressed. A press anywhere on the
-// rail moves the thumb there and drags it, and the wheel turns it a step a
-// notch, adding up parts of notches. While it's dragged, its value shows
-// above the thumb.
-//
-// Its value is an f64, which the program keeps in any number type. The
-// rail's ends can be wider than the values allowed, like a rail from 0 to 1
-// whose values must stay inside it, and the value never goes outside what's
-// allowed. Only input moves the value: the slider sends the value the input
-// asks for, and the program keeps it, so one from a file that's between
+// WinUI's Slider. Only input moves the value, so one from a file that's between
 // steps or past the range stays until the user changes it.
 
 use crate::core::interaction::{ControlState, Interaction, Sense};
@@ -33,7 +22,6 @@ pub struct Slider<M> {
     // The values allowed, inside the rail's ends.
     allowed: (f64, f64),
     header: Option<String>,
-    // Decimals of the value shown in the header, and of the label.
     show_value: Option<usize>,
     decimals: usize,
     suffix: String,
@@ -42,8 +30,7 @@ pub struct Slider<M> {
     on_wheel: Option<Reaction<f64, M>>,
 }
 
-// The rail's ends in a slider's rectangle: where its thumb's center goes
-// at its minimum and its maximum.
+// Where the thumb's center goes at the minimum and the maximum.
 pub fn slider_rail(rect: Rect) -> (f32, f32) {
     let track = rect.bottom_strip(SLIDER_HEIGHT);
     (track.x + SLIDER_THUMB_SIZE / 2.0, track.right() - SLIDER_THUMB_SIZE / 2.0)
@@ -72,53 +59,44 @@ impl<M: Clone + 'static> Slider<M> {
         }
     }
 
-    // What moving it sends, with the value.
     pub fn on_change(mut self, reaction: impl Fn(f64) -> M + 'static) -> Self {
         self.on_change = Some(react(reaction));
         self
     }
 
-    // What a press taking hold of it and letting go send, with whether it's
-    // held, for a program that shows what's being dragged.
+    // Sends whether a press holds it, as it takes hold and as it lets go.
     pub fn on_hold(mut self, reaction: impl Fn(bool) -> M + 'static) -> Self {
         self.on_hold = Some(react(reaction));
         self
     }
 
-    // What the wheel turning over it sends, with its notches, besides
-    // moving the value: even a turn that can't move it, like a part of a
-    // notch, or at a value past what's allowed.
+    // Sends the wheel's notches, even for a turn that can't move the value.
     pub fn on_wheel(mut self, reaction: impl Fn(f64) -> M + 'static) -> Self {
         self.on_wheel = Some(react(reaction));
         self
     }
 
-    // The value moves in steps of this, from the minimum.
     pub fn step(mut self, step: f64) -> Self {
         self.step = Some(step);
         self
     }
 
-    // The values allowed, inside the rail's ends.
     pub fn allowed(mut self, minimum: f64, maximum: f64) -> Self {
         self.allowed = (minimum.min(maximum), minimum.max(maximum));
         self
     }
 
-    // A header above the rail.
     pub fn header(mut self, header: impl Into<String>) -> Self {
         self.header = Some(header.into());
         self
     }
 
-    // Shows the value at the header's right, with this many decimals.
     pub fn show_value(mut self, decimals: usize) -> Self {
         self.show_value = Some(decimals);
         self.decimals = decimals;
         self
     }
 
-    // The value's decimals, which show in the header and its tooltip.
     pub fn decimals(mut self, decimals: usize) -> Self {
         self.decimals = decimals;
         self
@@ -129,7 +107,6 @@ impl<M: Clone + 'static> Slider<M> {
         self
     }
 
-    // How tall a slider is, with a header or without.
     pub fn height(headed: bool) -> f32 {
         if headed { BODY.line_height + SLIDER_HEADER_GAP + SLIDER_HEIGHT } else { SLIDER_HEIGHT }
     }
@@ -143,7 +120,6 @@ impl<M: Clone + 'static> Slider<M> {
         if span == 0.0 { 0.0 } else { ((value - self.minimum) / span).clamp(0.0, 1.0) as f32 }
     }
 
-    // The value on a step nearest `value`, within what's allowed.
     fn snap(&self, value: f64) -> f64 {
         let snapped = match self.step {
             Some(step) if step > 0.0 => self.minimum + ((value - self.minimum) / step).round() * step,
@@ -180,8 +156,7 @@ impl<M: Clone + 'static> Widget<M> for Slider<M> {
         let before = self.value;
         let mut value = before;
         let span = self.maximum - self.minimum;
-        // How far a notch moves it, which the wheel's direction signs: a
-        // hundredth of the rail without steps, whichever way the rail goes.
+        // The wheel's direction signs it, whichever way the rail goes.
         let step = self.step.unwrap_or(span / 100.0).abs();
 
         if hit.pressing()
@@ -194,15 +169,12 @@ impl<M: Clone + 'static> Widget<M> for Slider<M> {
             if let Some(reaction) = &self.on_wheel {
                 ctx.send(reaction(hit.wheel.y as f64));
             }
-            // Parts of notches add up, and a value between steps goes to the
-            // next step the way the wheel turns, never back.
             let notches = ctx.memory::<WheelRemainder>().notches(hit.wheel.y);
             if notches != 0.0 {
                 let direction = (notches as f64) * span.signum();
                 let current = match self.step {
                     Some(step) if step > 0.0 => {
-                        // A value on a step, give or take rounding, is on it;
-                        // between steps, it goes from the one behind it.
+                        // Between steps, it goes from the one behind the value.
                         let index = (value - self.minimum) / step;
                         let nearest = index.round();
                         let snapped = if (index - nearest).abs() < 1e-6 {
@@ -217,8 +189,8 @@ impl<M: Clone + 'static> Widget<M> for Slider<M> {
                     _ => value,
                 };
                 let moved = tidy(current + direction * step).clamp(self.allowed.0, self.allowed.1);
-                // Never back against the wheel, like from a value just past
-                // what's allowed.
+                // Never back against the wheel, like from a value past what's
+                // allowed.
                 if (moved - value) * direction > 0.0 {
                     value = moved;
                 }
@@ -268,21 +240,16 @@ impl<M: Clone + 'static> Widget<M> for Slider<M> {
         }
         let track = Rect::new(track_row.x, center_y - SLIDER_TRACK_HEIGHT / 2.0, track_row.width, SLIDER_TRACK_HEIGHT);
         painter.rounded(track, SLIDER_TRACK_RADIUS, rail.get(state));
-        // The accent fills from the minimum's end, or from zero when the
-        // rail goes through it.
         let origin = if self.minimum < 0.0 && self.maximum > 0.0 { left + (right - left) * self.fraction(0.0) } else { track.x };
         let (from, to) = if thumb_x >= origin { (origin, thumb_x) } else { (thumb_x, origin) };
         painter.rounded(Rect::new(from, track.y, to - from, track.height), SLIDER_TRACK_RADIUS, accent.get(state));
-        // The thumb is 18 pixels in layout, and its disc overhangs that by 2
-        // on each side, with ControlElevationBorderBrush around it.
         let thumb = Rect::from_center(Point::new(thumb_x, center_y), Size::square(SLIDER_THUMB_SIZE));
         let disc = thumb.expand(SLIDER_THUMB_OVERHANG);
         painter.shape(disc, SLIDER_THUMB_RADIUS, theme.control_solid_fill, Some(Elevation::Control.border(theme, disc)));
         let inner = SLIDER_INNER_THUMB_SIZE * scale;
         painter.circle(thumb.center(), inner / 2.0, accent.get(visual_state));
 
-        // The value above the thumb while it's dragged, like WinUI's thumb
-        // tooltip.
+        // WinUI's thumb tooltip.
         if pressed {
             let style = TextStyle::new(BODY.font, BODY.weight, SLIDER_TOOLTIP_FONT_SIZE, 20.0);
             let size = painter.measure(&text, style);

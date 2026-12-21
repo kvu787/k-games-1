@@ -1,5 +1,4 @@
-// Points, sizes, rectangles and colors, in the art's pixels, each SCALE ×
-// SCALE of the screen's, with +y down.
+// Points, sizes, rectangles and colors, in the art's pixels, with +y down.
 
 use std::ops::{Add, AddAssign, Sub};
 
@@ -86,14 +85,13 @@ impl Rect {
         Point::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
     }
 
-    // Whether the point is in it, counting its left and top edges but not
-    // its right and bottom ones, so that rectangles side by side never both
-    // have a point.
+    // Its right and bottom edges are out, so that rectangles side by side never
+    // both have a point.
     pub fn contains(&self, point: Point) -> bool {
         point.x >= self.x && point.y >= self.y && point.x < self.right() && point.y < self.bottom()
     }
 
-    // The part that's in both, which is empty if they don't overlap.
+    // Empty if they don't overlap.
     pub fn intersect(&self, other: Rect) -> Rect {
         let left = self.x.max(other.x);
         let top = self.y.max(other.y);
@@ -102,20 +100,16 @@ impl Rect {
         Rect::new(left, top, (right - left).max(0.0), (bottom - top).max(0.0))
     }
 
-    // Smaller by the amount on each side, like a card's content inside its
-    // border and padding.
     pub fn inset(&self, amount: f32) -> Rect {
         Rect::new(self.x + amount, self.y + amount, (self.width - amount * 2.0).max(0.0), (self.height - amount * 2.0).max(0.0))
     }
 
-    // The point at fractions of its width and height.
     pub fn at_fraction(&self, fraction: Point) -> Point {
         Point::new(self.x + self.width * fraction.x, self.y + self.height * fraction.y)
     }
 }
 
-// A color in sRGB, from 0 to 1, with straight alpha. The interface stores its
-// colors as they are; only the pointer's edges blend in linear light.
+// In sRGB, from 0 to 1, with straight alpha.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Color {
     pub r: f32,
@@ -132,7 +126,6 @@ impl Color {
         Self { r, g, b, a }
     }
 
-    // From bytes, red, green, blue and alpha.
     pub fn from_bytes(bytes: [u8; 4]) -> Self {
         Self::rgba(bytes[0] as f32 / 255.0, bytes[1] as f32 / 255.0, bytes[2] as f32 / 255.0, bytes[3] as f32 / 255.0)
     }
@@ -142,7 +135,7 @@ impl Color {
         [byte(self.r), byte(self.g), byte(self.b), byte(self.a)]
     }
 
-    // From linear light, opaque, like a shader's output.
+    // From linear light, opaque.
     pub fn from_linear(r: f32, g: f32, b: f32) -> Color {
         Color::rgba(encode_srgb(r), encode_srgb(g), encode_srgb(b), 1.0)
     }

@@ -1,12 +1,7 @@
-// How a car moves: on the flat ground, along X and Z, with no mass, no grip
-// and no steering wheel. The player pushes it toward where they want it to
-// go, and it accelerates that way, at its vehicle's rates: forward, in
-// reverse, and to either side. It always faces the way that it moves. The
-// brake slows it down along a straight line, so it doesn't turn while it
-// brakes, and it never moves it backward.
+// The car has no mass, grip or steering wheel: a push speeds it up toward
+// where the player wants it to go, and it always faces the way that it moves.
 
-// How fast a vehicle speeds up each way, in units per second per second,
-// in its own directions. Reverse is also how fast the brake slows it down.
+// In units per second per second. The brake slows the car at `reverse`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Acceleration {
     pub forward: f64,
@@ -15,14 +10,11 @@ pub struct Acceleration {
     pub right: f64,
 }
 
-// Where a car is, which way it faces, and how fast it moves.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Car {
-    // On the ground, along X and Z.
     pub position: [f64; 2],
-    // Which way it faces, in radians from +Z toward +X.
+    // In radians from +Z toward +X.
     pub heading: f64,
-    // In units per second, along X and Z.
     pub velocity: [f64; 2],
 }
 
@@ -32,12 +24,8 @@ impl Car {
     }
 }
 
-// A dead zone along one axis of a stick: a value inside `inner` is 0, one
-// past `outer` is 1, and one between them is scaled to cover 0 to 1. Both are
-// from 0 to 1, `inner` below `outer`. Sticks don't read exactly 0 at rest,
-// and a thumb can't hold one exactly still near the middle, so the inner dead
-// zone keeps the car from creeping. Sticks reach the edge at different
-// places, so the outer one lets each reach full acceleration.
+// A value inside `inner` is 0, one past `outer` is 1, and one between them is
+// scaled to cover 0 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DeadZone {
     pub inner: f64,
@@ -59,9 +47,8 @@ impl DeadZone {
     }
 }
 
-// The dead zones of the push, along the car's own directions: sideways, and
-// forward and back. Pushing exactly ahead is harder than pushing exactly to
-// the side, so the sideways one is wider, and pushing ahead doesn't turn.
+// Along the car's own directions. Pushing exactly ahead is harder than pushing
+// exactly to the side, so the sideways one is wider.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DeadZones {
     pub sideways: DeadZone,
@@ -83,13 +70,11 @@ impl Default for DeadZones {
     }
 }
 
-// Below this speed, in units per second, the brake stops the car at once,
-// instead of slowing it by less and less.
+// Below this speed, in units per second, the brake stops the car.
 const STOPPED: f64 = 0.01;
 
-// Moves the car `seconds` on. `push` is where the player pushes it, on the
-// ground along X and Z, about 1 long at most, and `brake` how hard they
-// brake, from 0 to 1. While they brake, the push does nothing.
+// `push` is on the ground along X and Z, about 1 long at most, and `brake` is
+// from 0 to 1. While the player brakes, the push does nothing.
 pub fn drive(
     car: &mut Car,
     push: [f64; 2],
@@ -100,9 +85,8 @@ pub fn drive(
 ) {
     let (sin, cos) = car.heading.sin_cos();
     if brake == 0.0 {
-        // The push along the car's own directions: +X to its left and +Z
-        // ahead. The dead zones apply to each, so a push that's nearly ahead
-        // is exactly ahead.
+        // Along the car's own directions, so that the dead zones make a push
+        // that's nearly ahead exactly ahead.
         let [x, z] = push;
         let mut left = dead_zones.sideways.apply(x * cos - z * sin);
         let mut ahead = dead_zones.forward_and_back.apply(x * sin + z * cos);
@@ -113,7 +97,6 @@ pub fn drive(
         }
         left *= if left < 0.0 { acceleration.right } else { acceleration.left };
         ahead *= if ahead < 0.0 { acceleration.reverse } else { acceleration.forward };
-        // Back along X and Z.
         car.velocity[0] += seconds * (left * cos + ahead * sin);
         car.velocity[1] += seconds * (ahead * cos - left * sin);
     } else {

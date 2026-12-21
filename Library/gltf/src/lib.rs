@@ -1,19 +1,10 @@
-// Reads models from binary glTF files, .glb, like the ones that Blender
-// exports with File > Export > glTF 2.0: every mesh of the default scene, as
-// one list of triangles, with each node's transform applied, and the
-// materials that its triangles use.
-//
-// glTF is Y up, right-handed, with a model's front toward +Z, as Blender
-// exports it. Only what KGames uses is read: positions, normals, triangle
-// indices, materials' names, base colors and extras, and the nodes' trees
-// and transforms. Texture coordinates, textures, animations, skins, cameras
-// and lights are ignored. A primitive that isn't triangles, or data in
-// another file, is an error.
+// Reads the default scene of binary glTF files, .glb, as one list of triangles.
+// glTF is Y up and right-handed, with a model's front toward +Z.
 
 use json::Value;
 
-// A material, as glTF says it: its name, its base color as linear RGBA, and
-// its extras, which Blender fills with the material's custom properties.
+// `base_color` is linear RGBA, and `extras` has the material's custom
+// properties in Blender.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Material {
     pub name: String,
@@ -21,24 +12,19 @@ pub struct Material {
     pub extras: Option<Value>,
 }
 
-// A model's triangles: each vertex's position, normal, and the index of its
-// triangle's material. Triangles are wound counterclockwise when seen from
-// their front, as glTF's are.
+// Triangles are wound counterclockwise when seen from their front.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Model {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub materials: Vec<u32>,
     pub indices: Vec<u32>,
-    // Each material's index is its place here: the file's, in its order,
-    // then, if a primitive has none, one called "Default", white, which is
-    // apart from the file's, even from one of them called "Default".
+    // The file's materials, then a white one called "Default" if a primitive
+    // has none, even if the file has one of that name.
     pub material_list: Vec<Material>,
 }
 
 impl Model {
-    // The box around its positions: the smallest and the largest of each
-    // coordinate.
     pub fn bounds(&self) -> ([f32; 3], [f32; 3]) {
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
@@ -61,7 +47,6 @@ pub fn load(path: &std::path::Path) -> Result<Model, String> {
     parse(&bytes).map_err(|problem| format!("{}: {problem}", path.display()))
 }
 
-// Reads a .glb file's bytes.
 pub fn parse(bytes: &[u8]) -> Result<Model, String> {
     let word = |offset: usize| -> Result<u32, String> {
         bytes
@@ -101,7 +86,6 @@ pub fn parse(bytes: &[u8]) -> Result<Model, String> {
     read(&document, binary)
 }
 
-// The member `name` of `value`, as a list, or an empty one.
 fn list<'a>(value: &'a Value, name: &str) -> &'a [Value] {
     match value.get(name) {
         Some(Value::Array(items)) => items,
@@ -109,12 +93,9 @@ fn list<'a>(value: &'a Value, name: &str) -> &'a [Value] {
     }
 }
 
-// The most elements an accessor may have: more than any model here, and
-// few enough to allocate without a thought.
+// More than any model here has, and few enough to allocate.
 const MAX_ELEMENTS: usize = 1 << 24;
 
-// A whole number that's 0 or more, at most u32::MAX, as glTF's indices and
-// sizes are.
 fn whole(value: &Value) -> Option<usize> {
     match value {
         Value::Number(number) if *number >= 0.0 && *number <= u32::MAX as f64 && number.fract() == 0.0 => Some(*number as usize),
@@ -122,14 +103,12 @@ fn whole(value: &Value) -> Option<usize> {
     }
 }
 
-// The member `name` of `value`, if it's a whole number, as whole says.
 fn index(value: &Value, name: &str) -> Option<usize> {
     value.get(name).and_then(whole)
 }
 
-// The member `name` of `value`, an index into one of the file's lists, or
-// None if it's left out. One that isn't a whole number, like -1 or 0.5, is an
-// error, rather than another index, or none.
+// An index into one of the file's lists, or None if it's left out. One that
+// isn't a whole number, like -1 or 0.5, is an error.
 fn reference(value: &Value, name: &str) -> Result<Option<usize>, String> {
     match value.get(name) {
         None => Ok(None),
@@ -137,8 +116,6 @@ fn reference(value: &Value, name: &str) -> Result<Option<usize>, String> {
     }
 }
 
-// The nodes that a member of `value` lists, like a scene's "nodes", or a
-// node's "children", each of which must be a node's index.
 fn nodes_in(value: &Value, name: &str) -> Result<Vec<usize>, String> {
     list(value, name)
         .iter()
@@ -163,7 +140,7 @@ fn numbers<const N: usize>(value: Option<&Value>, default: [f64; N]) -> Result<[
     }
 }
 
-// A 4 by 4 matrix, as glTF stores them: column by column.
+// Column by column.
 type Matrix = [f64; 16];
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
@@ -178,8 +155,6 @@ fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
     result
 }
 
-// A node's own transform, from its matrix, or its translation, rotation and
-// scale.
 fn local_transform(node: &Value) -> Result<Matrix, String> {
     if node.get("matrix").is_some() {
         return numbers::<16>(node.get("matrix"), IDENTITY);
@@ -187,7 +162,6 @@ fn local_transform(node: &Value) -> Result<Matrix, String> {
     let [tx, ty, tz] = numbers(node.get("translation"), [0.0; 3])?;
     let [x, y, z, w] = numbers(node.get("rotation"), [0.0, 0.0, 0.0, 1.0])?;
     let [sx, sy, sz] = numbers(node.get("scale"), [1.0; 3])?;
-    // The rotation's columns, from its quaternion.
     let rotation = [
         [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w), 2.0 * (x * z - y * w)],
         [2.0 * (x * y - z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + x * w)],
@@ -206,7 +180,6 @@ fn local_transform(node: &Value) -> Result<Matrix, String> {
     Ok(matrix)
 }
 
-// An accessor's elements, each `N` numbers, as f64.
 fn accessor<const N: usize>(document: &Value, binary: &[u8], which: usize) -> Result<Vec<[f64; N]>, String> {
     let accessor = list(document, "accessors")
         .get(which)
@@ -259,8 +232,8 @@ fn accessor<const N: usize>(document: &Value, binary: &[u8], which: usize) -> Re
     if stride < size * N {
         return Err(format!("has buffer view {view_index} with a stride of {stride}, less than its elements"));
     }
-    // Where the last element ends, which must be in the chunk, so that the
-    // reads below can't be past it.
+    // The last element must end in the chunk, so that the reads below can't be
+    // past it.
     if count > 0 {
         let end = (count - 1)
             .checked_mul(stride)
@@ -347,8 +320,7 @@ fn read(document: &Value, binary: &[u8]) -> Result<Model, String> {
     Ok(model)
 }
 
-// Adds the roots' trees of nodes, each node's children after it, with a
-// stack of its own, so that a long chain of nodes can't overflow the
+// The stack is its own, so that a long chain of nodes can't overflow the
 // thread's.
 fn add_nodes(document: &Value, binary: &[u8], roots: Vec<usize>, model: &mut Model) -> Result<(), String> {
     let nodes = list(document, "nodes");
@@ -393,8 +365,8 @@ fn add_primitive(
     };
     let indices: Vec<usize> = match reference(primitive, "indices")? {
         Some(indices) => {
-            // Whole numbers from 0, as glTF's indices must be: unsigned
-            // bytes, shorts or ints, not normalized.
+            // glTF's indices are unsigned bytes, shorts or ints, not
+            // normalized.
             if let Some(accessor) = list(document, "accessors").get(indices) {
                 let unsigned = matches!(index(accessor, "componentType"), Some(5121 | 5123 | 5125));
                 let normalized = matches!(accessor.get("normalized"), Some(Value::Bool(true)));
@@ -409,8 +381,6 @@ fn add_primitive(
     if !indices.len().is_multiple_of(3) || indices.iter().any(|&index| index >= positions.len()) {
         return Err("has a primitive whose indices aren't whole triangles of its vertices".to_string());
     }
-    // The file's materials come first in the model's list, and the default
-    // one after them.
     let file_materials = list(document, "materials").len();
     let material = match reference(primitive, "material")? {
         Some(material) if material < file_materials => material as u32,
@@ -418,10 +388,9 @@ fn add_primitive(
         None => default_material(model, file_materials),
     };
 
-    // Positions go through the transform, and normals through its inverse
-    // transpose, which keeps them at right angles to the surface under any
-    // scale. A transform that mirrors turns triangles inside out, so their
-    // winding is reversed to keep their fronts out.
+    // Normals go through the inverse transpose, which keeps them at right
+    // angles to the surface under any scale. A transform that mirrors turns
+    // triangles inside out, so their winding is reversed.
     let linear = [
         [transform[0], transform[1], transform[2]],
         [transform[4], transform[5], transform[6]],
@@ -485,8 +454,7 @@ fn add_primitive(
     Ok(())
 }
 
-// The default material's index, after the file's, which it adds the first
-// time.
+// Added to the list the first time.
 fn default_material(model: &mut Model, file_materials: usize) -> u32 {
     if model.material_list.len() == file_materials {
         model.material_list.push(Material {
@@ -503,7 +471,7 @@ fn determinant(m: &[[f64; 3]; 3]) -> f64 {
         + m[2][0] * (m[0][1] * m[1][2] - m[1][1] * m[0][2])
 }
 
-// The inverse transpose of a matrix stored column by column, as columns.
+// Column by column.
 fn inverse_transpose(m: &[[f64; 3]; 3], determinant: f64) -> [[f64; 3]; 3] {
     // The cofactor matrix is the inverse's transpose, times the determinant.
     let cofactor = |column: usize, row: usize| {

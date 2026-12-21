@@ -1,20 +1,8 @@
-// Follows presents through the events about them, to when the display took
-// each, by the rules that PresentMon 2.6.1's consumer follows (its
-// PresentMonTraceConsumer.cpp), so that the times and the modes are the same
-// as its, for every mode that it tells apart: fullscreen exclusive flips and
-// copies, the display taking a flip model swap chain's buffer itself
-// (independent flip), doing that on an overlay plane, DWM composing the
-// buffer into its own frame, and DWM composing a bitblt model swap chain's
-// copy, made on the GPU or on the CPU. It follows the process's presents,
-// and DWM's, whose frames show the composed ones. Like PresentMon, it leaves
-// out DirectComposition's presents to composition swap chains, which it
-// can't follow to DWM's frames.
-//
-// A present is found by different keys as it goes: its thread while its
-// Present call runs, Win32k's token for it, the kernel's present history
-// token and that token's data, its window, and the submit sequence of its
-// queue packet, which the flips and the display's sync interrupts (DPCs)
-// name.
+// Follows presents through their events to when the display took each, by the
+// rules of PresentMon 2.6.1's PresentMonTraceConsumer.cpp, so that the times
+// and modes are the same. It follows DWM's presents too, whose frames show the
+// composed ones. Like PresentMon, it leaves out presents to DirectComposition's
+// composition swap chains, which can't be followed to DWM's frames.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
@@ -24,8 +12,7 @@ use crate::{Present, PresentMode};
 // How many presents can be followed at once, before the oldest is lost.
 const RING: usize = 2048;
 
-// DXGI's Present flags and results, and Direct3D 9's result for an
-// occluded window.
+// DXGI's Present flags and results, and Direct3D 9's.
 const PRESENT_TEST: u32 = 0x1;
 const PRESENT_DO_NOT_SEQUENCE: u32 = 0x2;
 const STATUS_OCCLUDED: u32 = 0x087A_0001;
@@ -33,7 +20,7 @@ const STATUS_NO_DESKTOP_ACCESS: u32 = 0x087A_0005;
 const STATUS_MODE_CHANGE_IN_PROGRESS: u32 = 0x087A_0008;
 const D3D9_PRESENT_OCCLUDED: u32 = 0x0876_0878;
 
-// The kernel's flip statuses, and present models.
+// The kernel's flip statuses, flags, present models and packet types.
 const FLIP_WAIT_VSYNC: u32 = 5;
 const FLIP_WAIT_HSYNC: u32 = 15;
 const FLIP_IMMEDIATE: u32 = 0x2;
@@ -56,7 +43,6 @@ enum Mode {
 }
 
 impl Mode {
-    // Whether DWM shows only the newest of a window's presents.
     fn composed(self) -> bool {
         matches!(self, Mode::ComposedFlip | Mode::ComposedCopyGpuGdi | Mode::ComposedCopyCpuGdi)
     }
@@ -75,16 +61,14 @@ struct Tracked {
     thread: u32,
     driver_thread: u32,
     time_in_present: i64,
-    // The API whose Present_Start made it, or None if a kernel event did,
-    // like for an API without events of its own, like OpenGL or Vulkan.
+    // None if a kernel event made it, as for OpenGL or Vulkan.
     runtime: Option<Runtime>,
     swap_chain: u64,
     flags: u32,
     submit_sequence: u32,
     win32k_key: Option<(u64, u64, u64)>,
     token: u64,
-    // A copy made on the CPU's present history token data, which DWM's
-    // flip chain events name.
+    // Of a copy made on the CPU, which DWM's flip chain events name.
     token_data: u64,
     window: u64,
     ring: usize,
@@ -108,7 +92,6 @@ struct Tracked {
 }
 
 pub struct Tracker {
-    // The process whose presents are reported.
     process: u32,
     presents: HashMap<u64, Tracked>,
     next_id: u64,
@@ -116,7 +99,8 @@ pub struct Tracker {
     next_ring: usize,
     by_thread: HashMap<u32, u64>,
     ordered: HashMap<u32, BTreeMap<i64, u64>>,
-    // By submit sequence, then by the queue's context, in the order added.
+    // By submit sequence: the queue's context and the present, in the order
+    // added.
     by_submit_sequence: HashMap<u32, Vec<(u64, u64)>>,
     by_win32k_key: HashMap<(u64, u64, u64), u64>,
     by_token: HashMap<u64, u64>,
@@ -126,13 +110,10 @@ pub struct Tracker {
     dwm_process: u32,
     dwm_thread: u32,
     completed_one: bool,
-    // Completed presents, in the order they completed.
     completed: VecDeque<u64>,
-    // NVIDIA's flip requests.
     last_flip_token: u32,
     last_flip_time: HashMap<u32, i64>,
     flip_requests: HashMap<u32, (i64, u32)>,
-    // The process's presents that are known, in the order they completed.
     output: Vec<Present>,
 }
 
@@ -163,7 +144,6 @@ impl Tracker {
         }
     }
 
-    // The process's presents whose fate became known since the last call.
     pub fn take(&mut self) -> Vec<Present> {
         std::mem::take(&mut self.output)
     }
@@ -222,8 +202,7 @@ impl Tracker {
                         present.waiting_for_dwm = true;
                         self.waiting_for_dwm.push(id);
                     }
-                    // A copy made on the GPU goes to DWM, which takes the
-                    // newest of its window's.
+                    // DWM takes the newest of a window's copies.
                     let present = self.get(id);
                     if present.mode == Mode::ComposedCopyGpuGdi {
                         let window = present.window;
@@ -252,9 +231,8 @@ impl Tracker {
                     let copy = present.mode == Mode::LegacyCopyToFrontBuffer;
                     if copy || (present.mode == Mode::LegacyFlip && !present.wait_for_flip) {
                         self.set_screen_time(id, event.time);
-                        // A copy whose queue packet is done before its
-                        // Present_Info could still turn out to be a copy for
-                        // DWM, so it waits for that.
+                        // Until its Present_Info, a copy could still turn out
+                        // to be for DWM.
                         if !copy || self.get(id).seen_dxgk_present {
                             self.complete(id);
                         }
@@ -283,8 +261,7 @@ impl Tracker {
                         self.remove_lost(id);
                         continue;
                     }
-                    // A copy to the screen, until a present history token
-                    // says that it's to the window's surface for DWM.
+                    // A present history token may say later that it's for DWM.
                     let present = self.get_mut(id);
                     present.window = *window;
                     present.mode = if *redirected { Mode::ComposedCopyCpuGdi } else { Mode::LegacyCopyToFrontBuffer };
@@ -405,7 +382,6 @@ impl Tracker {
                 self.dwm_thread = event.thread;
             }
             Kind::DwmGetPresentHistory => {
-                // The newest copy of each window goes in DWM's next frame.
                 let mut copies: Vec<u64> = self
                     .last_by_window
                     .values()
@@ -521,9 +497,8 @@ impl Tracker {
         self.by_thread.entry(thread).or_insert(id);
     }
 
-    // The present that a kernel or Win32k event on a thread is about: the
-    // thread's present, or the oldest that hasn't been seen by the kernel
-    // yet, which a driver's thread presents later, or else a new one.
+    // The thread's present, or the oldest that the kernel hasn't seen, which a
+    // driver's thread presents later, or else a new one.
     fn find_or_create(&mut self, event: &Event) -> Option<u64> {
         if let Some(id) = self.by_thread.get(&event.thread).copied() {
             return Some(id);
@@ -547,7 +522,7 @@ impl Tracker {
         None
     }
 
-    // The oldest present with the submit sequence, of any queue.
+    // The oldest, of any queue.
     fn by_submit(&self, sequence: u32) -> Option<u64> {
         self.by_submit_sequence
             .get(&sequence)?
@@ -635,7 +610,7 @@ impl Tracker {
         }
         self.by_token.insert(token, id);
         match self.get(id).mode {
-            // The copy was to the window's surface, for DWM.
+            // The copy was for DWM.
             Mode::LegacyCopyToFrontBuffer => self.get_mut(id).mode = Mode::ComposedCopyGpuGdi,
             Mode::Unknown => {
                 if model == MODEL_REDIRECTED_COMPOSITION {
@@ -644,9 +619,8 @@ impl Tracker {
                 }
                 self.get_mut(id).mode = Mode::ComposedFlip;
             }
-            // DWM takes a copy made on the CPU by its token data, which its
-            // flip chain events name, or else, without that, in its next
-            // frame.
+            // DWM's flip chain events name it by its token data. Without that,
+            // it's in DWM's next frame.
             Mode::ComposedCopyCpuGdi => {
                 if token_data == 0 {
                     self.get_mut(id).waiting_for_dwm = true;
@@ -660,8 +634,7 @@ impl Tracker {
         }
     }
 
-    // A flip that DWM, or a legacy fullscreen present, made: the present
-    // that it's of.
+    // The present that a flip is of, by DWM or a legacy fullscreen process.
     fn flip(&mut self, event: &Event) -> Option<u64> {
         let mut usable = None;
         while let Some(id) = self.by_thread.get(&event.thread).copied() {
@@ -780,8 +753,8 @@ impl Tracker {
     }
 
     fn complete(&mut self, id: u64) {
-        // The first present that completes, and every one under way then,
-        // are taken as lost, as their earlier events may not have been seen.
+        // The first present that completes, and every one under way then, are
+        // lost, as their earlier events may not have been seen.
         if !self.completed_one && !self.get(id).lost {
             loop {
                 let first = self.ordered.values().find_map(|ordered| ordered.values().next().copied());
@@ -789,7 +762,6 @@ impl Tracker {
                     break;
                 };
                 if self.get(first).completed {
-                    // Already removed from the maps' view; take it out.
                     self.stop_tracking(first);
                     continue;
                 }
@@ -807,8 +779,8 @@ impl Tracker {
             present.waiting_for_present_stop = true;
         }
 
-        // DWM's present: what it showed shows the composed presents with it,
-        // only the newest of each window's.
+        // DWM's frame shows the presents that it composed, but only the newest
+        // of each window's.
         let dependents = std::mem::take(&mut self.get_mut(id).dependents);
         if !dependents.is_empty() {
             let (lost, final_state, screen) = {
@@ -824,7 +796,7 @@ impl Tracker {
             } else {
                 let mut windows = Vec::new();
                 for dependent in dependents.iter().rev() {
-                    // One that completed already, and was handed on, is gone.
+                    // One that completed and was handed on is gone.
                     let Some(present) = self.presents.get_mut(dependent) else {
                         continue;
                     };
@@ -881,7 +853,7 @@ impl Tracker {
         self.completed.push_back(id);
         self.emit_ready();
 
-        // A present that waits too long for its Present_Stop stops waiting.
+        // Don't wait forever for a Present_Stop.
         if let Some(oldest) = self.completed.front().copied()
             && self.get(oldest).waiting_for_present_stop
             && start - self.get(oldest).start > 2 * crate::frequency()
@@ -947,8 +919,6 @@ impl Tracker {
         present.waiting_for_dwm = false;
     }
 
-    // Hands on the completed presents at the front that no longer wait for
-    // their Present_Stop: the process's own, of any API, as Presents.
     fn emit_ready(&mut self) {
         while let Some(id) = self.completed.front().copied() {
             if self.get(id).waiting_for_present_stop {

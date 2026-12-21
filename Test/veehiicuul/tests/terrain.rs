@@ -1,6 +1,3 @@
-// The hexel terrain: where cells are, which cell a point is in, brushes and
-// fills, its palette, and its rows of characters in a scene's file.
-
 use json::Value;
 use veehiicuul::terrain::{FARTHEST_CELL, Terrain, disk, distance, neighbors};
 
@@ -11,8 +8,6 @@ fn terrain(flat_top: bool) -> Terrain {
     }
 }
 
-// A cell's middle is in it, and so is each point a little inside each of its
-// corners, with pointy tops or flat ones.
 #[test]
 fn a_point_is_in_the_cell_whose_middle_is_nearest() {
     for flat_top in [false, true] {
@@ -24,7 +19,6 @@ fn a_point_is_in_the_cell_whose_middle_is_nearest() {
                 let inside = [center[0] + (corner[0] - center[0]) * 0.95, center[1] + (corner[1] - center[1]) * 0.95];
                 assert_eq!(terrain.cell_at(inside), cell, "{flat_top} {cell:?}");
             }
-            // Neighbors are as far apart as a cell is wide.
             for neighbor in neighbors(cell) {
                 let other = terrain.center(neighbor);
                 let apart = (other[0] - center[0]).hypot(other[1] - center[1]);
@@ -32,7 +26,6 @@ fn a_point_is_in_the_cell_whose_middle_is_nearest() {
             }
         }
     }
-    // Pointy tops: a corner straight up and down along Z.
     let corners = terrain(false).corners((0, 0));
     assert!(corners.iter().any(|corner| corner[0].abs() < 1e-9 && (corner[1] - 2.0).abs() < 1e-9));
 }
@@ -46,8 +39,6 @@ fn a_brush_is_the_cells_within_its_radius() {
     }
 }
 
-// A fill takes the cells joined to the first through cells of its color,
-// and stops at cells of other colors, or its reach.
 #[test]
 fn a_fill_stops_at_other_colors_and_its_reach() {
     let mut terrain = terrain(false);
@@ -60,7 +51,6 @@ fn a_fill_stops_at_other_colors_and_its_reach() {
     assert_eq!(inside.len(), 19);
     let ring = terrain.region((3, 0), 60);
     assert_eq!(ring.len(), 18);
-    // Outside the ring, unpainted cells go on, as far as the reach.
     assert_eq!(terrain.region((10, 0), 2).len(), 19);
 }
 
@@ -77,8 +67,6 @@ fn removing_a_color_takes_it_off_its_cells() {
     assert_eq!(terrain.get((2, 0)), Some(1), "the colors after it keep their colors");
 }
 
-// The cells are rows of characters from the origin, which read back the
-// same.
 #[test]
 fn writes_its_cells_as_rows_and_reads_them_back() {
     let mut terrain = terrain(true);
@@ -97,11 +85,6 @@ fn writes_its_cells_as_rows_and_reads_them_back() {
     );
 }
 
-// A cell is FARTHEST_CELL at most from cell [0, 0], along each axis: a point
-// far away, or any point of a terrain of tiny cells, is in the farthest
-// cell, a brush there paints no cell past it, and a file whose cells are
-// past it is wrong. So the cells around any cell have coordinates that an
-// i32 holds, and a terrain's rows are a few thousand characters at most.
 #[test]
 fn cells_are_no_farther_than_the_farthest_cell() {
     const FAR: i32 = FARTHEST_CELL;
@@ -112,7 +95,6 @@ fn cells_are_no_farther_than_the_farthest_cell() {
     assert_eq!(tiny.cell_at([-1.0, 0.0]), (-FAR, 0));
     assert_eq!(tiny.cell_at([1.0, 1.0]), (FAR, FAR));
     assert_eq!(terrain(true).cell_at([-1e300, 1e300]), (FAR, -FAR));
-    // A brush and a fill there are the cells that they are anywhere.
     for cell in [far, (-FAR, FAR)] {
         for neighbor in neighbors(cell) {
             assert_eq!(distance(neighbor, cell), 1);
@@ -124,8 +106,6 @@ fn cells_are_no_farther_than_the_farthest_cell() {
         assert_eq!(filled.len(), 10981);
         assert!(filled.iter().all(|under| distance(*under, cell) <= 60));
     }
-    // Painting with a brush there leaves the cells past the farthest
-    // unpainted, so that the terrain reads back from what it writes.
     let mut painted = terrain(false);
     for under in disk((FAR, -FAR), 2) {
         painted.set(under, Some(1));
@@ -134,7 +114,6 @@ fn cells_are_no_farther_than_the_farthest_cell() {
     assert_eq!(painted.get((FAR - 2, -FAR + 2)), Some(1));
     assert_eq!(painted.get((FAR + 1, -FAR)), None);
     assert_eq!(Terrain::parse(&painted.to_value()).unwrap(), painted);
-    // Erasing past it is nothing to do, and not a mistake.
     painted.set((FAR + 1, -FAR), None);
     assert_eq!(painted.cells.len(), 9);
 
@@ -150,19 +129,14 @@ fn cells_are_no_farther_than_the_farthest_cell() {
     assert_eq!(problem("[1e300, 0]", "[]"), format!("Terrain.Origin must be within 1024 cells of [0, 0], not [1{}, 0]", "0".repeat(300)));
     assert_eq!(problem("[1024, 0]", r#"["00"]"#), "Terrain.Rows[0] goes past 1024 cells from [0, 0]");
     assert_eq!(problem("[0, 1024]", r#"["0", "", "0"]"#), "Terrain.Rows[2] goes past 1024 cells from [0, 0]");
-    // Up to it, they read.
     assert_eq!(problem("[1023, -1024]", r#"["00", ".."]"#), "It reads");
 }
 
-// Save writes every cell between a terrain's first and its last, so cells at
-// both ends make the most that a terrain's rows can be, which is a file that
-// reads back.
 #[test]
 fn a_terrain_with_cells_at_both_ends_writes_rows_that_read_back() {
     let mut wide = terrain(false);
     wide.set((-FARTHEST_CELL, -FARTHEST_CELL), Some(0));
     wide.set((FARTHEST_CELL, FARTHEST_CELL), Some(2));
-    // Where the brush can't paint, there's nothing to write.
     wide.set((i32::MAX, i32::MAX), Some(1));
     wide.set((i32::MIN, i32::MIN), Some(1));
     let value = wide.to_value();

@@ -1,10 +1,3 @@
-// Library/game-input: that KGames starts GameInput with GameInputInitialize
-// from the NuGet package's GameInput.lib, which Library/gameinput-bindings-raw
-// has a copy of, whose loader takes GameInput 4.1.327's installed runtime,
-// from System32, unless one is beside the exe,
-// and that it says how to install it where it isn't installed. KGames doesn't
-// build without it, so these run where it's installed.
-
 mod modules;
 
 use core::ffi::c_void;
@@ -21,7 +14,6 @@ use gameinput_bindings_raw::{
     IGameInputDevice,
 };
 
-// The command that the user installs GameInput with, which is theirs to run.
 const USERS_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327""#;
 
 #[test]
@@ -30,21 +22,16 @@ fn the_runtime_is_4_1_327_in_system32() {
     assert_eq!(RUNTIME, r"C:\Windows\System32\GameInputRedist.dll");
     assert_eq!(installation::installed_runtime().unwrap(), Path::new(RUNTIME));
 
-    // With nothing beside the exe, the loader takes it.
     let (_game_input, runtime) = game_input::create().unwrap();
     assert!(modules::same(&runtime.path, Path::new(RUNTIME)), "{:?}", runtime.path);
     assert_eq!(runtime.version, VERSION);
 }
 
-// The version is read from the DLL's bytes, with the standard library alone,
-// which rs has: from its VS_FIXEDFILEINFO, which starts with the
-// signature 0xFEEF04BD and the structure's version, 1.0.
 #[test]
 fn the_version_is_read_from_the_dll_itself() {
     assert_eq!(installation::version_in(&std::fs::read(RUNTIME).unwrap()), Some(VERSION));
     assert_eq!(installation::version_in(&[]), None);
 
-    // The signature alone, without the structure's version, isn't one.
     let mut bytes = vec![0u8; 64];
     bytes[4..12].copy_from_slice(&[0xBD, 0x04, 0xEF, 0xFE, 0x00, 0x00, 0x02, 0x00]);
     assert_eq!(installation::version_in(&bytes), None);
@@ -56,9 +43,7 @@ fn the_version_is_read_from_the_dll_itself() {
     assert_eq!(installation::version_in(&bytes), Some([4, 1, 2, 3]));
 }
 
-// The check reads the DLL without letting others write it, so a DLL that's
-// being written isn't checked. System32 takes an administrator to change at
-// all, so this checks a copy.
+// System32 takes an administrator to change, so this checks a copy.
 #[test]
 fn a_dll_thats_being_written_isnt_checked() {
     let folder = std::env::current_exe().unwrap().with_file_name(format!("CheckedRuntime{}", std::process::id()));
@@ -75,15 +60,9 @@ fn a_dll_thats_being_written_isnt_checked() {
     assert!(installation::check(&dll).unwrap_err().contains("isn't installed"));
 }
 
-// GameInput.lib's loader, which create starts GameInput with, takes a
-// GameInputRedist.dll beside the exe over the installed one of the same
-// version, as Microsoft's documentation of sideloading says. So nothing in
-// the repo may put one beside an exe.
-//
-// The loader picks a runtime once a process, and a loaded DLL can't be
-// deleted, so a copy of this test's exe, in a folder of its own, with a copy
-// of the runtime beside it, runs this test again, and says which runtime it
-// loaded.
+// The loader picks a runtime once a process, and a loaded DLL can't be deleted,
+// so a copy of this test's exe, with a copy of the runtime beside it, runs this
+// test again.
 #[test]
 fn a_runtime_beside_the_exe_of_the_same_version_is_loaded() {
     const IN_THE_COPY: &str = "KGAMES_GAME_INPUT_TEST_IN_THE_COPY";
@@ -113,12 +92,9 @@ fn a_runtime_beside_the_exe_of_the_same_version_is_loaded() {
     assert!(modules::same(Path::new(loaded), &beside), "{loaded}");
 }
 
-// The runtime's DLL is also what COM loads to carry calls to GameInput's
-// service, from System32, where the installer registers it. The runtime
-// connects to its service on a thread of its own as it starts, which loads
-// that copy, about 5 ms in, and reports devices after that, about 600 ms in,
-// so this waits for the first device. With nothing beside the exe,
-// GameInput.lib's loader takes System32's copy too, so the process runs one.
+// COM loads System32's copy to carry calls to GameInput's service, as the
+// runtime connects to it on a thread of its own. The runtime reports devices
+// after that, so this waits for the first one.
 #[test]
 fn one_copy_of_the_runtime_runs() {
     static REPORTED: AtomicBool = AtomicBool::new(false);
@@ -149,10 +125,6 @@ fn one_copy_of_the_runtime_runs() {
     assert!(modules::same(&loaded[0], Path::new(RUNTIME)), "{loaded:?}");
 }
 
-// GameInput 4.0.306's runtime crashed the process when one thread released
-// the last IGameInput while another created one, and 4.1.327's hasn't been
-// checked. create keeps the first one that it creates, so threads can create
-// and release them at once.
 #[test]
 fn threads_can_create_and_release_game_input_at_once() {
     for _ in 0..20 {
@@ -184,22 +156,17 @@ fn without_4_1_327_it_says_how_to_install_it() {
     let message = installation::not_installed_message(runtime);
     assert!(message.contains("GameInput 4.1.327 isn't installed") && message.contains(USERS_COMMAND), "{message}");
 
-    // A newer version, like one that another program's installer put in,
-    // which GameInputRedist.msi 4.1.327 doesn't replace.
+    // GameInputRedist.msi doesn't replace a newer version, but does an older
+    // one.
     let message = installation::wrong_version_message(runtime, Some([4, 2, 0, 0]));
     assert!(message.contains("is GameInput 4.2.0.0") && message.contains("uninstall Microsoft GameInput first"), "{message}");
     assert!(message.contains(USERS_COMMAND), "{message}");
 
-    // An older one, like the 4.0.306 that KGames needed before, which it
-    // does replace.
     let message = installation::wrong_version_message(runtime, Some([4, 0, 306, 0]));
     assert!(message.contains("is GameInput 4.0.306.0") && !message.contains("uninstall"), "{message}");
     assert!(message.contains(USERS_COMMAND), "{message}");
 }
 
-// Library/gameinput-bindings-raw's GameInput.lib and .rdl files come from the
-// NuGet package of exactly the version of GameInput whose runtime the user
-// installs, as its README and its license notice say.
 #[test]
 fn the_package_is_the_runtimes_version() {
     let version = VERSION[..3].iter().map(|part| part.to_string()).collect::<Vec<_>>().join(".");
@@ -210,7 +177,6 @@ fn the_package_is_the_runtimes_version() {
     }
 }
 
-// A file or folder that a test made, removed as the test ends.
 struct RemovedOnDrop(PathBuf);
 
 impl Drop for RemovedOnDrop {

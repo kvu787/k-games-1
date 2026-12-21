@@ -1,9 +1,3 @@
-// Tests what the PerfBar says: every label and value stays in the same
-// columns whatever the stats are, starting, without input latency, or
-// measuring it, with small numbers or large, in every present mode, with
-// immediate flips or not, and numbers that aren't known yet are dashes, and
-// it goes on measuring over the error page of a setup that isn't supported.
-
 use gui_1::clock;
 use gui_1::performance::{Frame, Performance, Run, Summary};
 use gui_1::{Context, Headless, Program, Tree, Ui};
@@ -13,7 +7,6 @@ fn ticks(milliseconds: f64) -> i64 {
     (milliseconds * clock::frequency() as f64 / 1000.0) as i64
 }
 
-// A frame a time apart from the last, for a second.
 fn frames(performance: &mut Performance, apart: f64) {
     let count = (1.0 / apart) as usize;
     for index in 0..=count {
@@ -21,14 +14,11 @@ fn frames(performance: &mut Performance, apart: f64) {
     }
 }
 
-// Stats that measure input latency, from frames whose inputs reach the
-// screen so many milliseconds later, a millisecond apart, near now.
+// Frames whose inputs reach the screen `latency` milliseconds later.
 fn measuring(apart: f64, latency: f64, with_input: bool) -> Summary {
     measuring_in(PresentMode::IndependentFlip, true, apart, latency, with_input)
 }
 
-// The same, with the frames reaching the screen in a mode, with immediate
-// flips or at the display's refresh.
 fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, with_input: bool) -> Summary {
     let base = clock::now() - ticks(500.0);
     let mut performance = Performance::given();
@@ -125,8 +115,6 @@ fn numbers_are_right_aligned_and_unknown_ones_are_dashes() {
     assert_eq!(values(&summary.stats), ["  100.00", "  10.00", "1", "Independent flip ", "immediate "]);
     assert!(summary.note.is_empty());
 
-    // Without input latency, all of its numbers, and the present mode, are
-    // dashes, and the note says why.
     let summary = without_latency("none in a test");
     let stats = values(&summary.stats);
     for value in stats[..2].iter().chain(&stats[3..]) {
@@ -137,7 +125,6 @@ fn numbers_are_right_aligned_and_unknown_ones_are_dashes() {
         Run { text: "none in a test".to_string(), value: true },
     ]);
 
-    // Frames without input have no latency.
     let summary = measuring(0.01, 10.0, false);
     assert_eq!(values(&summary.stats)[..3], ["  100.00", "      -", "1"]);
 }
@@ -178,9 +165,7 @@ impl Program for Empty {
     }
 }
 
-// The error page that a window shows instead of the program in a setup that
-// isn't supported has the PerfBar too, which goes on measuring its frames,
-// and takes what's known about their presents, as the program's frames do.
+// A setup that isn't supported shows its error page instead of the program.
 #[test]
 fn the_perf_bar_goes_on_measuring_over_the_error_page() {
     let mut app = Headless::new(Empty);

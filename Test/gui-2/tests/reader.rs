@@ -1,11 +1,4 @@
-// Tests how GameInput's readings become the interface's events: keys, the
-// mouse's buttons, wheel and motion, which moves the pointer, or in Windows'
-// cursor mode, Windows' cursor, which the pointer follows, the gamepad, what
-// the window's focus does to them, which the interface never hears of,
-// Ctrl+Shift+Alt+F12, the cursor's mode that a frame's input is read in, and
-// the times of a frame's readings, which their input latency starts at. The readings, the window's size,
-// the focus changes and Windows' cursor's moves are made up, with times on
-// the performance counter.
+// The readings, the focus changes and the moves of Windows' cursor are made up.
 
 use gui_2::gameinput_bindings_raw::*;
 use gui_2::input::events::MOUSE_SENSITIVITY;
@@ -60,7 +53,7 @@ fn mouse(time: i64, buttons: GameInputMouseButtons, wheel: i64) -> (i64, Reading
     (time, reading)
 }
 
-// A reading of a mouse whose motion adds up to the position, in counts.
+// The position is the motion's running total, in counts.
 fn mouse_at(time: i64, buttons: GameInputMouseButtons, x: i64, y: i64) -> (i64, Reading) {
     let (time, mut reading) = mouse(time, buttons, 0);
     reading.mouse.positionX = x;
@@ -68,7 +61,7 @@ fn mouse_at(time: i64, buttons: GameInputMouseButtons, x: i64, y: i64) -> (i64, 
     (time, reading)
 }
 
-// A reading of a mouse with its motion's and its wheel's totals.
+// The totals of the motion and the wheel.
 fn mouse_with(time: i64, x: i64, y: i64, wheel: i64) -> (i64, Reading) {
     let (time, mut reading) = mouse_at(time, GameInputMouseNone, x, y);
     reading.mouse.wheelY = wheel;
@@ -92,9 +85,7 @@ fn gamepad_of(device: usize, time: i64, buttons: GameInputGamepadButtons) -> (i6
     (time, reading)
 }
 
-// The window, which may get or lose focus at a time, and keeps Windows'
-// cursor, as the window says it does at the frame's end: not once it lost
-// focus, as the window lets the cursor go as it finds that, before the
+// The window lets the cursor go as it finds that it lost focus, before the
 // frame's readings are read.
 fn window(focus: Option<(i64, bool)>) -> WindowState {
     WindowState {
@@ -104,8 +95,6 @@ fn window(focus: Option<(i64, bool)>) -> WindowState {
     }
 }
 
-// The window in Windows' cursor mode, which found that Windows' cursor went
-// to each point at each time.
 fn following(focus: Option<(i64, bool)>, moves: &[(i64, Point)]) -> WindowState {
     WindowState {
         cursor_mode: CursorMode::Windows,
@@ -114,8 +103,6 @@ fn following(focus: Option<(i64, bool)>, moves: &[(i64, Point)]) -> WindowState 
     }
 }
 
-// The window, which started to keep Windows' cursor since the last frame,
-// with the cursor there in the client area.
 fn placing(focus: Option<(i64, bool)>, at: Point) -> WindowState {
     WindowState {
         pointer_placed: Some(at),
@@ -123,8 +110,8 @@ fn placing(focus: Option<(i64, bool)>, at: Point) -> WindowState {
     }
 }
 
-// The window, which doesn't keep Windows' cursor, like while a click that was
-// going on elsewhere as it got focus is held.
+// The window doesn't keep the cursor while a click that was going on elsewhere
+// as it got focus is held.
 fn letting_go(focus: Option<(i64, bool)>) -> WindowState {
     WindowState {
         keeps_cursor: false,
@@ -148,16 +135,13 @@ fn reader() -> InputReader {
     InputReader::new(true)
 }
 
-// A reader whose window got focus at time 1.
 fn focused() -> InputReader {
     let mut reader = reader();
     reader.read(&[], &[], &window(Some((1, true))));
     reader
 }
 
-// A frame of readings, which may come with a focus change, through the
-// reader and into the interface's input, at a time that's both the counter's
-// ticks and milliseconds.
+// `now` is both the counter's ticks and milliseconds.
 fn step(reader: &mut InputReader, input: &mut Input, readings: &[(i64, Reading)], focus: Option<(i64, bool)>, now: i64) {
     let frame = reader.read(readings, &[], &window(focus));
     input.begin(now as f64 / 1000.0, &frame.events);
@@ -171,8 +155,6 @@ fn keys(events: &[Event]) -> Vec<Event> {
         .collect()
 }
 
-// The reader gives the keys that keyboards hold down, with the left and
-// right Shift as one.
 #[test]
 fn a_key_press_is_its_key() {
     let mut reader = focused();
@@ -182,9 +164,7 @@ fn a_key_press_is_its_key() {
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::A)]);
 }
 
-// Keys that one reading has go down after Shift, Ctrl and Alt, and come up
-// before them, whatever their codes, as each step sees what's held as its
-// key goes: a Ctrl+Backspace in one reading is that, and not a Backspace.
+// Otherwise a Ctrl+Backspace in one reading would be a Backspace.
 #[test]
 fn a_reading_s_keys_go_down_after_its_modifiers_and_up_before_them() {
     let mut reader = focused();
@@ -193,7 +173,6 @@ fn a_reading_s_keys_go_down_after_its_modifiers_and_up_before_them() {
     let control = position(&frame.events, Event::KeyPressed(Key::CONTROL));
     let backspace = position(&frame.events, Event::KeyPressed(Key::BACKSPACE));
     assert!(control.is_some() && backspace.is_some() && control < backspace, "{:?}", frame.events);
-    // In the interface's steps, the Backspace's has Ctrl held.
     let mut input = Input::default();
     let mut seen = false;
     for step in input.steps(&frame.events) {
@@ -218,8 +197,7 @@ fn shift_is_one_key_on_the_left_and_the_right() {
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::SHIFT)]);
 }
 
-// GameInput's keyboard readings are the keys held down, and come only when
-// they change, so a held key doesn't repeat, however long it's held.
+// GameInput's keyboard readings come only when the keys held change.
 #[test]
 fn a_held_key_does_not_repeat() {
     let mut reader = focused();
@@ -231,16 +209,12 @@ fn a_held_key_does_not_repeat() {
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A)]);
 }
 
-// A gamepad's button pressed and let go of within one frame is a change of
-// its buttons, then another, each an event at its time, and the frame's last
-// event is the gamepad as it is.
 #[test]
 fn a_gamepad_button_pressed_and_let_go_of_within_a_frame_is_two_changes() {
     let mut reader = focused();
     let frame = reader.read(&[gamepad(10, GameInputGamepadA), gamepad(20, GameInputGamepadNone), gamepad(30, GameInputGamepadNone)], &[], &window(None));
     let buttons: Vec<Vec<&str>> = frame.events.iter().filter_map(|event| if let Event::Gamepad(state) = event { Some(state.buttons.names()) } else { None }).collect();
     assert_eq!(buttons, [vec!["A"], vec![], vec![]]);
-    // Into the interface's input, a step at a time: one step has the press.
     let mut input = Input::default();
     input.begin(0.0, &[Event::Gamepad(Default::default())]);
     let pressed = input.steps(&frame.events).into_iter().filter(|step| {
@@ -250,10 +224,8 @@ fn a_gamepad_button_pressed_and_let_go_of_within_a_frame_is_two_changes() {
     assert_eq!(pressed.count(), 1);
 }
 
-// GameInput's device events have no times, so a device that's unplugged lets
-// go of what it held after the frame's readings. A reading of its in the
-// same frame, from before it went, doesn't bring it back with a key or a
-// button stuck down.
+// GameInput's device events have no times, so they count after the frame's
+// readings.
 #[test]
 fn a_device_s_reading_in_the_frame_it_is_unplugged_doesn_t_bring_it_back() {
     let mut reader = focused();
@@ -262,14 +234,10 @@ fn a_device_s_reading_in_the_frame_it_is_unplugged_doesn_t_bring_it_back() {
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A)]);
     assert!(frame.events.contains(&Event::ButtonReleased(MouseButton::Left)));
     assert!(!frame.events.contains(&Event::ButtonPressed(MouseButton::Left)));
-    // Nothing is held any more: the next frame lets go of nothing.
     let frame = reader.read(&[], &[], &window(None));
     assert!(!frame.events.iter().any(|event| matches!(event, Event::KeyReleased(_) | Event::ButtonReleased(_))));
 }
 
-// Without focus, keys count for nothing, and one held as focus comes, whose
-// press the interface never got, gives no release as it's let go of, and
-// counts once it's pressed again. The interface hears nothing of focus.
 #[test]
 fn without_focus_keys_count_for_nothing_and_ones_held_when_it_comes_count_once_let_go() {
     let mut reader = reader();
@@ -284,8 +252,6 @@ fn without_focus_keys_count_for_nothing_and_ones_held_when_it_comes_count_once_l
     assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A)]);
 }
 
-// A key pressed before focus came and let go of after it, in one frame,
-// counts for nothing, and one pressed after it counts.
 #[test]
 fn readings_and_focus_changes_happen_in_the_order_of_their_times() {
     let mut reader = reader();
@@ -293,13 +259,8 @@ fn readings_and_focus_changes_happen_in_the_order_of_their_times() {
     assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A)]);
 }
 
-// Without background input, which the library leaves off, GameInput gives no
-// readings while the window doesn't have focus. As focus goes, it gives each
-// device a reading at rest, so nothing stays held. On the development
-// machine, with GameInput 4.0.306, those readings came a few milliseconds
-// before the frame that saw the window lose focus, but either order works. A
-// key held as focus went, like the Alt of an Alt+Tab away, then counts again
-// once it's pressed with focus back, like for an Alt+F4.
+// As focus goes, GameInput gives each device a reading at rest, before or
+// after the frame that sees the window lose focus.
 #[test]
 fn a_key_held_as_focus_goes_counts_again_once_pressed_with_focus_back() {
     const ALT: (u8, u32) = (0xA4, 0x38);
@@ -308,7 +269,6 @@ fn a_key_held_as_focus_goes_counts_again_once_pressed_with_focus_back() {
         let mut reader = focused();
         let frame = reader.read(&[keyboard(10, &[ALT])], &[], &window(None));
         assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::ALT)]);
-        // GameInput's reading at rest, and the window losing focus.
         reader.read(&[keyboard(at_rest, &[])], &[], &window(Some((20, false))));
         // GameInput doesn't report keys that are held as focus comes back.
         let frame = reader.read(&[], &[], &window(Some((40, true))));
@@ -322,12 +282,6 @@ fn a_key_held_as_focus_goes_counts_again_once_pressed_with_focus_back() {
     }
 }
 
-// As focus goes, a key held is released on that frame, once, like a mouse
-// button held, whether GameInput's reading at rest comes before the window
-// loses focus or after. A program that acts on a release, like one that ends
-// a drag, sees it either way: on the step of the reading at rest, if it came
-// first, or on the step that focus goes in, which the reader lets go of
-// everything in.
 #[test]
 fn a_key_held_as_focus_goes_is_released_once_on_that_frame() {
     const ALT: (u8, u32) = (0xA4, 0x38);
@@ -349,27 +303,21 @@ fn a_key_held_as_focus_goes_is_released_once_on_that_frame() {
     }
 }
 
-// As focus comes, GameInput reports a gamepad's whole state, buttons held
-// too, unlike keyboards' keys and mice's buttons held from before focus came,
-// which it doesn't report at all, held or let go of. On the development
-// machine, with GameInput 4.0.306, that reading came before the frame that
-// saw the window get focus, and its time was before the focus change, but
-// the interface ignores a button held in it until it's let go of, as the
-// library promises, whatever its time, as GameInput may time it after the
-// window saw focus come.
+// As focus comes, GameInput reports a gamepad's buttons held too, unlike keys
+// and mice's buttons, and may time that reading before the focus change or
+// after it.
 #[test]
 fn a_gamepad_button_held_as_focus_comes_counts_once_let_go_of() {
     for as_focus_comes in [39, 45] {
         let mut reader = focused();
         let mut input = Input::default();
         step(&mut reader, &mut input, &[], None, 5);
-        // GameInput's reading at rest as focus goes, then its reading with A
-        // held as focus comes back.
+        // GameInput's reading at rest, then its reading with A held as focus
+        // comes back.
         step(&mut reader, &mut input, &[gamepad(19, GameInputGamepadNone)], Some((20, false)), 20);
         step(&mut reader, &mut input, &[gamepad(as_focus_comes, GameInputGamepadA)], Some((40, true)), 48);
         let context = format!("with GameInput's reading as focus comes at {as_focus_comes}");
         assert!(!input.gamepad.buttons.contains(GamepadButtons::A) && !input.gamepad_pressed(GamepadButtons::A), "{context}");
-        // Let go of, then pressed: it counts.
         step(&mut reader, &mut input, &[gamepad(50, GameInputGamepadNone)], None, 50);
         assert!(!input.gamepad_released(GamepadButtons::A), "{context}");
         step(&mut reader, &mut input, &[gamepad(60, GameInputGamepadA)], None, 60);
@@ -377,10 +325,6 @@ fn a_gamepad_button_held_as_focus_comes_counts_once_let_go_of() {
     }
 }
 
-// If GameInput's reading of a gamepad as focus comes is late, and comes in a
-// frame after the one that saw the window get focus, a button held in it
-// counts once it's let go of, and never as a press, whether its time is from
-// before focus came, which makes it input without focus, or after.
 #[test]
 fn a_gamepad_reading_as_focus_comes_counts_as_without_it_even_when_it_comes_late() {
     for as_focus_comes in [39, 45] {
@@ -398,9 +342,6 @@ fn a_gamepad_reading_as_focus_comes_counts_as_without_it_even_when_it_comes_late
     }
 }
 
-// A gamepad's reading as focus comes doesn't take away a button that the
-// interface has from another gamepad, pressed with focus: it's held until
-// both let go of it, and released once.
 #[test]
 fn a_gamepad_s_reading_as_focus_comes_keeps_a_button_that_another_holds_with_focus() {
     const OTHER: usize = 4;
@@ -408,8 +349,8 @@ fn a_gamepad_s_reading_as_focus_comes_keeps_a_button_that_another_holds_with_foc
     let mut input = Input::default();
     step(&mut reader, &mut input, &[gamepad(5, GameInputGamepadNone), gamepad_of(OTHER, 6, GameInputGamepadNone)], None, 10);
     step(&mut reader, &mut input, &[], Some((20, false)), 20);
-    // The first gamepad's reading as focus comes, and A pressed on it, then
-    // the other's reading as focus comes, with A held too.
+    // The first gamepad's reading as focus comes, A pressed on it, then the
+    // other's reading as focus comes, with A held.
     let readings = [gamepad(39, GameInputGamepadNone), gamepad(42, GameInputGamepadA), gamepad_of(OTHER, 45, GameInputGamepadA)];
     step(&mut reader, &mut input, &readings, Some((40, true)), 48);
     assert!(input.gamepad_pressed(GamepadButtons::A) && input.gamepad.buttons.contains(GamepadButtons::A));
@@ -419,13 +360,7 @@ fn a_gamepad_s_reading_as_focus_comes_keeps_a_button_that_another_holds_with_foc
     assert!(input.gamepad_released(GamepadButtons::A));
 }
 
-// A click on the window that gives it focus keeps Windows' cursor at once, as
-// its button goes down, so the window keeps it in the frame that gets focus:
-// the click does nothing in the program, its press and its release neither,
-// as GameInput reports its press from before focus, which the focus change is
-// timed after, as the window finds it after Windows activated it for the
-// click, or doesn't report it at all. The mice's motion while it's held
-// moves the pointer.
+// GameInput reports the click's press from before focus, or not at all.
 #[test]
 fn the_click_that_gives_the_window_focus_does_only_that() {
     let mut released = reader();
@@ -449,9 +384,6 @@ fn the_click_that_gives_the_window_focus_does_only_that() {
     assert_eq!(mouse_events(&frame.events), [Event::ButtonPressed(MouseButton::Left)]);
 }
 
-// Ctrl+Shift+Alt+F12 is the platform's: the reader doesn't give F12's press
-// with the three held, and it quits, on the frame of the press. The
-// modifiers' presses before it reach the interface.
 #[test]
 fn ctrl_shift_alt_f12_is_the_platform_s() {
     let mut reader = focused();
@@ -460,8 +392,6 @@ fn ctrl_shift_alt_f12_is_the_platform_s() {
     assert!(frame.quit);
 }
 
-// The modifiers and F12 in one reading are the shortcut too, as the
-// modifiers go down before the keys that change with them.
 #[test]
 fn ctrl_shift_alt_f12_in_one_reading_quits() {
     let mut reader = focused();
@@ -470,8 +400,6 @@ fn ctrl_shift_alt_f12_in_one_reading_quits() {
     assert!(frame.quit);
 }
 
-// F12 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which quits nothing, and so is F1.
 #[test]
 fn f12_otherwise_is_a_key() {
     let mut reader = focused();
@@ -504,9 +432,6 @@ fn f12_otherwise_is_a_key() {
     assert!(!frame.quit);
 }
 
-// Without focus, Ctrl+Shift+Alt+F12 does nothing: its press isn't input.
-// Modifiers held from before the window got focus count only once they're
-// let go of, so F12 pressed with them is only F12.
 #[test]
 fn ctrl_shift_alt_f12_without_focus_does_nothing() {
     let mut unfocused = reader();
@@ -519,10 +444,6 @@ fn ctrl_shift_alt_f12_without_focus_does_nothing() {
     assert!(!frame.quit);
 }
 
-// Ctrl+Shift+Alt+F11 is the interface's, which switches the cursor's mode
-// (see Test/gui-2/tests/buttons.rs), so to the reader it's keys like any
-// other, in either mode: F11's press and its release, after the modifiers'
-// presses. In one reading with them, the modifiers go down first.
 #[test]
 fn ctrl_shift_alt_f11_is_only_keys_to_the_reader() {
     let held = [LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT];
@@ -540,11 +461,6 @@ fn ctrl_shift_alt_f11_is_only_keys_to_the_reader() {
     }
 }
 
-// In Windows' cursor mode, the mice's motion moves nothing, and Windows'
-// cursor moves the pointer instead, to where the window found it went,
-// among the readings by the times it found it, before a reading at the same
-// time, as a focus change goes. The mice's buttons and wheels count as
-// ever, where Windows' cursor took the pointer before them.
 #[test]
 fn in_windows_mode_windows_cursor_moves_the_pointer_and_the_mice_s_motion_doesn_t() {
     let (first, second, third) = (Point::new(300.0, 400.0), Point::new(310.0, 404.0), Point::new(330.0, 410.0));
@@ -578,12 +494,6 @@ fn in_windows_mode_windows_cursor_moves_the_pointer_and_the_mice_s_motion_doesn_
     assert_eq!((presses, input.pointer), (vec![Some(second)], Some(third)));
 }
 
-// A frame's mouse input is all read in one cursor mode, the window's as the
-// frame starts, whatever the frame's keys, like Ctrl+Shift+Alt+F11, which
-// switches the mode that the next frame's input is read in (see
-// core/interface.rs). In GameInput's mode, all of the mice's motion moves the
-// pointer, before the press and after it, and in Windows' mode, every move of
-// Windows' cursor does, and none of the mice's motion.
 #[test]
 fn a_frame_s_mouse_input_is_all_read_in_the_mode_it_starts_in() {
     let (first, second) = (Point::new(300.0, 400.0), Point::new(320.0, 400.0));
@@ -600,10 +510,6 @@ fn a_frame_s_mouse_input_is_all_read_in_the_mode_it_starts_in() {
     assert_eq!(mouse_events(&frame.events), [Event::PointerMoved(first), Event::PointerMoved(second)]);
 }
 
-// Windows' cursor moves the pointer only while the mice's input reaches the
-// interface: with focus, after the focus change if it was found at the same
-// time, and while the window keeps the cursor. As the window starts to keep
-// it, the pointer is placed first, where Windows' cursor was.
 #[test]
 fn windows_cursor_moves_the_pointer_only_while_the_mice_s_input_reaches_the_interface() {
     let (placed, first, second) = (Point::new(100.0, 100.0), Point::new(300.0, 400.0), Point::new(320.0, 400.0));
@@ -621,12 +527,7 @@ fn windows_cursor_moves_the_pointer_only_while_the_mice_s_input_reaches_the_inte
     assert_eq!(mouse_events(&frame.events), [Event::PointerMoved(first)]);
 }
 
-// As the window lets Windows' cursor go while it has focus, like as its
-// client area leaves the screens, the mice's input stops from the frame's
-// start, as the cursor went before any of the frame's readings could reach
-// the screen: the button that they pressed is let go of, and what they do
-// doesn't reach the interface, until the window keeps the cursor again. A
-// button held as it does counts only once it's let go of.
+// The window does this as its client area leaves the screens.
 #[test]
 fn letting_the_cursor_go_with_focus_stops_the_mice_s_input_and_lets_go_of_their_buttons() {
     let mut reader = focused();
@@ -643,10 +544,6 @@ fn letting_the_cursor_go_with_focus_stops_the_mice_s_input_and_lets_go_of_their_
     assert_eq!(buttons(&frame.events), [Event::ButtonPressed(MouseButton::Left)]);
 }
 
-// As the window gets focus and keeps Windows' cursor, the mice's input starts
-// with the pointer placed where the cursor was then, as focus comes: after
-// the readings from before it, and before the motion after it, which moves
-// the pointer from there. A frame without a placement places nothing.
 #[test]
 fn the_pointer_is_placed_where_the_cursor_was_as_focus_comes() {
     let at = Point::new(300.0, 400.0);
@@ -658,10 +555,7 @@ fn the_pointer_is_placed_where_the_cursor_was_as_focus_comes() {
     assert_eq!(mouse_events(&frame.events), [Event::MouseMoved { x: 5.0, y: 0.0 }]);
 }
 
-// A click that was going on elsewhere as the window got focus puts off
-// keeping the cursor until it's let go of: the mice's input starts in the
-// frame after that, with the pointer placed at its start, where the cursor
-// was as the window started to keep it, before the frame's motion.
+// A click that was going on elsewhere puts off keeping the cursor.
 #[test]
 fn the_pointer_is_placed_as_the_window_starts_to_keep_the_cursor_after_focus() {
     let at = Point::new(50.0, 60.0);
@@ -673,8 +567,6 @@ fn the_pointer_is_placed_as_the_window_starts_to_keep_the_cursor_after_focus() {
     assert_eq!(mouse_events(&frame.events), [Event::PointerPlaced(at), Event::MouseMoved { x: 5.0, y: 0.0 }]);
 }
 
-// Without focus, or while the window doesn't keep the cursor, nothing is
-// placed.
 #[test]
 fn the_pointer_is_placed_only_as_the_mice_s_input_starts() {
     let at = Point::new(50.0, 60.0);
@@ -685,11 +577,6 @@ fn the_pointer_is_placed_only_as_the_mice_s_input_starts() {
     assert_eq!(mouse_events(&frame.events), []);
 }
 
-// The mice's input reaches the interface only while the window keeps
-// Windows' cursor: not while a click that was going on elsewhere as the
-// window got focus is held, and the window doesn't keep it yet, though the
-// keys do. And as the window
-// lets the cursor go, the buttons the mice pressed are let go of.
 #[test]
 fn the_mice_reach_the_interface_only_while_the_window_keeps_the_cursor() {
     let mut reader = reader();
@@ -703,10 +590,7 @@ fn the_mice_reach_the_interface_only_while_the_window_keeps_the_cursor() {
     assert_eq!(buttons(&frame.events), [Event::ButtonReleased(MouseButton::Left)]);
 }
 
-// A frame that loses focus keeps the input from before the loss, in the
-// stream's order, though the window let the cursor go before the frame's
-// readings were read: a click before the loss counts, and what was held is
-// let go of after it, buttons first, then keys.
+// The window let the cursor go before the frame's readings were read.
 #[test]
 fn a_frame_that_loses_focus_keeps_what_came_before_in_order() {
     let mut reader = focused();
@@ -730,8 +614,6 @@ fn a_frame_that_loses_focus_keeps_what_came_before_in_order() {
     );
 }
 
-// Ctrl+Shift+Alt+F12 quits once the frame's input before it has happened: a
-// Ctrl+S just before it saves. Nothing after it happens.
 #[test]
 fn ctrl_shift_alt_f12_quits_after_what_came_before_it_and_nothing_after_it() {
     const S: (u8, u32) = (0x53, 0x1F);
@@ -753,9 +635,6 @@ fn ctrl_shift_alt_f12_quits_after_what_came_before_it_and_nothing_after_it() {
     );
 }
 
-// The input latency starts at input that reaches the interface: not at the
-// mice's while their input is stopped, as while a click that was going on
-// elsewhere as the window got focus is held.
 #[test]
 fn the_mice_s_stopped_input_doesn_t_start_the_input_latency() {
     let mut reader = reader();
@@ -768,14 +647,12 @@ fn the_mice_s_stopped_input_doesn_t_start_the_input_latency() {
     assert_eq!(frame.input_times, [50]);
 }
 
-// The mice's motion in a frame's events, in counts.
+// In counts.
 fn motions(events: &[Event]) -> Vec<(f64, f64)> {
     events.iter().filter_map(|event| if let Event::MouseMoved { x, y } = event { Some((*x, *y)) } else { None }).collect()
 }
 
-// The reader gives each mouse's motion as GameInput counts it, which the
-// interface moves its pointer by (see Test/gui-2/tests/pointer.rs).
-// A mouse's first reading has no motion: its position adds up from wherever
+// A mouse's first reading has no motion, as its position adds up from wherever
 // GameInput started it.
 #[test]
 fn the_reader_gives_each_mouse_s_motion_in_counts() {
@@ -786,15 +663,8 @@ fn the_reader_gives_each_mouse_s_motion_in_counts() {
     assert_eq!(motions(&frame.events), [(2.0, -1.0), (40.0, 0.0)]);
 }
 
-// GameInput's reading of each mouse as focus goes has no positions, and its
-// totals are 0, even if its time puts it before the focus change: it neither
-// moves nor turns the wheel. GameInput goes on adding a mouse's motion and
-// turns up without focus, so each mouse starts over as focus goes: its first
-// reading after focus comes back only says where its totals are, and what
-// moved in another program doesn't count. As measured with GameInput 4.0.306:
-// totals (200, 150) and wheel 240, a reading at rest with 0s as focus went,
-// (30, 0) and 120 without focus, then (-100, 0) with it, read as (130, 150)
-// and 360.
+// GameInput's reading at rest as focus goes has totals of 0, and its totals go
+// on adding up without focus.
 #[test]
 fn a_mouse_starts_over_across_focus_changes() {
     let mut reader = focused();
@@ -813,10 +683,7 @@ fn a_mouse_starts_over_across_focus_changes() {
     assert!(frame.events.contains(&Event::Wheel(Point::new(0.0, -1.0))), "{:?}", frame.events);
 }
 
-// A mouse starts over as focus goes even when GameInput's reading at rest is
-// lost, as when a frame loses its place in GameInput's stream: what moved and
-// turned in another program, which GameInput's totals still have, doesn't
-// count.
+// GameInput's totals still have what moved in another program.
 #[test]
 fn a_mouse_starts_over_as_focus_goes_without_its_reading_at_rest() {
     let mut reader = focused();
@@ -826,9 +693,7 @@ fn a_mouse_starts_over_as_focus_goes_without_its_reading_at_rest() {
     assert!(!frame.events.iter().any(|event| matches!(event, Event::MouseMoved { .. } | Event::Wheel(_))), "{:?}", frame.events);
 }
 
-// Only relative positions are motion: a reading with only absolute ones,
-// like a pen's, isn't, and the mouse's next reading with relative ones starts
-// over.
+// Like a pen's.
 #[test]
 fn a_reading_with_only_absolute_positions_moves_nothing() {
     let mut reader = focused();
@@ -841,8 +706,6 @@ fn a_reading_with_only_absolute_positions_moves_nothing() {
     assert_eq!(motions(&frame.events), [(10.0, 0.0)]);
 }
 
-// Each mouse's motion comes in the stream's order, so that a press and a
-// release each happen where the pointer was as the button went down or up.
 #[test]
 fn the_mouse_moves_in_the_stream_s_order() {
     let mut reader = focused();
@@ -867,8 +730,6 @@ fn the_mouse_moves_in_the_stream_s_order() {
     );
 }
 
-// What comes after a move in the stream comes after its motion, like a key
-// that acts on what the pointer is over.
 #[test]
 fn a_key_comes_after_the_motion_before_it() {
     let mut reader = focused();
@@ -894,7 +755,6 @@ fn a_key_comes_after_the_motion_before_it() {
     assert_eq!(kinds, ["Moved", "Key", "Moved"]);
 }
 
-// Two mice each give their own motion.
 #[test]
 fn each_mouse_gives_its_own_motion() {
     let mut reader = focused();
@@ -908,7 +768,6 @@ fn each_mouse_gives_its_own_motion() {
     assert_eq!(motions(&frame.events), [(10.0, 0.0), (0.0, 20.0)]);
 }
 
-// A mouse's motion is a running total, which goes around an i64's ends.
 #[test]
 fn the_motion_goes_around_an_i64_s_ends() {
     let mut reader = focused();
@@ -925,8 +784,6 @@ fn the_wheel_turns_in_notches_of_120() {
     assert!(frame.events.contains(&Event::Wheel(Point::new(0.0, 2.0))));
 }
 
-// Every reading that a frame took starts an input latency of its own, of
-// every kind alike, in the stream's order, whatever its time.
 #[test]
 fn a_frame_s_input_times_are_all_its_readings_in_the_stream_s_order() {
     let mut reader = focused();
@@ -934,6 +791,18 @@ fn a_frame_s_input_times_are_all_its_readings_in_the_stream_s_order() {
     assert_eq!(frame.input_times, [10, 30, 20]);
     let frame = reader.read(&[], &[], &window(None));
     assert_eq!(frame.input_times, Vec::<i64>::new());
+}
+
+// It's from before GameInput's history, so its latency would be as long as the
+// program had run.
+#[test]
+fn a_device_s_state_as_the_walk_first_found_it_starts_no_input_latency() {
+    let mut reader = focused();
+    let (time, mut state) = keyboard(10, &[A]);
+    state.state = true;
+    let frame = reader.read(&[(time, state), keyboard(20, &[])], &[], &window(None));
+    assert_eq!(frame.input_times, [20]);
+    assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A), Event::KeyReleased(Key::A)]);
 }
 
 #[test]
@@ -968,18 +837,12 @@ fn keys_and_buttons_held_on_a_device_that_is_unplugged_are_let_go_of() {
     let frame = reader.read(&[], &[KEYBOARD, MOUSE], &window(None));
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A)]);
     assert!(frame.events.contains(&Event::ButtonReleased(MouseButton::Left)));
-    // Nothing is held any more, so the next press is a press.
     let frame = reader.read(&[keyboard(30, &[A])], &[], &window(None));
     assert!(frame.events.contains(&Event::KeyPressed(Key::A)));
 }
 
-// GameInput's stream, made up, for walking: each reading is a device's and a
-// value, in the stream's order, which keeps the newest `kept` readings, as
-// GameInput's history does, and each device's newest reading however old,
-// as GameInput does. Two readings can have the same value, as two of
-// GameInput's readings can have the same timestamp, and are still two
-// readings: each is known by where it is, as GameInput's are by their
-// objects.
+// GameInput's stream, made up: it keeps the newest `kept` readings, as
+// GameInput's history does, and each device's newest reading however old.
 struct Stream {
     readings: Vec<(u8, u32)>,
     kept: usize,
@@ -1023,8 +886,7 @@ impl gui_2::Stream for Stream {
     }
 }
 
-// A frame's walk, as each reading's device and value, and whether it lost
-// its place.
+// Each reading's device and value, and whether the walk lost its place.
 fn walk(walker: &mut gui_2::Walker<Stream>, stream: &Stream, devices: &[u8]) -> (Vec<(u8, u32)>, bool) {
     let walked = walker.walk(stream, devices);
     (walked.readings.iter().map(|index| stream.readings[*index]).collect(), walked.restarted)
@@ -1034,26 +896,18 @@ const PAD: u8 = 1;
 const KEYS: u8 = 2;
 const MICE: u8 = 3;
 
-// Each frame walks GameInput's stream from the last reading it handed out,
-// as Microsoft's GameInputSequential sample does, and hands out every reading
-// after it once, in the stream's order, whatever their values: nothing is
-// sorted, merged or told apart by its time.
 #[test]
 fn a_frame_hands_out_every_reading_after_the_last_once_in_the_stream_s_order() {
     let mut stream = Stream { readings: vec![(PAD, 5)], kept: 100 };
     let mut walker = gui_2::Walker::default();
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 5)], false));
-    // Readings whose times go back, and two the same, keep their order.
+    // Readings whose times go back, and two the same.
     stream.readings.extend([(KEYS, 30), (PAD, 20), (PAD, 20), (KEYS, 40)]);
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(KEYS, 30), (PAD, 20), (PAD, 20), (KEYS, 40)], false));
-    // Nothing new: nothing again.
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![], false));
 }
 
-// The first walk hands out what the history has, in the stream's order,
-// after the newest reading of each device that has none in it, which left
-// the history, whose order the history no longer has, so that every device's
-// state is known from the start.
+// The mice's newest reading left the history.
 #[test]
 fn the_first_walk_hands_out_the_history() {
     let stream = Stream {
@@ -1067,30 +921,42 @@ fn the_first_walk_hands_out_the_history() {
     );
 }
 
-// A frame that took longer than GameInput's history lasts loses its place in
-// the stream. It starts over from the history's start: a key let go of in
-// the readings that left the history is let go of, rather than held until the
-// keyboard reads again, while a gamepad that reads thousands of times a
-// second filled the history. Only the readings that left the history are
-// lost, and nothing is handed out twice.
+// A key let go of in the readings that left the history mustn't stay held.
 #[test]
 fn a_frame_that_loses_its_place_starts_over_from_the_history_s_start() {
     let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 3 };
     let mut walker = gui_2::Walker::default();
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(KEYS, 1)], false));
-    // The key let go of, then the gamepad's readings, which push it out.
+    // The key let go of, then enough of the gamepad's readings to push it out.
     stream.readings.extend([(KEYS, 0), (PAD, 10), (PAD, 11), (PAD, 12), (PAD, 13), (PAD, 14)]);
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(KEYS, 0), (PAD, 12), (PAD, 13), (PAD, 14)], true));
     stream.readings.push((PAD, 15));
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 15)], false));
-    // Losing its place again with nothing new from the keyboard: its newest
-    // reading went out already, and isn't handed out again.
+    // The keyboard's newest reading went out already.
     stream.readings.extend([(PAD, 16), (PAD, 17), (PAD, 18), (PAD, 19)]);
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 17), (PAD, 18), (PAD, 19)], true));
 }
 
-// A key tapped while a frame took longer than the history lasts isn't lost
-// if the history still has it, though the last reading handed out left it.
+// Of a device that the walk knew, the reading came since the last walk, so it's
+// input.
+#[test]
+fn readings_from_before_the_history_are_states_only_of_devices_found_anew() {
+    let stream = Stream {
+        readings: vec![(MICE, 1), (KEYS, 2), (PAD, 3), (KEYS, 4), (PAD, 5)],
+        kept: 4,
+    };
+    let mut walker = gui_2::Walker::default();
+    let walked = walker.walk(&stream, &[PAD, KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![0, 1, 2, 3, 4], vec![0]));
+
+    let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 3 };
+    let mut walker = gui_2::Walker::default();
+    assert_eq!(walker.walk(&stream, &[PAD, KEYS]).states, Vec::<usize>::new());
+    stream.readings.extend([(KEYS, 0), (PAD, 10), (PAD, 11), (PAD, 12), (PAD, 13), (PAD, 14)]);
+    let walked = walker.walk(&stream, &[PAD, KEYS]);
+    assert_eq!((walked.readings, walked.states, walked.restarted), (vec![1, 4, 5, 6], vec![], true));
+}
+
 #[test]
 fn a_tap_still_in_the_history_counts_after_losing_the_place() {
     let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 4 };
@@ -1100,15 +966,11 @@ fn a_tap_still_in_the_history_counts_after_losing_the_place() {
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 10), (KEYS, 2), (KEYS, 3), (PAD, 11)], true));
 }
 
-// Until the process has its first reading, GameInput's newest reading isn't
-// in the history: it's a device's state at rest, from which GetNextReading
-// and GetPreviousReading fail, as measured with GameInput 4.0.306. Each walk
-// starts over until the first reading, and the walk that finds the first
-// readings hands out all of them, a key's tap among them.
+// Until the process has its first reading, GetNextReading and
+// GetPreviousReading fail from GameInput's newest reading, which isn't in the
+// history.
 #[test]
 fn the_walk_starts_from_the_state_at_rest_that_gameinput_gives_before_any_reading() {
-    // GameInput as it starts: a device's state at rest, outside the history,
-    // until there are readings.
     struct Starting(Stream);
     const AT_REST: usize = 1000;
     impl gui_2::Stream for Starting {
@@ -1129,23 +991,20 @@ fn the_walk_starts_from_the_state_at_rest_that_gameinput_gives_before_any_readin
     }
     let mut stream = Starting(Stream { readings: Vec::new(), kept: 100 });
     let mut walker = gui_2::Walker::default();
-    assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, [AT_REST + MICE as usize]);
+    let walked = walker.walk(&stream, &[KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![AT_REST + MICE as usize], vec![AT_REST + MICE as usize]));
     assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, Vec::<usize>::new());
-    // A key's tap and the mouse's motion, in one frame.
     stream.0.readings.extend([(KEYS, 1), (KEYS, 0), (MICE, 5)]);
-    assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, [0, 1, 2]);
+    let walked = walker.walk(&stream, &[KEYS, MICE]);
+    assert_eq!((walked.readings, walked.states), (vec![0, 1, 2], vec![]));
     stream.0.readings.push((KEYS, 7));
     let walked = walker.walk(&stream, &[KEYS, MICE]);
     assert_eq!((walked.readings, walked.restarted), (vec![3], false));
 }
 
-// A walk that loses its place with readings after the last one handed out
-// still in the history hands out all of those, in the stream's order, and not
-// the ones before the last reading handed out.
 #[test]
 fn a_restart_in_the_history_hands_out_only_what_came_after_the_last_reading() {
-    // A stream whose next readings fail, as GetNextReading may for other
-    // reasons than age, while the readings are still in the history.
+    // GetNextReading may fail for other reasons than age.
     struct Failing(Stream);
     impl gui_2::Stream for Failing {
         type Reading = usize;
@@ -1170,15 +1029,12 @@ fn a_restart_in_the_history_hands_out_only_what_came_after_the_last_reading() {
     stream.0.readings.extend([(PAD, 3), (KEYS, 4), (PAD, 5)]);
     let walked = walker.walk(&stream, &[PAD, KEYS]);
     assert_eq!((walked.readings, walked.restarted), (vec![2, 3, 4], true));
-    // Without a newest reading at all, there's nothing to start from.
     let empty = Stream { readings: Vec::new(), kept: 100 };
     let mut walker = gui_2::Walker::default();
     assert_eq!(walk(&mut walker, &empty, &[PAD]), (vec![], false));
 }
 
-// A frame's readings keep the stream's order, whatever their times: a key
-// pressed, and a button pressed after it in the stream, with an earlier
-// time, as two devices' readings may have, are a key and then a button.
+// Two devices' readings may have times out of order.
 #[test]
 fn a_frame_s_events_are_in_the_stream_s_order_not_its_times() {
     let mut reader = focused();
@@ -1188,9 +1044,6 @@ fn a_frame_s_events_are_in_the_stream_s_order_not_its_times() {
     assert!(key.is_some() && button.is_some() && key < button, "{:?}", frame.events);
 }
 
-// A focus change goes among the readings before the first one that's later,
-// and the readings keep their order around it: A, pressed before focus went,
-// is let go of as it goes, and B, pressed after, is without focus.
 #[test]
 fn a_focus_change_goes_before_the_first_later_reading() {
     const B: (u8, u32) = (0x42, 0x30);
@@ -1199,8 +1052,6 @@ fn a_focus_change_goes_before_the_first_later_reading() {
     assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A), Event::KeyReleased(Key::A)]);
 }
 
-// As focus goes, the gamepad goes to rest, once, and without focus it says
-// nothing, however its sticks and buttons move.
 #[test]
 fn the_gamepad_goes_to_rest_as_focus_goes_and_says_nothing_without_it() {
     let mut reader = focused();
@@ -1216,8 +1067,7 @@ fn the_gamepad_goes_to_rest_as_focus_goes_and_says_nothing_without_it() {
     assert!(!frame.events.iter().any(|event| matches!(event, Event::Gamepad(_))), "{:?}", frame.events);
 }
 
-// A reading of a device with more than one kind of input, like a keyboard
-// with a trackball, is each of them, once.
+// Like a keyboard with a trackball.
 #[test]
 fn a_reading_with_a_keyboard_and_a_mouse_is_both() {
     let mut reader = focused();
@@ -1229,10 +1079,7 @@ fn a_reading_with_a_keyboard_and_a_mouse_is_both() {
     assert_eq!(frame.events.iter().filter(|event| **event == Event::ButtonPressed(MouseButton::Left)).count(), 1);
 }
 
-// Each gamepad keeps its own state, and the interface's gamepad is all of
-// them at once. A button held on one gamepad stays held while another, at
-// rest, reads thousands of times a second, as one whose sticks have no dead
-// zone does: no reading of one covers the other.
+// A gamepad whose sticks have no dead zone reads thousands of times a second.
 #[test]
 fn a_gamepad_at_rest_never_covers_another_in_use() {
     const OTHER: usize = 4;
@@ -1249,16 +1096,14 @@ fn a_gamepad_at_rest_never_covers_another_in_use() {
     }
     let frame = reader.read(&readings, &[], &window(None));
     let states: Vec<_> = frame.events.iter().filter_map(|event| if let Event::Gamepad(state) = event { Some(*state) } else { None }).collect();
-    // One change, the press, then the frame's last event: no release.
+    // The press, then the frame's last event.
     assert_eq!(states.iter().map(|state| state.buttons.names()).collect::<Vec<_>>(), [vec!["A"], vec!["A"]]);
-    // Each stick is the one pushed furthest, and a trigger the one pulled
-    // furthest.
+    // The stick pushed furthest and the trigger pulled furthest count.
     let mut pushed = other(50, GameInputGamepadB, 0.8);
     pushed.1.gamepad.rightTrigger = 0.5;
     let frame = reader.read(&[gamepad(45, GameInputGamepadA), pushed], &[], &window(None));
     let Some(Event::Gamepad(state)) = frame.events.last() else { panic!("no gamepad") };
     assert_eq!((state.buttons.names(), state.left_stick.x, state.right_trigger), (vec!["A", "B"], 0.8, 0.5));
-    // One that's unplugged lets go of what only it held.
     let frame = reader.read(&[], &[OTHER], &window(None));
     let Some(Event::Gamepad(state)) = frame.events.last() else { panic!("no gamepad") };
     assert_eq!((state.buttons.names(), state.left_stick.x, state.connected), (vec!["A"], 0.0, true));
@@ -1266,11 +1111,6 @@ fn a_gamepad_at_rest_never_covers_another_in_use() {
     assert_eq!(frame.events.last(), Some(&Event::Gamepad(Default::default())));
 }
 
-// The interface takes the gamepad event right after focus comes as what's
-// held then. The reader sends it as focus comes, so a button pressed after
-// focus came, in the same frame, after GameInput's reading of the gamepad as
-// focus comes, is a press, whether GameInput times that reading before the
-// focus change or after it.
 #[test]
 fn a_gamepad_press_right_after_focus_comes_is_a_press() {
     for as_focus_comes in [39, 41] {
@@ -1288,9 +1128,7 @@ fn a_gamepad_press_right_after_focus_comes_is_a_press() {
     }
 }
 
-// Keys and mouse buttons go with focus, even when GameInput's reading at rest
-// as focus goes is lost, as it is when a frame loses its place in GameInput's
-// stream: with focus back, a key that was held is pressed anew, and counts.
+// The reading is lost when a frame loses its place in GameInput's stream.
 #[test]
 fn keys_and_buttons_go_with_focus_without_a_reading_at_rest() {
     let mut reader = focused();
@@ -1303,8 +1141,6 @@ fn keys_and_buttons_go_with_focus_without_a_reading_at_rest() {
     assert!(frame.events.contains(&Event::ButtonPressed(MouseButton::Left)));
 }
 
-// A gamepad is connected from the moment it connects, before it reads, and
-// one that disconnects and connects again in a frame stays.
 #[test]
 fn a_gamepad_is_connected_from_when_it_connects() {
     let mut reader = focused();
@@ -1316,11 +1152,6 @@ fn a_gamepad_is_connected_from_when_it_connects() {
     assert_eq!(frame.events.last(), Some(&Event::Gamepad(Default::default())));
 }
 
-// A device's last connection or disconnection in a frame says whether it's
-// connected: a gamepad that connects and then changes, like its XInput
-// index, in the same frame, is connected, one that disconnects and connects
-// again stays, and one that connects and disconnects is gone. A keyboard
-// that connects isn't a gamepad.
 #[test]
 fn a_device_s_last_connection_in_a_frame_counts() {
     let device = |id: usize, kind: GameInputKind| gui_2::Device {
@@ -1347,9 +1178,7 @@ fn a_device_s_last_connection_in_a_frame_counts() {
     );
 }
 
-// GameInput starts with its device callback, reads frames, and stops,
-// unregistering it. A test doesn't have focus, so with background input off
-// it may get no readings.
+// A test doesn't have focus, so it may get no readings.
 
 #[test]
 fn the_devices_start_read_frames_and_stop() {
@@ -1361,15 +1190,11 @@ fn the_devices_start_read_frames_and_stop() {
     assert_eq!(devices.frame(), 3);
 }
 
-// GameInput's readings of Ctrl, Shift, Alt and the wheel change the mouse's
-// sensitivity, in the stream's order: motion before the wheel's turn moves the
-// pointer as it did, and motion after it twice as far.
 #[test]
 fn ctrl_shift_alt_and_the_wheel_double_the_sensitivity_where_the_turn_is() {
     let mut reader = focused();
     let mut input = Input::default();
     input.resize(Size::new(2560.0, 1440.0));
-    // The mouse's first reading only says where its totals are.
     step(&mut reader, &mut input, &[mouse_with(5, 0, 0, 0)], None, 8);
     let readings = [keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT]), mouse_with(20, 10, 0, 0), mouse_with(30, 10, 0, 120), mouse_with(40, 20, 0, 120)];
     step(&mut reader, &mut input, &readings, None, 50);

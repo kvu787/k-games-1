@@ -1,15 +1,11 @@
-// Validated transforms for SimplePaint.hlsl's vertex stage. Projection is
-// always orthographic, and object and view transforms are affine. Only clip
-// XYZ is stored; the vertex shader supplies the invariant clip W = 1.
-//
-// Matrices follow Library/math's conventions, which are DirectXMath's.
+// Validated transforms for the shaders' vertex stage, in DirectXMath's
+// conventions. The vertex shader supplies clip W, which is always 1.
 
 use math::Matrix;
 
 use crate::Error;
 
-// What SimplePaint.hlsl binds at b0: three columns of the world-to-clip
-// transform, and three of the normal-to-view one.
+// What the shaders bind at b0.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ObjectTransforms {
@@ -25,8 +21,7 @@ pub struct Projection {
     pub depth_offset: f32,
 }
 
-// A right-handed orthographic projection of a `width` x `height` view, from
-// `near` to `far` in front of the camera, to depths 0 to 1.
+// Right-handed, to depths 0 to 1.
 pub fn make_projection(width: f32, height: f32, near: f32, far: f32) -> Result<Projection, Error> {
     if !width.is_finite()
         || !height.is_finite()
@@ -52,9 +47,7 @@ pub fn make_projection(width: f32, height: f32, near: f32, far: f32) -> Result<P
     })
 }
 
-// Packs an object's world-view transform with the projection. Only rotations,
-// reflections and uniform scale in [1/1024, 1024] are supported; shear and
-// nonuniform scale are rejected instead of shading wrong normals.
+// Shear and nonuniform scale are rejected instead of shading wrong normals.
 pub fn build_object_transforms(
     world_view: &Matrix,
     projection: &Projection,

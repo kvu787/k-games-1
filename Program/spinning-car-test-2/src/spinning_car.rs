@@ -1,7 +1,3 @@
-// The test, as a program that Library/gui-2 runs: where the car is,
-// what S and F2 do, the card over the scene, and the scene, which fills the
-// window under the card. The car keeps time while the window is minimized.
-
 use graphics::{Frame, Gpu};
 use gui_2::{Context, InfoCard, Program, Startup, Tree, Ui};
 use json::Value;
@@ -13,9 +9,8 @@ use crate::settings::SceneSettings;
 pub const NAME: &str = "Spinning Car Test 2";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
 
-// What a frame's input means: F2, S, and the frame's time, which places the
-// car. The tick comes after the toggles, so the frame that presses S places
-// the car with the new state.
+// Tick comes last, so that the frame that presses S places the car with the
+// new state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Message {
     ToggleText,
@@ -27,10 +22,8 @@ pub enum Message {
 pub struct SpinningCar {
     pub settings: SceneSettings,
     pub stationary: bool,
-    // Where the car is along X, and how far it has turned.
     pub placement: (f32, f32),
     pub text_shown: bool,
-    // Made once there's a GPU, before the first frame.
     scene: Option<Scene>,
 }
 
@@ -45,7 +38,6 @@ impl SpinningCar {
         }
     }
 
-    // With the settings from Settings.json.
     pub fn start(startup: &mut Startup) -> Self {
         Self::new(SceneSettings::read(&mut startup.settings))
     }

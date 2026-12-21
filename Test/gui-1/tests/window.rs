@@ -1,15 +1,10 @@
-// Tests the program's window before its first frame, where it keeps
-// Windows' cursor, and the cursor's mode. The window is made hidden and
-// never shown, so nothing opens on a display, and nothing takes focus.
+// The windows are made hidden and never shown, so nothing opens on a display
+// or takes focus.
 
 use gui_1::{Cursor, CursorMode, Theme, ThemeKind, Window};
 use windows_bindings_raw::*;
 
-// Until its first frame is presented, a window shows what it paints with GDI.
-// One that paints nothing shows white, which flashed before the dark theme's
-// first frame. So it paints the theme's background wherever Windows asks it
-// to: printed into a bitmap, as WM_PRINT and PrintWindow ask, its client area
-// is the background, in both themes.
+// Until its first frame, a window shows what it paints with GDI, or white.
 #[test]
 fn a_window_shows_its_themes_background_before_its_first_frame() {
     for kind in [ThemeKind::Light, ThemeKind::Dark] {
@@ -37,11 +32,8 @@ fn a_window_shows_its_themes_background_before_its_first_frame() {
     }
 }
 
-// Windows' cursor is kept in, and placed in, the client area on the screen,
-// and a minimized window has none: its client area is off the screen
-// then, where a cursor kept in it would be lost, and Windows can give a
-// minimized window focus, as it does as one is restored. Minimized here by
-// its style, as showing it would put it on the taskbar.
+// Windows can give a minimized window focus. Minimized by its style, as
+// showing it would put it on the taskbar.
 #[test]
 fn a_minimized_window_keeps_no_cursor() {
     unsafe {
@@ -57,10 +49,6 @@ fn a_minimized_window_keeps_no_cursor() {
     }
 }
 
-// The window covers its display, and its client area must be the whole
-// display, where it is too, not only its size: one that's moved, or whose
-// displays were arranged anew under it, says so. Moved here while hidden,
-// without activating it.
 #[test]
 fn a_window_moved_off_its_display_says_so() {
     unsafe {
@@ -75,10 +63,6 @@ fn a_window_moved_off_its_display_says_so() {
     }
 }
 
-// A window without focus, like this hidden one, doesn't keep Windows'
-// cursor, so switching the cursor's mode only changes how it keeps it next:
-// it says the mode that the next frame starts in, and finds nothing of where
-// Windows' cursor goes, which it follows only while it keeps it.
 #[test]
 fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     let monitor = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32) };

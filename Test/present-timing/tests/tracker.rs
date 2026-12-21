@@ -1,9 +1,4 @@
-// Tests that the tracker follows presents through Windows' events to when
-// the display took them, as PresentMon does, with made-up events in the
-// order that Windows sends them, for each mode: the display taking the
-// buffer itself, with and without tearing, and on an overlay plane, DWM
-// composing it into its own frame, fullscreen exclusive flips and copies,
-// and copies that DWM composes, made on the GPU and on the CPU.
+// Made-up events, in the order that Windows sends them, for each mode.
 
 use present_timing::events::{CONFIRMED, Event, IN_FRAME, Kind, Runtime};
 use present_timing::tracker::Tracker;
@@ -23,8 +18,7 @@ fn event(time: i64, process: u32, thread: u32, kind: Kind) -> Event {
     Event { time, process, thread, kind }
 }
 
-// What the process's thread sends for a Present call that starts at a time,
-// with the submit sequence of its queue packet.
+// What a Present call's thread sends.
 fn present(tracker: &mut Tracker, start: i64, sequence: u32, flags: u32) {
     let key = (1, sequence as u64, 1);
     for (offset, kind) in [
@@ -57,8 +51,7 @@ fn sync_dpc(tracker: &mut Tracker, time: i64, sequences: &[u32]) {
     ));
 }
 
-// A present that the display takes at once, mid-refresh: on the screen as
-// the flip happens.
+// The display takes it at once, mid-refresh.
 fn torn(tracker: &mut Tracker, start: i64, sequence: u32) {
     present(tracker, start, sequence, ALLOW_TEARING);
     in_frame(tracker, start + 6, sequence, true);
@@ -129,9 +122,7 @@ fn a_flip_with_other_planes_on_the_screen_is_on_an_overlay_plane() {
     assert_eq!(tracker.take()[0].mode, PresentMode::OverlayPlane);
 }
 
-// DWM's frame: it schedules its present, flips on an overlay plane's path,
-// queues the flip with a submit sequence, waits for vertical sync, and the
-// display takes it at the sync.
+// DWM's frame, which the display takes at the sync.
 fn dwm_frame(tracker: &mut Tracker, time: i64, sequence: u32) {
     tracker.handle(&event(time, DWM_PROCESS, DWM_THREAD, Kind::DwmSchedulePresent));
     tracker.handle(&event(time + 1, DWM_PROCESS, DWM_THREAD, Kind::FlipMultiPlaneOverlay { source: 0, layer: 0 }));
@@ -146,7 +137,7 @@ fn dwm_frame(tracker: &mut Tracker, time: i64, sequence: u32) {
     sync_dpc(tracker, time + 11, &[sequence]);
 }
 
-// A present that DWM will compose: in its next frame, and scheduled with it.
+// A present that DWM will compose in its next frame.
 fn composed(tracker: &mut Tracker, start: i64, sequence: u32) {
     present(tracker, start, sequence, 0);
     in_frame(tracker, start + 6, sequence, false);
@@ -236,8 +227,6 @@ fn a_present_that_direct3d_9_says_is_occluded_never_reaches_the_screen() {
 
 #[test]
 fn a_present_of_an_api_without_events_of_its_own_is_reported() {
-    // Like OpenGL's or Vulkan's, which only the kernel's and Win32k's
-    // events tell of.
     let mut tracker = Tracker::new(PROCESS);
     tracker.handle(&event(10, DWM_PROCESS, DWM_THREAD, Kind::DwmSchedulePresent));
     torn(&mut tracker, 100, 1);
@@ -269,8 +258,6 @@ fn a_present_of_an_api_without_events_of_its_own_is_reported() {
     );
 }
 
-// A fullscreen exclusive flip: the kernel's flip on the present's thread,
-// its queue packet, and the display taking it at the sync.
 fn legacy_flip(tracker: &mut Tracker, start: i64, sequence: u32) {
     for (offset, kind) in [
         (0, Kind::PresentStart { runtime: Runtime::Dxgi, swap_chain: SWAP_CHAIN, flags: 0, sync_interval: 1 }),
@@ -304,10 +291,9 @@ fn a_fullscreen_exclusive_flip_is_a_legacy_flip_on_the_screen_at_the_sync() {
     );
 }
 
-// What a bitblt model swap chain's Present call sends: its copy, and its
-// queue packet, and, for a copy to the window's surface for DWM, a present
-// history token, whose data is the flip chain and serial number that DWM's
-// events name a copy made on the CPU by.
+// What a bitblt model swap chain's Present call sends. A copy for DWM has a
+// present history token, whose data DWM's events name a copy made on the CPU
+// by.
 fn blit(tracker: &mut Tracker, start: i64, sequence: u32, redirected: bool, history: Option<u64>) {
     let mut kinds = vec![
         Kind::PresentStart { runtime: Runtime::Dxgi, swap_chain: SWAP_CHAIN, flags: 0, sync_interval: 0 },
@@ -461,8 +447,7 @@ fn nvidia_s_flip_delay_puts_a_flip_later() {
     tracker.take();
     present(&mut tracker, 200, 2, ALLOW_TEARING);
     in_frame(&mut tracker, 206, 2, true);
-    // The driver means to flip at 230, 22 ticks after its request, which the
-    // kernel's event on the same thread then comes 2 ticks after.
+    // The driver means to flip at 230, 22 ticks after its request.
     tracker.handle(&event(208, 0, 33, Kind::NvidiaFlipRequest { alloc: 0, source: 0, time: 230, token: 1 }));
     tracker.handle(&event(210, 0, 33, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 2, status: Some(FLIP_WAIT_COMPLETE) }));
     sync_dpc(&mut tracker, 240, &[2]);
@@ -471,8 +456,6 @@ fn nvidia_s_flip_delay_puts_a_flip_later() {
     assert_eq!(presents[0].screen, Some(232));
 }
 
-// A present of a swap chain, which started at a time, and the display took
-// at a time, after NVIDIA's flip delay.
 fn delayed(swap_chain: u64, start: i64, screen: i64, flip_delay: i64) -> Present {
     Present {
         start,
@@ -488,27 +471,20 @@ fn delayed(swap_chain: u64, start: i64, screen: i64, flip_delay: i64) -> Present
 #[test]
 fn a_flip_delayed_past_the_next_puts_the_next_on_the_screen_with_it() {
     let present = |start: i64, screen: i64, flip_delay: i64| delayed(SWAP_CHAIN, start, screen, flip_delay);
-    // In the order they started, whatever order they came in.
     let mut corrector = Corrector::default();
     let corrected = corrector.correct(vec![present(200, 260, 50), present(100, 150, 0)]);
     assert_eq!(corrected.iter().map(|present| present.start).collect::<Vec<_>>(), vec![100, 200]);
-    // The one after the delayed one goes on the screen with it.
     let corrected = corrector.correct(vec![present(300, 250, 0)]);
     assert_eq!(corrected[0].screen, Some(260));
     assert_eq!(corrected[0].flip_delay, 10);
-    // And so does the one after that, which now has a delay too.
     let corrected = corrector.correct(vec![present(400, 255, 0)]);
     assert_eq!(corrected[0].screen, Some(260));
-    // But not after one without a delay.
     let mut corrector = Corrector::default();
     corrector.correct(vec![present(200, 260, 0)]);
     let corrected = corrector.correct(vec![present(300, 250, 0)]);
     assert_eq!(corrected[0].screen, Some(250));
 }
 
-// As in PresentMon, which keeps each swap chain's last present on the
-// screen: a game that presents to two swap chains doesn't get one's presents
-// put on the screen with the other's.
 #[test]
 fn a_flip_delayed_past_the_next_moves_only_its_own_swap_chain_s_next() {
     const OTHER: u64 = 0xDEF;
@@ -516,10 +492,8 @@ fn a_flip_delayed_past_the_next_moves_only_its_own_swap_chain_s_next() {
     let corrected = corrector.correct(vec![delayed(SWAP_CHAIN, 100, 260, 50), delayed(OTHER, 200, 250, 0)]);
     assert_eq!(corrected[1].screen, Some(250));
     assert_eq!(corrected[1].flip_delay, 0);
-    // The delayed one's swap chain's next present still goes with it.
     let corrected = corrector.correct(vec![delayed(SWAP_CHAIN, 300, 255, 0)]);
     assert_eq!(corrected[0].screen, Some(260));
-    // And the other's, which had no delay, still doesn't.
     let corrected = corrector.correct(vec![delayed(OTHER, 400, 240, 0)]);
     assert_eq!(corrected[0].screen, Some(240));
 }

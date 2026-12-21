@@ -1,43 +1,28 @@
-// The GameInput runtime that KGames needs installed: version 4.1.327, which
-// the user installs, once, with INSTALL_COMMAND. GameInputRedist.msi
-// installs it into C:\Program Files\Microsoft GameInput\x64, then runs its
-// service with /serviceconfig, which copies its DLL into System32, where
-// GameInput.lib's loader finds it (see README.md). Nothing in KGames installs
-// it.
-//
-// installed_runtime checks that the DLL is there, and that its version is
-// VERSION, with the standard library alone, so that build.rs can include this
-// file and fail the build without it, and every program checks it again as
-// it starts, so that it says how to install it, instead of failing to start
-// GameInput.
+// The check that the GameInput runtime that KGames needs is installed. It uses
+// only the standard library, as build.rs includes this file.
 
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Read};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
-// What the user runs, from an elevated prompt, to install the runtime.
+// From an elevated prompt.
 pub const INSTALL_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.327""#;
 
-// The installed x64 runtime's DLL, in System32, where GameInput's service
-// copies it.
+// Where GameInput's service copies the installed DLL.
 pub const RUNTIME: &str = r"C:\Windows\System32\GameInputRedist.dll";
 
-// The runtime's version, as its DLL's file version says it.
 pub const VERSION: [u16; 4] = [4, 1, 327, 0];
 
-// Windows' FILE_SHARE_READ: others may read the file while it's read, but not
-// write it.
+// FILE_SHARE_READ.
 const SHARE_READ_ONLY: u32 = 0x00000001;
 
-// The runtime's DLL, once it's there and its version is VERSION, or what's
-// wrong, and how to install it.
 pub fn installed_runtime() -> Result<PathBuf, String> {
     check(Path::new(RUNTIME))
 }
 
-// The DLL at `path`, once its version is VERSION. It's read without letting
-// others write it, so a DLL that's being written isn't checked.
+// Others can't write the DLL while it's read, so one that's being written isn't
+// checked.
 pub fn check(path: &Path) -> Result<PathBuf, String> {
     let mut file = match OpenOptions::new().read(true).share_mode(SHARE_READ_ONLY).open(path) {
         Ok(file) => file,
@@ -53,10 +38,9 @@ pub fn check(path: &Path) -> Result<PathBuf, String> {
     }
 }
 
-// The file version in a DLL's version resource: its VS_FIXEDFILEINFO starts
-// with the signature 0xFEEF04BD and the structure's version, 1.0, then has the
-// file version's most and least significant halves, all little-endian. It's
-// searched for from the end, where a DLL's resources are.
+// From the VS_FIXEDFILEINFO: the signature 0xFEEF04BD, the structure's version,
+// 1.0, then the file version's most and least significant halves, all
+// little-endian. It's searched for from the end, where a DLL's resources are.
 pub fn version_in(bytes: &[u8]) -> Option<[u16; 4]> {
     const START: [u8; 8] = [0xBD, 0x04, 0xEF, 0xFE, 0x00, 0x00, 0x01, 0x00];
     let info = bytes.windows(16).rev().find(|info| info[..8] == START)?;
@@ -65,7 +49,6 @@ pub fn version_in(bytes: &[u8]) -> Option<[u16; 4]> {
     Some([(most >> 16) as u16, most as u16, (least >> 16) as u16, least as u16])
 }
 
-// What a build or a program says when the runtime's DLL isn't there.
 pub fn not_installed_message(path: &Path) -> String {
     format!(
         "GameInput 4.1.327 isn't installed: {} isn't there, and KGames needs it. \
@@ -74,8 +57,6 @@ pub fn not_installed_message(path: &Path) -> String {
     )
 }
 
-// What a build or a program says when the runtime's version isn't VERSION,
-// given its version, if it has one.
 pub fn wrong_version_message(path: &Path, version: Option<[u16; 4]>) -> String {
     let path = path.display();
     let dotted = |version: [u16; 4]| version.map(|part| part.to_string()).join(".");

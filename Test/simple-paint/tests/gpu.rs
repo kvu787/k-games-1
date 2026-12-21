@@ -1,11 +1,5 @@
-// SimplePaint's production vertex and pixel shaders on the GPU, against the
-// independent binary64 reference: every case draws one pixel, through the
-// real root signature and material array, on the preferred hardware adapter
-// and on WARP, which works on machines without a GPU. It fails on D3D12
-// debug-layer warnings or errors when the debug layer is installed.
-//
-// With --benchmark, it instead times 128 warmed 1024 x 1024 draws for Shift 0
-// and Shift 0.6 on the hardware adapter, with GPU timestamps.
+// The shaders against the independent binary64 reference: every case draws one
+// pixel. With --benchmark, it times draws instead.
 
 mod reference;
 
@@ -21,13 +15,12 @@ use windows_core::{Interface, PCWSTR, Result};
 
 static VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintVertex.cso"));
 static PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintPixel.cso"));
-// The shaders' SIMPLE_PAINT_MATERIAL_COUNT, from rs.
+// build.rs compiles the shaders with this count.
 const MATERIAL_COUNT: usize = 6;
 const FORMAT: DXGI_FORMAT = DXGI_FORMAT_R32G32B32A32_FLOAT;
 const BENCHMARK_REPETITIONS: u32 = 128;
 
-// One case's constant buffers: the object's transforms at b0, then the
-// materials at b1, each at a 256-byte boundary.
+// The object's transforms at b0, then the materials at b1.
 #[repr(C, align(256))]
 #[derive(Clone, Copy)]
 struct Constants {
@@ -47,9 +40,7 @@ enum Adapter {
 
 fn main() {
     let benchmark = std::env::args().any(|argument| argument == "--benchmark");
-    // Before the devices, which this makes itself, without graphics::Gpu:
-    // where the environment says the GPU's scheduler puts this process's
-    // work, like after a game's under RunLightly, as Gpu::new sets it.
+    // Before the devices, as Gpu::new does, which this doesn't use.
     let priority = GpuPriority::from_environment().unwrap();
     if priority != GpuPriority::Normal {
         set_gpu_priority(priority).unwrap();
@@ -141,8 +132,7 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
                 material_index: index as u32,
             });
             if !benchmark && i >= count - 4096 {
-                // Distinct vertex normals exercise interpolation and the
-                // vertex stage's rotation together.
+                // Distinct vertex normals exercise interpolation.
                 let delta = 0.125 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
                 triangle[0].normal[0] += delta;
                 triangle[1].normal[0] -= 2.0 * delta;
@@ -267,8 +257,7 @@ unsafe fn run(adapter: Adapter, benchmark: bool) -> Result<()> {
             list.SetGraphicsRootConstantBufferView(1, constant_buffer.gpu_address(offset + 256));
             let first_vertex = (i * 3) as u32;
             if let Some((heap, _)) = &timestamps {
-                // Warm each path, then time production draws on the GPU,
-                // without CPU submission, setup, transfers or readback.
+                // Warm each path first.
                 for _ in 0..32 {
                     list.DrawInstanced(3, 1, first_vertex, 0);
                 }

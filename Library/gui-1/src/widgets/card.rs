@@ -1,21 +1,3 @@
-// Cards: the surfaces that group a page's controls, with a title in their
-// header. A card is CardBackgroundFillColorDefault with a CardStroke border
-// and OverlayCornerRadius corners, on the page's background. A floating card
-// is opaque acrylic with a flyout's stroke, for over a 3D view. A card with a
-// view leaves a hole in its content for a 3D view that the program's render
-// draws.
-//
-// A card's controls are its children, laid out in `area(ui, rect).content`:
-//
-//     tree.card(ui, Some("Settings"), rect, Card::new("Settings"), |card, area| {
-//         let mut form = Form::new(area.content);
-//         card.add("Volume", form.control(card, "Volume"), Slider::new(...));
-//     });
-//
-// A card can size itself to its content with Tree::sized_card: its content
-// is laid out from the top of all the height it may take, and the card ends
-// where the content does.
-
 use crate::core::interaction::Sense;
 use crate::core::interface::Ui;
 use crate::core::tree::{Draw, Element, Tree, Widget};
@@ -28,9 +10,9 @@ use crate::drawing::text::Fonts;
 pub enum CardStyle {
     #[default]
     Standard,
-    // Opaque acrylic, for over a 3D view.
+    // For over a 3D view.
     Floating,
-    // CardBackgroundFillColorSecondary, for a card inside a card.
+    // For a card inside a card.
     Subtle,
 }
 
@@ -40,7 +22,6 @@ pub struct Card {
     subtitle: Option<String>,
     style: CardStyle,
     padding: f32,
-    // Leaves a hole in the content for a 3D view.
     view: bool,
 }
 
@@ -55,7 +36,6 @@ impl Card {
         }
     }
 
-    // A caption after the title, like a count or what the card is for.
     pub fn subtitle(mut self, subtitle: impl Into<String>) -> Self {
         self.subtitle = Some(subtitle.into());
         self
@@ -81,23 +61,18 @@ impl Card {
         self
     }
 
-    // A hole in the content for a 3D view, which the program's render draws
-    // into. Clear the view to Theme::card_opaque for it to look like the
-    // card.
+    // Leaves a hole in the content for a 3D view that the program's render
+    // draws. Clear the view to Theme::card_opaque for it to look like the card.
     pub fn with_view(mut self) -> Self {
         self.view = true;
         self
     }
 
-    // How tall the card is around content `content_height` tall: its
-    // padding, and its header if it has a title. For a card that must end
-    // where it ends, like at the window's bottom.
     pub fn height_around(&self, content_height: f32) -> f32 {
         let header = if self.title.is_empty() { 0.0 } else { CARD_HEADER_HEIGHT + CARD_HEADER_GAP };
         self.padding * 2.0 + header + content_height
     }
 
-    // Where the card's parts are, in the rectangle.
     pub fn area(&self, ui: &mut Ui, rect: Rect) -> CardArea {
         self.area_with(ui.fonts(), rect)
     }
@@ -125,14 +100,11 @@ impl Card {
     }
 }
 
-// Where a card's parts are.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CardArea {
     pub rect: Rect,
-    // The header, right of the title and its subtitle, for the card's own
-    // commands; empty if the card has no title.
+    // Right of the title and subtitle, for the card's own commands.
     pub header: Rect,
-    // Inside the padding, under the header.
     pub content: Rect,
 }
 
@@ -141,8 +113,6 @@ impl<M: 'static> Widget<M> for Card {
         "Card"
     }
 
-    // A named card is a target that scripts see; every card is a surface
-    // that the pointer stops at.
     fn sense(&self) -> Option<Sense> {
         Some(Sense::NONE)
     }
@@ -162,7 +132,6 @@ impl<M: 'static> Widget<M> for Card {
             CardStyle::Subtle => (theme.card_background_secondary, theme.card_stroke),
         };
         if self.view {
-            // The fill goes around the view, which the program draws.
             let view = area.content;
             let top = Rect::new(rect.x, rect.y, rect.width, view.y - rect.y);
             let bottom = Rect::new(rect.x, view.bottom(), rect.width, rect.bottom() - view.bottom());
@@ -189,17 +158,13 @@ impl<M: 'static> Widget<M> for Card {
 }
 
 impl<M: 'static> Tree<M> {
-    // A card in the rectangle, with the children that `build` adds, given
-    // where the card's parts are. A named card is a target of kind "Card".
     pub fn card(&mut self, ui: &mut Ui, name: Option<&str>, rect: Rect, card: Card, build: impl FnOnce(&mut Ui, &mut Tree<M>, CardArea)) -> &mut Element<M> {
         let area = card.area(ui, rect);
         self.container(name, rect, card, |children| build(ui, children, area))
     }
 
-    // A card at the rectangle's top, as tall as its content: `build` lays
-    // the content out from the top of the area it's given, which may be as
-    // tall as the rectangle, and returns where the content ends. Returns
-    // where the card is.
+    // A card as tall as its content: `build` returns where the content ends.
+    // Returns where the card is.
     pub fn sized_card(&mut self, ui: &mut Ui, name: Option<&str>, rect: Rect, card: Card, build: impl FnOnce(&mut Ui, &mut Tree<M>, CardArea) -> f32) -> Rect {
         let area = card.area(ui, rect);
         let padding = card.padding;

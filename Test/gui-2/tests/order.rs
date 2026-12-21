@@ -1,9 +1,5 @@
-// Tests that a frame's input applies in the order it happened, each event on
-// the state that the events before it left, as a Win32 window's messages do:
-// presses, shortcuts and the modifiers held as their key went down, a gamepad
-// button tapped within a frame, and the frame's time, which passes once,
-// after its events, in its last step. Each test puts all of its input in one
-// frame, and checks everything it caused on that frame.
+// Tests that a frame's input applies in the order that it happened, each event
+// on the state that the events before it left.
 
 use gui_2::{Context, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Program, Tree, Ui};
 
@@ -13,7 +9,6 @@ enum Msg {
     Undo,
     Jump,
     Tick(f32, f64, bool),
-    // Sends itself, without end.
     Echo,
 }
 
@@ -22,8 +17,7 @@ struct Order {
     presses: u32,
     undos: u32,
     jumps: u32,
-    // Each step's time since the step before, its time, and whether it was
-    // its frame's last, as `input` saw them.
+    // Each step's delta, its time, and whether it was its frame's last.
     ticks: Vec<(f32, f64, bool)>,
 }
 
@@ -68,8 +62,6 @@ fn press(key: Key) -> Event {
     Event::KeyPressed(key)
 }
 
-// Two presses of a button in one frame are two: an intent that comes twice
-// applies twice, and never collapses into one.
 #[test]
 fn two_presses_in_one_frame_are_two() {
     let mut app = Headless::new(Order::default());
@@ -78,9 +70,6 @@ fn two_presses_in_one_frame_are_two() {
     assert_eq!(app.program.presses, 2);
 }
 
-// A shortcut is its key's press with the modifiers held as the key went down,
-// whatever's let go of later in the frame, and two of its presses in a frame
-// are two.
 #[test]
 fn a_shortcut_sees_the_modifiers_held_as_its_key_went_down() {
     let mut app = Headless::new(Order::default());
@@ -92,7 +81,6 @@ fn a_shortcut_sees_the_modifiers_held_as_its_key_went_down() {
     assert_eq!(app.program.undos, 3, "two presses of Ctrl+Z");
 }
 
-// A gamepad button pressed and let go of within one frame is a press.
 #[test]
 fn a_gamepad_button_tapped_within_a_frame_is_pressed() {
     let mut app = Headless::new(Order::default());
@@ -106,12 +94,6 @@ fn a_gamepad_button_tapped_within_a_frame_is_pressed() {
     assert!(!app.ui.gamepad().buttons.contains(GamepadButtons::A));
 }
 
-// Every step of a frame sees the frame's time, so that an event's time
-// doesn't hang on what follows it in the frame, and the frame's delta comes
-// in its last step, after its events, and 0 in the steps before it, so that
-// a simulation that `input` ticks moves once a frame, by the frame's time.
-// `last_step` says which step is the last, for what a program does once a
-// frame.
 #[test]
 fn a_frame_s_time_passes_once_after_its_events() {
     let mut app = Headless::new(Order::default());
@@ -120,16 +102,11 @@ fn a_frame_s_time_passes_once_after_its_events() {
     app.send(&[press(Key::Q), Event::KeyReleased(Key::Q), press(Key::W)]);
     let now = app.time();
     assert_eq!(app.program.ticks, [(0.0, now, false), (0.0, now, false), ((now - before) as f32, now, true)]);
-    // A frame of one step: its time passes in it.
     app.program.ticks.clear();
     app.frame();
     assert_eq!(app.program.ticks, [((app.time() - now) as f32, app.time(), true)]);
 }
 
-// A frame's input is its delta and its events: the frame's last step has its
-// delta, whatever it is, like at 100 frames a second or after a long frame,
-// and the frame's time is the deltas added up. A frame of no time has a
-// delta of 0.
 #[test]
 fn a_frame_s_time_is_its_delta_added_to_the_frames_before() {
     let mut app = Headless::new(Order::default());
@@ -144,10 +121,6 @@ fn a_frame_s_time_is_its_delta_added_to_the_frames_before() {
     assert!((app.time() - before - 0.293).abs() < 1e-12, "{}", app.time() - before);
 }
 
-// A frame can have any number of steps, like a burst of wheel readings after
-// a long stall, each with its own messages, which all settle: the frame
-// applies them all. Only a chain of messages that never ends, in one step,
-// stops the program.
 #[test]
 fn a_frame_of_many_steps_applies_all_their_messages() {
     let mut app = Headless::new(Order::default());

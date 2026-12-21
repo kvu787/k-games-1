@@ -1,13 +1,10 @@
-// Tests the program's window before its first frame, where it keeps
-// Windows' cursor, and the cursor's mode. The window is made hidden and
-// never shown, so nothing opens on a display, and nothing takes focus.
+// The windows are made hidden and never shown, so nothing opens on a display
+// or takes focus.
 
 use gui_2::{CursorMode, Window};
 use windows_bindings_raw::*;
 
-// Until its first frame is presented, a window shows what it paints with GDI,
-// which is white wherever Windows asks it to: printed into a bitmap, as
-// WM_PRINT and PrintWindow ask, its client area is white.
+// Until its first frame, a window shows what it paints with GDI.
 #[test]
 fn a_window_shows_white_before_its_first_frame() {
     unsafe {
@@ -16,7 +13,6 @@ fn a_window_shows_white_before_its_first_frame() {
         let (width, height) = window.client_size();
         let screen = GetDC(std::ptr::null_mut());
         let memory = CreateCompatibleDC(screen);
-        // A new bitmap is black, so only what the window paints is white.
         let bitmap = CreateCompatibleBitmap(screen, width as i32, height as i32);
         let previous = SelectObject(memory, bitmap as HGDIOBJ);
         let flags = (PRF_CLIENT | PRF_ERASEBKGND) as isize;
@@ -31,11 +27,8 @@ fn a_window_shows_white_before_its_first_frame() {
     }
 }
 
-// Windows' cursor is kept in, and placed in, the client area on the screen,
-// and a minimized window has none: its client area is off the screen
-// then, where a cursor kept in it would be lost, and Windows can give a
-// minimized window focus, as it does as one is restored. Minimized here by
-// its style, as showing it would put it on the taskbar.
+// Windows can give a minimized window focus. Minimized by its style, as
+// showing it would put it on the taskbar.
 #[test]
 fn a_minimized_window_keeps_no_cursor() {
     unsafe {
@@ -51,10 +44,6 @@ fn a_minimized_window_keeps_no_cursor() {
     }
 }
 
-// The window covers its display, and its client area must be the whole
-// display, where it is too, not only its size: one that's moved, or whose
-// displays were arranged anew under it, says so. Moved here while hidden,
-// without activating it.
 #[test]
 fn a_window_moved_off_its_display_says_so() {
     unsafe {
@@ -69,10 +58,6 @@ fn a_window_moved_off_its_display_says_so() {
     }
 }
 
-// A window without focus, like this hidden one, doesn't keep Windows'
-// cursor, so switching the cursor's mode only changes how it keeps it next:
-// it says the mode that the next frame starts in, and finds nothing of where
-// Windows' cursor goes, which it follows only while it keeps it.
 #[test]
 fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     let monitor = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32) };
@@ -84,4 +69,44 @@ fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     assert_eq!(window.take_cursor_moves(), []);
     window.set_cursor_mode(CursorMode::GameInput);
     assert_eq!(window.cursor_mode(), CursorMode::GameInput);
+}
+
+// NVIDIA's PC Latency Stats posts its ping to the foreground window as a
+// registered message.
+#[test]
+fn a_window_hands_on_pc_latency_stats_ping() {
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
+        let mut window = Window::create("Ping", monitor, false).unwrap();
+        let ping = RegisterWindowMessageW(windows_core::w!("PC_Latency_Stats_Ping"));
+        assert_ne!(ping, 0);
+        let hwnd = window.hwnd();
+        let post = || assert!(PostMessageW(hwnd, ping, 0, 0).as_bool());
+
+        post();
+        window.pump();
+        assert!(!window.take_ping());
+
+        window.set_ping_message(ping);
+        window.pump();
+        assert!(!window.take_ping());
+        post();
+        post();
+        window.pump();
+        assert!(window.take_ping());
+        assert!(!window.take_ping());
+
+        let other = RegisterWindowMessageW(windows_core::w!("KGamesWindowTestOther"));
+        assert_ne!(other, 0);
+        window.pump();
+        post();
+        assert!(PostMessageW(hwnd, other, 0, 0).as_bool());
+        post();
+        assert!(window.take_ping());
+        assert!(!window.take_ping());
+        let mut message = MSG::default();
+        assert!(PeekMessageW(&mut message, hwnd, other, other, PM_REMOVE as u32).as_bool());
+        window.pump();
+        assert!(!window.take_ping());
+    }
 }

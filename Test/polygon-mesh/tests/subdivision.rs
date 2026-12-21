@@ -1,8 +1,3 @@
-// Library/polygon-mesh's Catmull-Clark subdivision against known results: the
-// counts at each level, a cube's first level against the textbook values,
-// infinitely sharp and semi-sharp creases, fixed boundary corners, n-gons and
-// triangles becoming quads, and meshes that aren't manifolds.
-
 #[allow(dead_code)]
 mod common;
 
@@ -37,7 +32,6 @@ fn a_cube_s_levels_have_the_known_counts() {
         assert!(topology.is_closed());
         assert_eq!(topology.euler_characteristic(), 2);
         assert!(signed_volume(&surface.mesh) > 0.0);
-        // Each base face's children are together, in order.
         let per_face = faces / 6;
         assert!(surface.base_faces.iter().enumerate().all(|(face, &base)| base == face / per_face));
     }
@@ -48,20 +42,18 @@ fn a_cube_s_first_level_has_the_textbook_points() {
     let cube = primitives::cube(2.0);
     let surface = cube.catmull_clark(1).mesh;
     let topology = cube.topology();
-    // Vertices: the average of the 3 face points, twice the average of the 3
-    // edges' midpoints, and none of the vertex, over 3: 5/9 of the way out.
+    // The average of the 3 face points, twice the average of the 3 edges'
+    // midpoints, and none of the vertex, over 3: 5/9 of the way out.
     for vertex in 0..8 {
         let expected = cube.position(vertex).map(|p| p * 5.0 / 9.0);
         assert_near(surface.position(vertex), expected, 1.0e-6, "a vertex point");
     }
-    // Edges: the average of the ends and the two faces' points, 3/4 out on
-    // the two axes that the edge is at the side of.
+    // The average of the ends and the two faces' points: 3/4 out on two axes.
     for (index, edge) in topology.edges().iter().enumerate() {
         let [a, b] = edge.vertices().map(|vertex| cube.position(vertex));
         let expected = std::array::from_fn(|axis| if a[axis] == b[axis] { 0.75 * a[axis] } else { 0.0 });
         assert_near(surface.position(8 + index as u32), expected, 1.0e-6, "an edge point");
     }
-    // Faces: their centers.
     for face in 0..6 {
         assert_near(surface.position(20 + face as u32), cube.face_center(face), 1.0e-6, "a face point");
     }
@@ -80,7 +72,6 @@ fn an_infinitely_sharp_cube_stays_a_cube() {
             assert_close(outermost, 1.0, 1.0e-6, "a vertex on the cube's surface");
         }
         assert_close(signed_volume(&surface), 8.0, 1.0e-4, "the sharp cube's volume");
-        // The creases stay infinitely sharp, on both halves of each edge.
         assert_eq!(surface.creases.len(), 12 << level);
         assert!(surface.creases.values().all(|&sharpness| sharpness == INFINITELY_SHARP));
     }
@@ -88,9 +79,7 @@ fn an_infinitely_sharp_cube_stays_a_cube() {
 
 #[test]
 fn semi_sharp_creases_lose_1_each_level_and_blend() {
-    // Sharpness 1 is a crease for the first level, and smooth after, so its
-    // first level is exactly the infinitely sharp one's, and its second
-    // isn't.
+    // Sharpness 1 is a crease for the first level, and smooth after.
     let smooth = primitives::cube(2.0);
     let semi = creased_cube(1.0);
     let sharp = creased_cube(INFINITELY_SHARP);
@@ -106,15 +95,12 @@ fn semi_sharp_creases_lose_1_each_level_and_blend() {
     }
     assert!(semi[0] > smooth[0] && semi[0] < sharp[0]);
 
-    // Sharpness 0.5 is halfway between a crease and smooth: the corner is
-    // halfway between where it is and 5/9, and the edges between their
-    // midpoints and 3/4.
+    // Halfway between a crease and smooth.
     let half = creased_cube(0.5).catmull_clark(1).mesh;
     assert_near(half.position(6), [7.0 / 9.0; 3], 1.0e-6, "a half-sharp corner");
     let edge = primitives::cube(2.0).topology().edge_index(Edge::new(2, 6)).unwrap() as u32;
     assert_near(half.position(8 + edge), [0.875, 0.875, 0.0], 1.0e-6, "a half-sharp edge");
 
-    // The crease's sharpness goes down a level at a time, on both halves.
     let mut cube = primitives::cube(2.0);
     cube.set_crease(Edge::new(2, 6), 2.5);
     let levels: Vec<Vec<f32>> =
@@ -124,16 +110,14 @@ fn semi_sharp_creases_lose_1_each_level_and_blend() {
 
 #[test]
 fn darts_creases_and_corners() {
-    // One sharp edge at a vertex is a dart, which moves like a smooth vertex,
-    // though the edge's point is its midpoint.
+    // One sharp edge at a vertex is a dart, which moves like a smooth vertex.
     let mut cube = primitives::cube(2.0);
     cube.set_crease(Edge::new(2, 6), INFINITELY_SHARP);
     let edge = cube.topology().edge_index(Edge::new(2, 6)).unwrap() as u32;
     let surface = cube.catmull_clark(1).mesh;
     assert_near(surface.position(6), [5.0 / 9.0; 3], 1.0e-6, "a dart");
     assert_near(surface.position(8 + edge), [1.0, 1.0, 0.0], 1.0e-6, "a sharp edge's point");
-    // Two make a crease, which moves along them: 6/8 of the vertex and 1/8 of
-    // each of their other ends.
+    // Two make a crease, which moves along them.
     cube.set_crease(Edge::new(6, 7), INFINITELY_SHARP);
     let surface = cube.catmull_clark(1).mesh;
     assert_near(surface.position(6), [0.75, 1.0, 0.75], 1.0e-6, "a crease");
@@ -141,9 +125,7 @@ fn darts_creases_and_corners() {
     cube.set_crease(Edge::new(5, 6), INFINITELY_SHARP);
     assert_eq!(cube.catmull_clark(1).mesh.position(6), [1.0, 1.0, 1.0]);
 
-    // Sharpness 2 is a crease for two levels, the second fading with weight
-    // 1, so it matches the infinitely sharp cube for two levels and not the
-    // third.
+    // Sharpness 2 is a crease for two levels, the second fading with weight 1.
     let twice = creased_cube(2.0);
     let sharp = creased_cube(INFINITELY_SHARP);
     for level in 1..=2 {
@@ -167,7 +149,6 @@ fn a_plane_s_boundary_corners_stay_put() {
         }
         assert_eq!(surface.position(1), [0.0, 0.0, -1.0], "the middle of an edge at level {level}");
         assert!(surface.positions.iter().all(|position| position[1] == 0.0));
-        // The boundary stays on the square's edges.
         let topology = surface.topology();
         for edge in topology.boundary_edges() {
             for vertex in edge.vertices() {
@@ -177,7 +158,6 @@ fn a_plane_s_boundary_corners_stay_put() {
         }
         assert_eq!(topology.boundary_edges().len(), 8 << level);
     }
-    // A lone quad becomes a grid of the same square.
     let quad = primitives::plane([2.0, 2.0], [1, 1]).catmull_clark(1).mesh;
     assert_eq!(counts(&quad), (9, 4));
     let mut corners: Vec<[f32; 3]> = quad.positions.clone();
@@ -231,7 +211,6 @@ fn closed_surfaces_stay_closed_and_wound_out() {
         assert!(signed_volume(&surface) > 0.0, "{what}");
         assert!(all_quads(&surface), "{what}");
     }
-    // A sphere's subdivision shrinks inside it, toward a smooth limit.
     let sphere = primitives::uv_sphere(1.0, 16, 8).catmull_clark(3).mesh;
     assert!(sphere.positions.iter().all(|&position| math::length(position) < 1.0 + 1.0e-6));
     assert!(sphere.positions.iter().all(|&position| math::length(position) > 0.9));
@@ -239,7 +218,7 @@ fn closed_surfaces_stay_closed_and_wound_out() {
 
 #[test]
 fn non_manifold_meshes_subdivide_without_panicking() {
-    // Three quads on one edge, whose ends stay put, as corners.
+    // Three quads on one edge.
     let mut mesh = Mesh::new();
     for position in [
         [0.0, 0.0, 0.0],
@@ -256,7 +235,6 @@ fn non_manifold_meshes_subdivide_without_panicking() {
     mesh.add_face(vec![0, 1, 2, 3], 0);
     mesh.add_face(vec![1, 0, 5, 4], 0);
     mesh.add_face(vec![1, 0, 7, 6], 0);
-    // A loose vertex stays where it is.
     mesh.add_vertex([5.0, 5.0, 5.0]);
     let surface = mesh.catmull_clark(3).mesh;
     surface.validate().unwrap();
@@ -264,7 +242,6 @@ fn non_manifold_meshes_subdivide_without_panicking() {
     assert_eq!(surface.position(0), [0.0, 0.0, 0.0]);
     assert_eq!(surface.position(1), [1.0, 0.0, 0.0]);
     assert_eq!(surface.position(8), [5.0, 5.0, 5.0]);
-    // The spine is infinitely sharp, so its points stay on it.
     let topology = surface.topology();
     for edge in topology.non_manifold_edges() {
         for vertex in edge.vertices() {

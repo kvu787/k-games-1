@@ -1,6 +1,4 @@
-// Fluent's system icons, as glyphs of Segoe Fluent Icons, the font that
-// WinUI's SymbolThemeFontFamily names. Each icon is drawn as text, at a size
-// in pixels, like XAML's FontIcon.
+// Fluent's system icons, as glyphs of Segoe Fluent Icons.
 
 macro_rules! icons {
     ($($name:ident = $code:expr,)*) => {
@@ -19,7 +17,6 @@ macro_rules! icons {
                 char::from_u32(code).unwrap_or(' ')
             }
 
-            // Like "ChevronDown".
             pub fn name(self) -> &'static str {
                 match self {
                     $(Icon::$name => stringify!($name),)*
@@ -125,8 +122,6 @@ icons! {
     Warning = 0xE7BA,
     ZoomIn = 0xE8A3,
     ZoomOut = 0xE71F,
-    // The parts of InfoBar's and InfoBadge's status icons: a filled circle,
-    // and the marks that go on it.
     StatusCircle = 0xF136,
     StatusCircleInner = 0xF137,
     StatusInfo = 0xF13F,

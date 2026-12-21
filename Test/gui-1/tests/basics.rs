@@ -1,7 +1,3 @@
-// Tests the library's parts that need no window: geometry, colors, easing,
-// the design system's values, keys, how a frame's events come in steps and
-// fold into each step's input, settings, the command line, and text layout.
-
 use gui_1::controls::{PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE};
 use gui_1::tokens::{BODY, Curve};
 use gui_1::json::{self, Value};
@@ -40,11 +36,9 @@ fn colors_parse_and_blend_like_xaml_writes_them() {
     assert_eq!(Color::argb(0x8000_0000).to_hex(), "#80000000");
     let half_black = Color::argb(0x8000_0000).over(Color::WHITE);
     assert!((half_black.r - 0.498).abs() < 0.01 && half_black.a == 1.0);
-    // Premultiplied for the GPU: a half-transparent white is half bright.
     assert_eq!(Color::rgba(1.0, 1.0, 1.0, 0.5).pack_premultiplied(), 0x8080_8080);
     let [r, g, b] = Color::from_linear(0.5, 0.0, 1.0).to_linear();
     assert!((r - 0.5).abs() < 0.01 && g == 0.0 && (b - 1.0).abs() < 1e-6);
-    // Hue, saturation and value, and back.
     let color = Color::hex(0x1E90FF);
     let [hue, saturation, value] = color.to_hsv();
     assert!((hue - 209.6).abs() < 0.1 && (saturation - 0.882).abs() < 0.01 && value == 1.0);
@@ -58,11 +52,9 @@ fn curves_go_from_0_to_1() {
     for curve in [linear, PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE] {
         assert!(curve.ease(0.0).abs() < 1e-4);
         assert!((curve.ease(1.0) - 1.0).abs() < 1e-4);
-        // Each is symmetric, so it's half way at half the time.
         assert!((curve.ease(0.5) - 0.5).abs() < 0.01);
     }
     assert!((linear.ease(0.25) - 0.25).abs() < 0.01);
-    // The indeterminate bar's indicators start slowly.
     assert!(PROGRESS_BAR_CURVE.ease(0.1) < 0.05);
 }
 
@@ -106,11 +98,9 @@ fn events_fold_into_a_frame_of_input() {
     assert_eq!(input.clicks(MouseButton::Left), 1);
     input.begin(0.1, &[Event::ButtonReleased(MouseButton::Left)]);
     assert!(input.button_released(MouseButton::Left) && !input.button_down(MouseButton::Left));
-    // A second press, soon and close by, is a double-click.
     input.begin(0.2, &[Event::ButtonPressed(MouseButton::Left)]);
     assert_eq!(input.clicks(MouseButton::Left), 2);
-    // A release of what isn't held, which the reader never gives, changes
-    // nothing.
+    // The reader never gives a release of what isn't held.
     input.begin(0.3, &[Event::ButtonReleased(MouseButton::Left), Event::KeyReleased(Key::ALT)]);
     assert!(input.button_released(MouseButton::Left) && !input.key_released(Key::ALT));
     input.begin(0.4, &[Event::ButtonReleased(MouseButton::Left)]);
@@ -121,12 +111,6 @@ fn events_fold_into_a_frame_of_input() {
     assert!(input.shortcut_pressed(Shortcut::new(Modifiers::new(true, false, true), Key::S)));
 }
 
-// A frame's events come in steps, which the interface handles one at a time,
-// each on the state the steps before it left. A step ends with an event that
-// does something, and the moves before it are its own. A key's press and the
-// text it types are two steps, as Win32's WM_KEYDOWN and WM_CHAR are. Moves
-// of the pointer after the frame's last such event are a step of their own,
-// and moves of only the gamepad's sticks are the last step's.
 #[test]
 fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
     use gui_1::{Gamepad, GamepadButtons};
@@ -153,26 +137,22 @@ fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
     assert_eq!(steps, [&events[0..2], &events[2..3], &events[3..5], &events[5..6]]);
     let events = [Event::ButtonReleased(MouseButton::Left), Event::Gamepad(stick)];
     assert_eq!(input.steps(&events), [&events[..]]);
-    // A change of the gamepad's buttons does something, and a move of its
-    // sticks while they're held doesn't.
     let moved = Gamepad {
         left_stick: Point::new(0.9, 0.0),
         ..holding_a
     };
     let events = [Event::Gamepad(holding_a), Event::Gamepad(moved), Event::Gamepad(stick)];
     assert_eq!(input.steps(&events), [&events[0..1], &events[1..3]]);
-    // A frame without events is one step.
     assert_eq!(input.steps(&[]), [&[] as &[Event]]);
 }
 
 #[test]
 fn settings_keep_their_defaults_when_missing_or_wrong() {
-    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast", "Name": 5 }"#);
+    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast" }"#);
     assert_eq!(settings.number("Volume", 1.0, |value| if value <= 2.0 { Ok(()) } else { Err("must be at most 2".to_string()) }), 1.0);
     assert_eq!(settings.choice("Mode", "Slow", &["Slow", "Fast"]), "Fast");
-    assert_eq!(settings.string("Name", "Ada"), "Ada");
     assert!(settings.boolean("Missing", true));
-    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default.", "Name must be text, not 5, so it's the default."]);
+    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default."]);
     let broken = Settings::from_text("{ \"A\": ");
     assert_eq!(broken.problems().len(), 1);
 }
@@ -192,16 +172,13 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-// Only a file that isn't there is missing. One that can't be read, like one
-// saved as UTF-16, or with a byte that isn't UTF-8, is kept as it is, and
-// every setting has its default, which a notice tells of.
 #[test]
 fn a_settings_file_that_can_t_be_read_is_kept() {
     let folder = std::env::temp_dir().join(format!("Gui1UnreadableSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Theme\": \"Dark\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
-    for bytes in [utf16, b"{ \"Display\": \"Caf\xE9\" }".to_vec()] {
+    for bytes in [utf16, b"{ \"Theme\": \"Caf\xE9\" }".to_vec()] {
         std::fs::write(&path, &bytes).unwrap();
         let mut startup = Startup::new(Settings::load(&path), &folder, false);
         assert_eq!(startup.common, CommonSettings::read(&mut Settings::from_text("{}")));
@@ -215,38 +192,33 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_theme_and_cursor() {
+fn the_settings_every_program_has_start_its_theme_and_cursor() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
     };
     let (defaults, problems) = read("{}");
     let light = CommonSettings {
-        display: "Primary".to_string(),
         theme: ThemeKind::Light,
         cursor: CursorMode::GameInput,
     };
     assert_eq!((defaults, problems.len()), (light.clone(), 0));
-    // Words ignore case.
-    let (dark, problems) = read(r#"{ "Display": "015JSG", "Theme": "dark", "Cursor": "windows" }"#);
+    let (dark, problems) = read(r#"{ "Theme": "dark", "Cursor": "windows" }"#);
     assert_eq!(
         dark,
         CommonSettings {
-            display: "015JSG".to_string(),
             theme: ThemeKind::Dark,
             cursor: CursorMode::Windows,
         }
     );
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(read(r#"{ "Theme": "Light" }"#).0.theme, ThemeKind::Light);
-    // A wrong theme is the default, and a notice says why.
     let (wrong, problems) = read(r#"{ "Theme": "Blue" }"#);
     assert_eq!(wrong.theme, ThemeKind::Light);
     assert_eq!(problems, ["Theme must be \"Light\" or \"Dark\", not \"Blue\", so it's the default."]);
     let (wrong, problems) = read(r#"{ "Theme": true }"#);
     assert_eq!(wrong.theme, ThemeKind::Light);
     assert_eq!(problems, ["Theme must be \"Light\" or \"Dark\", not true, so it's the default."]);
-    // So is a wrong cursor.
     assert_eq!(read(r#"{ "Cursor": "GameInput" }"#).0.cursor, CursorMode::GameInput);
     let (wrong, problems) = read(r#"{ "Cursor": "Hardware" }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
@@ -259,25 +231,22 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
-    // A program's start reads them, as `run` does, before the program's own.
     let mut startup = Startup::new(Settings::load(&path), &folder, false);
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-// Every program's Settings.json lists the settings that every program has,
-// each valid, so that each can be seen and changed there.
 #[test]
 fn every_programs_settings_file_has_the_settings_every_program_has() {
     let programs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Program");
     let mut files = 0;
     for entry in std::fs::read_dir(&programs).unwrap() {
         let folder = entry.unwrap().path();
-        // Only gui-1's programs: gui-2's have no theme to set.
+        // gui-2's programs have no theme to set.
         let manifest = std::fs::read_to_string(folder.join("Cargo.toml")).unwrap_or_default();
         if !manifest.lines().any(|line| line.starts_with("gui-1 = ")) {
             continue;
@@ -293,32 +262,22 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "Theme", "Cursor"] {
+        for name in ["Theme", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
-        // Vertical sync is the NVIDIA Control Panel's, which no program sets.
-        assert!(!members.iter().any(|(member, _)| member == "VerticalSync"), "{} has VerticalSync", path.display());
     }
     assert!(files >= 4, "found only {files} programs' Settings.json in {}", programs.display());
 }
 
-// Vertical sync is the NVIDIA Control Panel's, so the command line has no
-// say in it: --vsync and --no-vsync are unknown arguments.
 #[test]
-fn there_are_no_vsync_arguments() {
-    for argument in ["--vsync", "--no-vsync"] {
-        let error = Arguments::parse([argument.to_string()], &[]).unwrap_err();
-        assert!(error.starts_with(&format!("Unknown argument {argument}. ")), "{error}");
-        assert!(!error.contains("vsync "), "{error}");
-    }
+fn a_program_needs_a_display() {
+    let error = Arguments::parse(["--no-activate".to_string()], &[]).unwrap_err();
+    assert_eq!(error, "--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.");
 }
 
-// RunInBackground starts every program on Library/gui-1 with --theme Light,
-// so that its scripts and screenshots start the same way whatever the
-// program's Settings.json says.
 #[test]
 fn the_command_line_overrides_the_theme_setting() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
+    let parse = |arguments: &[&str]| Arguments::parse(["--display", "CVVNY2"].iter().chain(arguments).map(|argument| argument.to_string()), &[]);
     let started = |arguments: &[&str]| {
         let settings = r#"{ "Theme": "Dark" }"#;
         let mut startup = Startup::for_tests(settings, &std::env::temp_dir());
@@ -327,8 +286,6 @@ fn the_command_line_overrides_the_theme_setting() {
     };
     assert_eq!(started(&[]), ThemeKind::Dark);
     assert_eq!(started(&["--theme", "Light"]), ThemeKind::Light);
-    // Words ignore case, and the last one says, so RunInBackground's
-    // --arguments, after its own, can say otherwise.
     assert_eq!(started(&["--theme", "light", "--theme", "DARK"]), ThemeKind::Dark);
     assert_eq!(parse(&["--theme", "Blue"]).unwrap_err(), "--theme takes Light or Dark, not Blue.");
     assert_eq!(parse(&["--theme"]).unwrap_err(), "--theme needs a value after it.");
@@ -344,10 +301,7 @@ fn text_lays_out_with_directwrite() {
     assert_eq!(one.height, BODY.line_height);
     let wrapped = fonts.measure_wrapped("one two three four five six seven", BODY, 60.0);
     assert!(wrapped.height >= BODY.line_height * 3.0);
-    // Room that's less than none, like what a wide label leaves beside it,
-    // is no room: a word to a line.
     assert_eq!(fonts.measure_wrapped("one two three", BODY, -8.0), fonts.measure_wrapped("one two three", BODY, 0.0));
-    // A caret goes between characters, and a hit finds the nearest one.
     let layout = fonts.layout("Hello", BODY, None);
     assert_eq!(layout.caret_x(0), 0.0);
     let end = layout.caret_x(5);
@@ -357,7 +311,7 @@ fn text_lays_out_with_directwrite() {
     assert_eq!(fonts.family(gui_1::Font::Text), "Segoe UI Variable Text");
 }
 
-// The README's example program, which must keep working as it says.
+// The README's example.
 mod readme {
     use gui_1::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, ThemeKind, Tree, Ui};
 
@@ -409,11 +363,8 @@ mod readme {
     }
 }
 
-// QuickHasher is for the library's own small keys, and a HashMap picks a
-// bucket by a hash's low bits and tells the keys in it apart by its top 7.
-// Keys that differ only in a low bit, or only in a high one, as glyph numbers
-// and sizes do, must spread over both: a hasher that left them together
-// would be right, and slow.
+// A HashMap picks a bucket by a hash's low bits and tells the keys in it apart
+// by its top 7, so keys that differ in few bits must spread over both.
 #[test]
 fn the_quick_hasher_spreads_keys_that_are_close() {
     use std::hash::{BuildHasher, BuildHasherDefault};
@@ -430,7 +381,7 @@ fn the_quick_hasher_spreads_keys_that_are_close() {
         }
         (low.into_iter().max().unwrap(), high.into_iter().max().unwrap())
     };
-    // 4,096 keys: 4 a bucket and 32 a tag if they spread evenly.
+    // Spread evenly, 4,096 keys are 4 a bucket and 32 a tag.
     let cases: [(&str, Vec<u64>); 4] = [
         ("numbers in a row", (0..4096u64).map(|number| build.hash_one(number)).collect()),
         ("numbers that differ in their high bits", (0..4096u64).map(|number| build.hash_one(number << 52)).collect()),

@@ -1,7 +1,3 @@
-// How the pixel font finds its glyphs in the grid's cells, which characters
-// the mapping gives which, and the font that Font/glyphs.aseprite draws and
-// Font/glyphs.txt maps.
-
 mod common;
 
 use aseprite::Canvas;
@@ -27,14 +23,12 @@ fn each_line_of_the_mapping_is_a_row_of_cells_and_each_character_a_cell() {
         let glyph = font.glyph(character);
         match character {
             b' ' => assert!(glyph.iter().all(|&coverage| coverage == 0), "space isn't blank"),
-            // One pixel wide, in its cell's middle.
             b'i' => {
                 for y in 0..CELL_HEIGHT {
                     let row_of_pixels: Vec<u8> = (0..CELL_WIDTH).map(|x| font.coverage(b'i', x, y)).collect();
                     assert_eq!(row_of_pixels, [0, alpha(row, column), 0], "row {y}");
                 }
             }
-            // Every pixel of its cell, those under the grid's lines too.
             _ => assert!(glyph.iter().all(|&coverage| coverage == alpha(row, column)), "{}", character as char),
         }
     }
@@ -49,7 +43,6 @@ fn every_character_without_a_cell_has_the_box() {
         assert_eq!(font.glyph(character), the_box, "{character}");
         assert!(!font.has_own_glyph(character), "{character}");
     }
-    // Bytes past ASCII get it too.
     assert_eq!(font.glyph(200), the_box);
     assert!(!font.has_own_glyph(200));
 }
@@ -86,7 +79,6 @@ fn a_mapping_that_doesn_t_fit_the_grid_says_why() {
 
 #[test]
 fn a_sheet_it_can_t_read_says_why() {
-    // The capitals' A, a pixel narrower: its right edge is gone.
     let mut narrow = grid();
     for y in ROW_TOPS[1]..ROW_TOPS[1] + CELL_HEIGHT {
         clear(&mut narrow, cell_left(1, 0) + CELL_WIDTH - 1, y);
@@ -94,7 +86,6 @@ fn a_sheet_it_can_t_read_says_why() {
     let message = Font::from_sheet(&narrow, &glyphs(), MAPPING).unwrap_err();
     assert!(message.contains("same size") && message.contains("cell 1 of row 2 is 2 × 5"), "{message}");
 
-    // The glyphs layer draws between two cells.
     let mut outside = glyphs();
     let index = (ROW_TOPS[0] * outside.width + cell_left(0, 0) + CELL_WIDTH) as usize;
     outside.pixels[index] = [0, 0, 0, 255];
@@ -107,8 +98,6 @@ fn a_sheet_it_can_t_read_says_why() {
     assert!(message.contains("44 × 25"), "{message}");
 }
 
-// What these check holds however the glyphs in glyphs.aseprite are drawn,
-// as long as glyphs.txt maps every one of ASCII's printable characters.
 #[test]
 fn glyphs_aseprite_has_a_glyph_for_every_printable_character() {
     let font = real_font();

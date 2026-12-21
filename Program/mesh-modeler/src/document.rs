@@ -1,6 +1,4 @@
-// What the modeler edits: the mesh, its paints and its selection, with the
-// history that Undo and Redo go through, and the file it's saved as. A file
-// is a JSON object with the mesh, as PolygonMesh writes it, and the paints:
+// What the modeler edits, its history, and the file it's saved as:
 //
 //     { "Mesh": { "Positions": [...], "Faces": [...], ... }, "Paints": [{ "Name": "Blue", "Paint": {...} }] }
 
@@ -15,9 +13,7 @@ use polygon_mesh::{Edge, Mesh, Selection, primitives};
 
 use crate::paint::{MAXIMUM_PAINTS, Paint, default_paints};
 
-// Undo goes back at most this many steps.
 const HISTORY: usize = 200;
-// A new document's name, until it's saved as another.
 pub const UNTITLED: &str = "Untitled";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -27,10 +23,7 @@ pub struct Snapshot {
     pub selection: Selection,
 }
 
-// What the last step put out of the history, and how the document was
-// marked before it, which withdrawing the step puts back: the oldest step,
-// if the history was full, and the steps to redo. And the version that the
-// step left the document at.
+// What the last step put out of the history, for withdraw to put back.
 struct Displaced {
     oldest: Option<(String, Snapshot)>,
     redo: Vec<(String, Snapshot)>,
@@ -42,17 +35,14 @@ pub struct Document {
     pub mesh: Mesh,
     pub paints: Vec<Paint>,
     pub selection: Selection,
-    // The name it's saved as, without the folder or extension.
     pub name: String,
-    // Whether it changed since it was saved or opened.
     pub dirty: bool,
     undo: Vec<(String, Snapshot)>,
     redo: Vec<(String, Snapshot)>,
     displaced: Option<Displaced>,
-    // Counts every change, so that what's drawn from the mesh knows to remake
-    // itself.
+    // Counts every change, for what's cached from the mesh.
     pub version: u64,
-    // The mesh's edges, for the version they're of.
+    // With the version they're of.
     edges: RefCell<Option<(u64, Rc<BTreeSet<Edge>>)>>,
 }
 
@@ -63,7 +53,6 @@ impl Default for Document {
 }
 
 impl Document {
-    // A new document: a cube, in the default paints.
     pub fn new() -> Self {
         Self {
             mesh: primitives::cube(2.0),
@@ -79,8 +68,6 @@ impl Document {
         }
     }
 
-    // The mesh's edges, made once for each version of the document: the
-    // overlay, the cards and picking ask for them every frame.
     pub fn edges(&self) -> Rc<BTreeSet<Edge>> {
         let mut cached = self.edges.borrow_mut();
         if let Some((version, edges)) = &*cached
@@ -109,8 +96,7 @@ impl Document {
         self.version += 1;
     }
 
-    // Records a change: what the document was before it, under the change's
-    // name, for Undo. Returns whether there was a change, which is a step.
+    // Adds a step to the history, unless nothing changed since `before`.
     pub fn commit(&mut self, name: &str, before: Snapshot) -> bool {
         if before == self.snapshot() {
             return false;
@@ -128,11 +114,8 @@ impl Document {
         true
     }
 
-    // Takes the last step back as if it was never made, if it left the
-    // document at the version and nothing changed the document since, like
-    // a press's selection that a drag turns into a box: unlike Undo, it
-    // leaves nothing to redo, and what the step put out of the history comes
-    // back. Returns whether it did.
+    // Takes back the step that left the document at the version, if it's still
+    // the last change. Unlike Undo, it leaves nothing to redo.
     pub fn withdraw(&mut self, version: u64) -> bool {
         if self.version != version {
             return false;
@@ -150,8 +133,7 @@ impl Document {
         true
     }
 
-    // Marks the drawn mesh as out of date, like after a change that isn't a
-    // step of its own yet.
+    // For a change that isn't a step of its own yet.
     pub fn touch(&mut self) {
         self.version += 1;
     }
@@ -174,7 +156,6 @@ impl Document {
         Some(name)
     }
 
-    // The names of the steps that Undo and Redo would take.
     pub fn undo_name(&self) -> Option<&str> {
         self.undo.last().map(|(name, _)| name.as_str())
     }
@@ -187,7 +168,6 @@ impl Document {
         self.undo.len()
     }
 
-    // Adds a paint, if there's room for one. Returns its index.
     pub fn add_paint(&mut self, paint: Paint) -> Option<usize> {
         if self.paints.len() >= MAXIMUM_PAINTS {
             return None;
@@ -196,8 +176,7 @@ impl Document {
         Some(self.paints.len() - 1)
     }
 
-    // Removes a paint, if it isn't the last, and repaints the faces that had
-    // it with the first paint.
+    // Faces that had the paint get the first one.
     pub fn remove_paint(&mut self, index: usize) -> bool {
         if self.paints.len() <= 1 || index >= self.paints.len() {
             return false;
@@ -220,7 +199,6 @@ impl Document {
         Value::Object(vec![("Mesh".to_string(), mesh), ("Paints".to_string(), paints)]).to_json() + "\n"
     }
 
-    // A document from a file's text, named `name`, or what's wrong with it.
     pub fn from_json(text: &str, name: &str) -> Result<Document, String> {
         let root = json::parse(text).map_err(|error| format!("It isn't valid JSON, at line {}, column {}: {}.", error.line, error.column, error.message))?;
         let Some(mesh) = root.get("Mesh") else {
@@ -247,7 +225,6 @@ impl Document {
     }
 
     pub fn save(&mut self, folder: &Path) -> Result<PathBuf, String> {
-        // A file that from_json would reject must not be written.
         self.mesh.validate().map_err(|error| format!("The model can't be saved: {error}"))?;
         std::fs::create_dir_all(folder).map_err(|error| format!("Couldn't make the folder {}: {error}.", folder.display()))?;
         let path = file_path(folder, &self.name);
@@ -262,7 +239,6 @@ impl Document {
         Document::from_json(&text, name).map_err(|error| format!("{}: {error}", path.display()))
     }
 
-    // Writes the mesh as a Wavefront OBJ file beside the document's.
     pub fn export_obj(&self, folder: &Path) -> Result<PathBuf, String> {
         std::fs::create_dir_all(folder).map_err(|error| format!("Couldn't make the folder {}: {error}.", folder.display()))?;
         let path = folder.join(format!("{}.obj", self.name));
@@ -275,9 +251,8 @@ pub fn file_path(folder: &Path, name: &str) -> PathBuf {
     folder.join(format!("{name}.json"))
 }
 
-// Writes the file whole, or leaves it as it was: into a file beside it, named
-// like it with ".partial" after, which then takes its place. A save that
-// fails part of the way, like on a full disk, leaves the last one whole.
+// Through a file beside it, so that a save that fails leaves the last one
+// whole.
 fn write_replacing(path: &Path, contents: &str) -> std::io::Result<()> {
     let mut partial = path.as_os_str().to_owned();
     partial.push(".partial");
@@ -294,7 +269,6 @@ fn write_replacing(path: &Path, contents: &str) -> std::io::Result<()> {
     written
 }
 
-// The documents in the folder, by name, in order.
 pub fn saved_names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
         .map(|entries| {
@@ -311,10 +285,8 @@ pub fn saved_names(folder: &Path) -> Vec<String> {
     names
 }
 
-// Whether a name can be a file's: not empty, without what Windows forbids
-// in names, and not one of its devices, like NUL, which a file's name can't
-// be, with or without an extension; writing to NUL.json "succeeds", into
-// nowhere.
+// Windows takes a device's name with any extension: writing to NUL.json
+// "succeeds", into nowhere.
 pub fn valid_name(name: &str) -> bool {
     let name = name.trim();
     let device = {

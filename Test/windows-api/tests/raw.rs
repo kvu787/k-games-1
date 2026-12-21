@@ -1,21 +1,14 @@
-// Library/windows-bindings-raw holds only what windows-bindgen generates, and
-// Library/windows-api what KGames adds to it: nothing but the bindings is in
-// the raw package, and no bindings are in the other one.
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-// What only bindings have: declarations of the functions that they call,
-// COM interfaces, and structs laid out as C lays them out.
+// What only bindings have.
 const BINDINGS: [&str; 4] = ["extern \"", "link!", "define_interface!", "#[repr(C)]"];
 
 #[test]
 fn the_raw_package_is_only_the_bindings() {
     let raw = library("windows-bindings-raw");
-    // Its source is the generated file, and the file that exports it.
     assert_eq!(names(&raw.join("src")), ["bindings.rs", "lib.rs"]);
     assert_eq!(code(&read(&raw.join("src/lib.rs"))), "mod bindings; pub use bindings::*;");
-    // It builds nothing else, and needs only windows-core, as the bindings do.
     assert!(!raw.join("build.rs").exists());
     assert_eq!(dependencies(&read(&raw.join("Cargo.toml"))), ["windows-core"]);
 }
@@ -36,13 +29,11 @@ fn library(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library").join(name)
 }
 
-// A text file, with the line endings that Git may give it on checkout as
-// they're committed.
+// Git may change the line endings on checkout.
 fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display())).replace("\r\n", "\n")
 }
 
-// The names in a folder, in order.
 fn names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
         .unwrap()
@@ -52,7 +43,6 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
-// The package's Rust files: its build script, if it has one, and its source.
 fn rust_files(package: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     let mut folders = vec![package.join("src")];
@@ -70,8 +60,7 @@ fn rust_files(package: &Path) -> Vec<PathBuf> {
     files
 }
 
-// A Rust file's code, without its comments and attributes, with its words
-// one space apart.
+// Without comments and attributes, and with words one space apart.
 fn code(text: &str) -> String {
     let joined = text.lines().map(|line| line.split("//").next().unwrap()).collect::<Vec<_>>().join(" ");
     let mut code = String::new();
@@ -95,8 +84,6 @@ fn code(text: &str) -> String {
     code.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-// The names of what a package's manifest depends on, of every kind: to build,
-// to run its build script, and to test.
 fn dependencies(manifest: &str) -> Vec<String> {
     let mut names = BTreeSet::new();
     let mut table = String::new();

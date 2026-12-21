@@ -1,18 +1,15 @@
-// Cutting faces into more: subdividing them where they are, and loop cuts,
-// like Blender's Subdivide and Loop Cut. A face next to the cut faces gets
-// the new vertices on the edges that it shares with them, so that no edge
-// ends partway along another, as Blender does with Create N-Gons.
+// Subdividing faces where they are, and loop cuts. A face next to the cut ones
+// gets the new vertices on the edges that it shares with them, so that no edge
+// ends partway along another.
 
 use crate::mesh::lerp;
 use crate::{Edge, Face, Mesh, Selection};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Mesh {
-    // Splits each face in place, without smoothing: a triangle into 4 at its
-    // edges' midpoints, and any other face into a quad at each corner, from
-    // the corner to its edges' midpoints and the face's center. Both halves
-    // of a creased edge keep its sharpness, and the pieces their face's
-    // material. Returns the pieces, the first of each at its face's number.
+    // Splits each face without smoothing: a triangle into 4, and any other face
+    // into a quad at each corner. Returns the pieces, the first of each at its
+    // face's number.
     pub fn subdivide_faces(&mut self, faces: impl IntoIterator<Item = usize>) -> Selection {
         let faces = self.face_set(faces);
         let edges: BTreeSet<Edge> = faces.iter().flat_map(|&face| self.faces[face].edges()).collect();
@@ -54,11 +51,9 @@ impl Mesh {
         Selection::from_faces(self, pieces)
     }
 
-    // Cuts a loop through the edge ring of `edge`, like Blender's Loop Cut:
-    // a new vertex on each edge of the ring, `fraction` of the way along it
-    // from `edge`'s first vertex, and the same way along the others, which
-    // run beside it. Each quad that the ring crosses splits in two, and the
-    // faces at its ends get the new vertices. Returns the new loop of edges.
+    // Cuts a loop through the edge ring of `edge`, `fraction` of the way along
+    // each edge, from the end beside `edge`'s first vertex. Returns the new
+    // loop.
     pub fn loop_cut(&mut self, edge: Edge, fraction: f32) -> Result<Selection, String> {
         let topology = self.topology();
         let [a, b] = edge.vertices();
@@ -76,8 +71,7 @@ impl Mesh {
             return Err("The loop runs through an edge with more than two faces, so it can't be cut.".to_string());
         }
         let fraction = if fraction.is_nan() { 0.5 } else { fraction.clamp(0.0, 1.0) };
-        // Each edge of the ring from its end beside the start of the one
-        // before, from `edge` both ways.
+        // The ring's edges, each turned to run the same way as `edge`.
         let count = ring.edges.len();
         let start = ring.edges.iter().position(|&index| topology.edge(index) == edge).unwrap();
         let mut directions = vec![[0, 0]; count];
@@ -119,7 +113,6 @@ impl Mesh {
         Ok(Selection::from_edges(self, loop_edges))
     }
 
-    // Gives both halves of each creased edge that's cut its sharpness.
     fn split_creases(&mut self, cuts: &BTreeMap<Edge, u32>) {
         for (&edge, &middle) in cuts {
             let sharpness = self.crease(edge);
@@ -132,7 +125,6 @@ impl Mesh {
     }
 }
 
-// The face's vertices with each cut edge's new vertex between its ends.
 fn with_cuts(face: &Face, cuts: &BTreeMap<Edge, u32>) -> Vec<u32> {
     let mut vertices = Vec::with_capacity(face.vertices.len());
     for [a, b] in face.sides() {
@@ -144,8 +136,7 @@ fn with_cuts(face: &Face, cuts: &BTreeMap<Edge, u32>) -> Vec<u32> {
     vertices
 }
 
-// The side of a quad across from the side from `from` to `to`, from its end
-// beside `from`.
+// The opposite side of a quad, from its end beside `from`.
 fn across(quad: &Face, [from, to]: [u32; 2]) -> [u32; 2] {
     let quad = &quad.vertices;
     let place = quad.iter().position(|&vertex| vertex == from).unwrap();

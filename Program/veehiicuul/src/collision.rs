@@ -1,15 +1,8 @@
-// Whether a car touches the track's edges, on the ground: the car is a
-// rectangle seen from above, its footprint, and an edge is one of the
-// straight segments of the road's outline and its islands'. A car touches an
-// edge when a side of its rectangle meets one, even at a point, or along
-// it.
-//
-// Only where the car is in each frame counts, so a car that's fast enough,
-// or a frame that's slow enough, can carry it past an edge between frames.
+// Only where the car is in each frame counts, so a car that's fast enough can
+// pass an edge between frames.
 
-// The rectangle around a car seen from above, along its own directions: X
-// to its left, and Z ahead. Its vehicle says how far it goes each way from
-// the car's middle.
+// The rectangle around a car seen from above, from the car's middle: +X is
+// its left, and +Z ahead.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Footprint {
     pub min: [f64; 2],
@@ -17,7 +10,6 @@ pub struct Footprint {
 }
 
 impl Footprint {
-    // How far it goes to the car's left, right, front and back.
     pub fn from_sides(left: f64, right: f64, front: f64, back: f64) -> Footprint {
         Footprint {
             min: [-right, -back],
@@ -25,7 +17,6 @@ impl Footprint {
         }
     }
 
-    // The rectangle around a model seen from above.
     pub fn of_model(positions: &[[f32; 3]]) -> Footprint {
         let mut min = [f64::INFINITY; 2];
         let mut max = [f64::NEG_INFINITY; 2];
@@ -38,8 +29,7 @@ impl Footprint {
         Footprint { min, max }
     }
 
-    // Its corners on the ground, for a car at `position` facing `heading`,
-    // in order around it.
+    // In order around it.
     pub fn corners(&self, position: [f64; 2], heading: f64) -> [[f64; 2]; 4] {
         let (sin, cos) = heading.sin_cos();
         let place = |[left, ahead]: [f64; 2]| {
@@ -58,15 +48,12 @@ impl Footprint {
     }
 }
 
-// The track's edges: every segment of each outline, which closes from its
-// last point back to its first.
 pub struct Edges {
     segments: Vec<Segment>,
 }
 
 struct Segment {
     ends: [[f64; 2]; 2],
-    // The box around it, to skip it quickly.
     min: [f64; 2],
     max: [f64; 2],
 }
@@ -95,8 +82,6 @@ impl Edges {
         self.segments.is_empty()
     }
 
-    // Whether a car with this footprint, at `position` facing `heading`,
-    // touches an edge.
     pub fn touch(&self, footprint: &Footprint, position: [f64; 2], heading: f64) -> bool {
         let corners = footprint.corners(position, heading);
         let mut min = corners[0];
@@ -121,8 +106,7 @@ impl Edges {
     }
 }
 
-// Twice the signed area of the triangle a, b, c: positive if they turn one
-// way, negative the other, and 0 if they're on a line.
+// Twice the signed area of the triangle a, b, c.
 fn turn(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
@@ -132,8 +116,7 @@ fn within([a, b]: [[f64; 2]; 2], p: [f64; 2]) -> bool {
     (0..2).all(|axis| a[axis].min(b[axis]) <= p[axis] && p[axis] <= a[axis].max(b[axis]))
 }
 
-// Whether two segments meet: cross, touch at a point, or overlap along a
-// line.
+// Whether two segments cross, touch at a point, or overlap along a line.
 pub fn meet(first: [[f64; 2]; 2], second: [[f64; 2]; 2]) -> bool {
     let [a, b] = first;
     let [c, d] = second;

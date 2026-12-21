@@ -5,10 +5,6 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-# Cargo makes a test binary of each file in tests, so runtime_imports.rs is one
-# of its own, and nothing loads the runtime before its test puts a file beside
-# the exe.
-
 [dependencies]
 game-input = { path = "../../Library/game-input" }
 gameinput-bindings-raw = { path = "../../Library/gameinput-bindings-raw" }

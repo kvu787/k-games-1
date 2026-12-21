@@ -1,6 +1,4 @@
-// Compiles SimplePaint's production shaders for the GPU tests: SimplePaint's
-// with six materials, so that the test exercises the material array's
-// stride, and the unlit one with three colors, for the same reason.
+// More than one material and one color, to exercise the arrays' strides.
 
 use std::path::PathBuf;
 

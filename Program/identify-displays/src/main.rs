@@ -1,12 +1,3 @@
-// Prints each display's identifier, with its model, mode, place on the
-// desktop and device path. Set "Display" in a program's settings file to an
-// identifier, or run the program with --display and the identifier, to open
-// it on that display.
-//
-//     IdentifyDisplays
-//
-// It has no window. See README.md.
-
 use std::process::ExitCode;
 
 use identify_displays::{USAGE, check_arguments, report};

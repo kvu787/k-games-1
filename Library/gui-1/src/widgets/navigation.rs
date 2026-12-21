@@ -1,8 +1,4 @@
-// Choosing one of a few places or modes: WinUI's SelectorBar, whose selected
-// item has the accent's pill under it, and the Windows Community Toolkit's
-// Segmented, whose selected segment is raised like a button. Their items are
-// targets named "<name>/<label>", or "<name>/<index>" for an item without a
-// label of its own, like one of icons alone, which a press selects.
+// WinUI's SelectorBar, and the Windows Community Toolkit's Segmented.
 
 use crate::core::interaction::{ControlState, Interaction, Part, Sense};
 use crate::core::interface::Ui;
@@ -15,7 +11,6 @@ use crate::drawing::painter::{Align, Border};
 use crate::drawing::text::Fonts;
 use crate::widgets::widget::{Elevation, Reaction, react};
 
-// An item: its label, and maybe an icon before it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub label: String,
@@ -48,15 +43,13 @@ fn choice_width(fonts: &mut Fonts, choice: &Choice) -> f32 {
     (icon + fonts.measure(&choice.label, BODY).width).ceil()
 }
 
-// The suffix of an item's target's name: its label, or its index if it has
-// no label of its own, being empty or another item's too, so that every
-// item is a target of its own.
+// An item's target is named by its label, or its index if the label is empty or
+// another item's too.
 fn suffix(items: &[Choice], index: usize) -> String {
     let label = &items[index].label;
     if label.is_empty() || items.iter().filter(|item| item.label == *label).count() > 1 { index.to_string() } else { label.clone() }
 }
 
-// The item that a press selected, if it isn't the selected one already.
 fn chosen(interaction: &Interaction, selected: usize) -> Option<usize> {
     interaction.hits.iter().find_map(|(part, hit)| if hit.pressed { part.index() } else { None }).filter(|index| *index != selected)
 }
@@ -76,18 +69,15 @@ impl<M: Clone + 'static> SelectorBar<M> {
         }
     }
 
-    // What selecting an item sends, with its index.
     pub fn on_select(mut self, reaction: impl Fn(usize) -> M + 'static) -> Self {
         self.on_select = Some(react(reaction));
         self
     }
 
-    // The width that its items take.
     pub fn width<C: Into<Choice> + Clone>(ui: &mut Ui, items: &[C]) -> f32 {
         items.iter().map(|item| choice_width(ui.fonts(), &item.clone().into()) + SELECTOR_BAR_ITEM_PADDING.horizontal() + 2.0).sum()
     }
 
-    // Each item's rectangle, from the bar's left.
     fn item_rects(&self, fonts: &mut Fonts, rect: Rect) -> Vec<Rect> {
         let items_area = rect.pad(SELECTOR_BAR_PADDING);
         let mut x = items_area.x;
@@ -143,8 +133,6 @@ impl<M: Clone + 'static> Widget<M> for SelectorBar<M> {
             {
                 let mut painter = ctx.painter();
                 let theme = painter.theme();
-                // SelectorBarItem's text: secondary with the pointer over it,
-                // and tertiary pressed, unless it's selected.
                 let color = match (selected, state) {
                     (_, ControlState::Disabled) => theme.text_disabled,
                     (false, ControlState::Pressed) => theme.text_tertiary,

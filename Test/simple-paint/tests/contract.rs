@@ -1,8 +1,3 @@
-// SimplePaint's CPU contract: parameter validation at every boundary, the
-// packed color curve against the reference, the curve's anchors and
-// endpoints, transform validation, mesh validation, and the specification's
-// two facing equations against each other.
-
 mod reference;
 
 use math::Matrix;
@@ -20,8 +15,8 @@ fn main() {
     println!("20,000 independent SimplePaint slice/Schlick facing comparisons passed.");
 }
 
-// Every scalar on its own, including the adjacent binary64 values at each
-// boundary, so invalid input can't become valid by rounding to binary32.
+// Invalid input next to a boundary mustn't become valid by rounding to
+// binary32.
 fn check_parameter_boundaries() {
     for field in 0..8 {
         let low = if field < 4 || field == 7 { MARGIN } else { 0.0 };
@@ -56,7 +51,6 @@ fn check_parameter_boundaries() {
             assert!(Material::compile(&with(360.0)).is_err());
         }
     }
-    // Negative zero is accepted where zero is.
     Material::compile(&Parameters {
         shift: -0.0,
         dark_point: -0.0,
@@ -65,8 +59,6 @@ fn check_parameter_boundaries() {
     .unwrap();
 }
 
-// The packed GPU endpoint coefficients against the reference over the whole
-// tone interval, with the anchors, endpoints and monotonicity.
 fn check_curve() -> usize {
     let mut checks = 0;
     for c in [MARGIN, 0.04045, 0.223, 0.5, INTERIOR_MAXIMUM] {
@@ -100,8 +92,6 @@ fn check_curve() -> usize {
                 previous = value;
                 checks += 1;
             }
-            // The anchor and endpoints, in the reference, and in the packed
-            // curve, which is the reference's within binary32 rounding.
             assert!(
                 (reference::curve(c, b, 1.0 - b) - reference::linear(c)).abs() < 1.0e-13,
                 "Base-color anchor failed"
@@ -179,8 +169,8 @@ fn check_mesh_validation() {
     assert!(validate_mesh(&opposed, &[0, 1, 2], 1).is_err(), "normals without a common cone");
 }
 
-// The specification's circular-slice and Schlick construction against its
-// rational facing equation, away from ill-conditioned slice endpoints.
+// The specification's circular-slice construction against its rational
+// equation, away from ill-conditioned slice endpoints.
 fn check_facing_equations() {
     let mut random = Random::new(0x4B_3132);
     for _ in 0..20000 {

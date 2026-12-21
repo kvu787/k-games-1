@@ -1,7 +1,4 @@
-// A sprite of pixel art that an .aseprite file draws, like the pointer: the
-// file's first frame, with its visible layers flattened, each of whose pixels
-// is opaque or transparent, as nothing of a sprite's own blends, and at least
-// one of which is opaque.
+// Pixel art from an .aseprite file, whose every pixel is opaque or transparent.
 
 use aseprite::Canvas;
 
@@ -12,13 +9,11 @@ use crate::drawing::painter::Painter;
 pub struct Sprite {
     width: i32,
     height: i32,
-    // Each pixel's red, green and blue, a row at a time from the top, or none
-    // where it's transparent.
+    // Red, green and blue, a row at a time from the top. None is transparent.
     pixels: Vec<Option<[u8; 3]>>,
 }
 
 impl Sprite {
-    // The sprite that the canvas draws, or what's wrong with it.
     pub fn from_canvas(canvas: &Canvas) -> Result<Sprite, String> {
         let mut pixels = Vec::new();
         for y in 0..canvas.height {
@@ -49,14 +44,11 @@ impl Sprite {
         self.height
     }
 
-    // Every pixel, a row at a time from the top.
     pub fn pixels(&self) -> &[Option<[u8; 3]>] {
         &self.pixels
     }
 
-    // Draws its opaque pixels, each as big as one of the screen's, in its own
-    // color, with the sprite's top left corner at the point, which is a whole
-    // pixel.
+    // `at` is its top left corner, on a whole pixel.
     pub fn draw(&self, painter: &mut Painter, at: Point) {
         for (row, pixels) in self.pixels.chunks(self.width as usize).enumerate() {
             // Pixels side by side in one color are one rectangle.

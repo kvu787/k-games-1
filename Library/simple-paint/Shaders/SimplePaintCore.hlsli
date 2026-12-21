@@ -1,10 +1,8 @@
 #ifndef SIMPLE_PAINT_CORE_HLSLI
 #define SIMPLE_PAINT_CORE_HLSLI
 
-// Reusable SimplePaint core. The application owns bindings and vertex layout.
-// Specification: ../Specification.md; CPU interface: ../src/material.rs
-// and ../src/geometry.rs.
-// All colors are linear RGB. No lighting, gamma encoding, or material repair.
+// Specification: ../Specification.md. The host owns the bindings and the vertex
+// layout. All colors are linear RGB.
 // Facing-lobe and anchored color-curve mathematical construction: Kevin Vu.
 struct SimplePaintMaterial
 {
@@ -15,8 +13,8 @@ struct SimplePaintMaterial
     float4 complementLight;
 };
 
-// A constant rotation commutes with interpolation. Call once per vertex when
-// each triangle has one material. +X right, +Y up, +Z toward the camera.
+// A constant rotation commutes with interpolation, so call this once per vertex
+// when each triangle has one material. +X right, +Y up, +Z toward the camera.
 float3 SimplePaintRotateNormal(float3 normal, SimplePaintMaterial material)
 {
     [branch]
@@ -27,13 +25,11 @@ float3 SimplePaintRotateNormal(float3 normal, SimplePaintMaterial material)
     return normal;
 }
 
-// Return nonnegative homogeneous weights (P,Q), P+Q>0, with f=P/(P+Q).
-// Keeping Q instead of computing 1-f preserves tiny highlight complements.
-// Normal length cancels: per-pixel normalization is unnecessary.
+// Nonnegative weights (P,Q), P+Q>0, with f=P/(P+Q). Keeping Q instead of
+// computing 1-f preserves tiny highlight complements. Normal length cancels.
 float2 SimplePaintFacingWeights(float3 n, SimplePaintMaterial material)
 {
-    // This defines the back hemisphere, including both slice poles. There is
-    // no positive cutoff; for every fixed valid shift the front limit is zero.
+    // The back hemisphere, including both slice poles.
     [branch]
     if (n.z <= 0.0f)
         return float2(0.0f, 1.0f);
@@ -46,8 +42,8 @@ float2 SimplePaintFacingWeights(float3 n, SimplePaintMaterial material)
         return float2(n.z, dot(n.xy, n.xy) / (lengthN + n.z));
     }
 
-    // Scale the slice before squaring. Near the Y poles x,z can be tiny even
-    // when the normal has healthy length; their squares must not erase it.
+    // Near the Y poles x,z can be tiny even when the normal has healthy length;
+    // scaled before squaring, their squares don't erase it.
     const float sliceScale = max(abs(n.x), n.z);
     const float2 slice = n.xz / sliceScale;
     const float sliceLength = sqrt(dot(slice, slice));
@@ -60,7 +56,6 @@ float2 SimplePaintFacingWeights(float3 n, SimplePaintMaterial material)
     const float difference = a-b;
     const float p = r * (2.0f*a*b);
     // L-r = y*y/(L+r); 1-2ab/(a*a+b*b) = (a-b)^2/(a*a+b*b).
-    // Both dark contributions stay nonnegative, even at the shifted peak.
     const float q = (n.y*n.y / (lengthN+r))*squareSum + r*difference*difference;
     return float2(p, q);
 }
@@ -72,9 +67,7 @@ float3 SimplePaintShade(float3 rotatedViewNormal, SimplePaintMaterial material)
         material.numeratorLight.xyz * weights.x;
     const float3 complement = material.complementDark.xyz * weights.y +
         material.complementLight.xyz * weights.x;
-    // Positive denominator by construction. Hardware reciprocal multiplication
-    // can overshoot 1 by one ULP; this output saturation only removes roundoff.
-    // No denominator floor, pow, trig, or material-validation branches.
+    // Hardware reciprocal multiplication can overshoot 1 by one ULP.
     return saturate(numerator / (numerator + complement));
 }
 #endif

@@ -1,6 +1,3 @@
-// Library/meshes: every mesh passes SimplePaint's checks, which Mesh::new
-// makes before it uploads one.
-
 use meshes::{Mesh, car, cuboid, plane, uv_sphere};
 use simple_paint::validate_mesh;
 
@@ -10,8 +7,7 @@ fn check(mesh: &Mesh, what: &str) {
     }
 }
 
-// The fewest longitudes, where the normals of a triangle are furthest apart,
-// with every number of latitudes, and the others with fewer.
+// 4 longitudes are the fewest, where a triangle's normals are furthest apart.
 #[test]
 fn spheres_pass_simple_paint_s_checks() {
     for latitudes in 2..=512 {

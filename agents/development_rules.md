@@ -10,8 +10,10 @@
 - For 3D models, only use SimplePaint or unlit shader.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
-  - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
+  - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking.
     - Closing the window from its taskbar button does the same.
+- This one is owned by `Library/gui-2` alone, and F10's press and release never reach a program:
+  - `Ctrl + Shift + Alt + F10`: Toggles NVIDIA Reflex's boost on and off.
 - These are owned by `Library/gui-2` alone, and their wheel turns and clicks never reach a program:
   - `Ctrl + Shift + Alt + mouse wheel up`: Doubles the mouse sensitivity.
   - `Ctrl + Shift + Alt + mouse wheel down`: Halves the mouse sensitivity.
@@ -20,7 +22,7 @@
 # Supported window setup
 
 - To keep development simple for now, programs mostly only support my own setup.
-- For now, this means this window setup, which is display 015JSG's:
+- For now, this means this window setup:
   - Borderless fullscreen
   - 3840 × 2160 monitor at 150% scaling (144 DPI)
   - Client area of 3840 × 2160 that covers the whole monitor
@@ -36,7 +38,7 @@
 Test what programs do with input in two layers, which never touch the user's input or focus:
 
 1. **Tests**, in `Test/<program>`. Each GUI program is a library (`src/lib.rs`) and a small `src/main.rs`, so tests drive its parts without a window: what input does, where clicks land in the cards' real layout, which the library lays out without a GPU, and its motion and settings. `gui_1::Headless` runs a program's frames that way, with input that the test makes up, and can draw them offscreen, and `gui_2::Headless` does the same for programs on gui-2, where only the PerfBar's buttons can be clicked. Put a program's logic in its library, and test it there. Run them with `Program\RunLightly\RunLightly.ps1 cargo test --workspace`.
-2. **Scripts**, in `Test/<program>/Scripts`. `Program\RunInBackground\RunInBackground.ps1 <program> --script <path>` runs the real program with a script's input instead of the user's, on a fixed clock, and `--all-scripts` runs every script in that folder. Steps move, click, drag, scroll, press and hold keys in the window, move the gamepad, save frames and the program's state, and check the state. [Library/gui-1's README](Library/gui-1/README.md#testing) describes gui-1's format, and [Library/gui-2's](Library/gui-2/README.md#testing) gui-2's, which has no click or drag steps. A run fails if an expectation isn't met, or if the window takes focus. Read the saved PNGs to see the frames.
+2. **Scripts**, in `Test/<program>/Scripts`. `Program\RunInBackground\RunInBackground.ps1 <program> --display <id> --script <path>` runs the real program with a script's input instead of the user's, on a fixed clock, and `--all-scripts` runs every script in that folder. Steps move, click, drag, scroll, press and hold keys in the window, move the gamepad, save frames and the program's state, and check the state. [Library/gui-1's README](../Library/gui-1/README.md#testing) describes gui-1's format, and [Library/gui-2's](../Library/gui-2/README.md#testing) gui-2's, which has no click or drag steps. A run fails if an expectation isn't met, or if the window takes focus. Read the saved PNGs to see the frames.
 
 To write a script, run one that captures, and read the state it saves: `Interface.Targets`, or gui-2's `Interface.Widgets`, has every widget's name and area, like UiShowcase's sliders. Point at widgets by name, like `{ "Frame": 1, "Press": "Volume" }`, instead of by pixels, so that scripts keep working when a layout changes. GameInputDemo's scripts also connect and press gamepads, keyboards and mice, which its README describes.
 

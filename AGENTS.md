@@ -7,9 +7,8 @@
   - https://github.com/Microsoft/DirectX-Specs
   - https://github.com/microsoft/DirectX-Graphics-Samples
   - https://github.com/microsoft/DirectXMath
-- If you use rtings.com, then ensure that it is a logged-in session because I have an rtings
-  rtings membership and you need to be logged in to fully access the site.
-  - If it's not logged in, pause and ask the user the login.
+- If you use rtings.com, then ensure that it is a logged-in session because I have an rtings membership and you need to be logged in to fully access the site.
+  - If it's not logged in, pause and ask the user to log in.
 
 # Markdown
 
@@ -34,19 +33,17 @@ To correctly do frame pacing and input latency minimization, the repo assumes:
 - You are using an Nvidia GPU
 - You have set these global settings in the Nvidia App or the Nvidia Control Panel:
   - Low Latency Mode = On
-  - Max Frame Rate = floor(R - ((R*R) / 3600)), where R = monitor refresh rate
-    - For 015JSG, a 240 Hz monitor, MFR = 224
+  - Max Frame Rate <= floor(R - ((R*R) / 3600)), where R = monitor refresh rate
   - Monitor Technology = G-SYNC Compatible
   - Vertical Sync = On
 
-Frame pacing and input latency minimization can be done with other hardware and setups, but I
-don't have the resources to do that development and validation.
+Frame pacing and input latency minimization can be done with other hardware and setups, but I don't have the resources to do that development and validation.
 
 # Display restriction
 
-Only use display 015JSG.
-
-The repo supports only 015JSG's setup: 3840 x 2160 at 150% Windows display scaling.
+- Only use display HDEXPT.
+- Only launch programs on HDEXPT.
+- If HDEXPT isn't connected, stop and tell the user.
 
 # Power and locking
 
@@ -98,7 +95,7 @@ You must ignore `human_notes.md`.
 
 All PowerShell scripts must:
 
-- Run on Powershell 7 or higher.
+- Run on PowerShell 7 or higher.
 - Use `Set-StrictMode -Version Latest`.
 - Use `$ErrorActionPreference = 'Stop'`.
 

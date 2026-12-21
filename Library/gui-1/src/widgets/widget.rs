@@ -1,15 +1,11 @@
-// What every widget shares: the brushes of WinUI's visual states, its
-// elevation borders, the gradients that make controls look raised, and the
-// wheel's turns that haven't added up to a notch yet.
+// What the widgets share.
 
 use crate::core::interaction::ControlState;
 use crate::design::theme::{Theme, ThemeKind};
 use crate::drawing::geometry::{Color, Insets, Point, Rect};
 use crate::drawing::painter::{Border, Brush};
 
-// A brush for each of WinUI's visual states, like ButtonBackground,
-// ButtonBackgroundPointerOver, ButtonBackgroundPressed and
-// ButtonBackgroundDisabled.
+// A brush for each of WinUI's visual states.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StateColors {
     pub normal: Color,
@@ -42,24 +38,18 @@ impl StateColors {
     }
 }
 
-// WinUI's elevation border brushes: gradients across a control's border
-// that shade one edge, so that it looks raised.
+// WinUI's elevation border brushes: gradients that shade one edge, so that a
+// control looks raised.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Elevation {
-    // ControlElevationBorderBrush, of buttons, combo boxes and the like.
     Control,
-    // AccentControlElevationBorderBrush, of accent buttons.
     Accent,
-    // CircleElevationBorderBrush, of round things like a slider's thumb.
     Circle,
-    // TextControlElevationBorderBrush, of text fields at rest.
     TextControl,
-    // TextControlElevationBorderFocusedBrush: the accent along the bottom.
     TextControlFocused,
 }
 
 impl Elevation {
-    // The border's brush over a control in the rectangle.
     pub fn brush(self, theme: &Theme, rect: Rect) -> Brush {
         let x = rect.x;
         let top = rect.y;
@@ -71,8 +61,7 @@ impl Elevation {
             end,
         };
         match self {
-            // From 0 to 3 pixels, mirrored to the bottom in the light theme.
-            // The dark theme's isn't mirrored, so its lighter edge is the top.
+            // Mirrored to the bottom in the light theme alone.
             Elevation::Control => match theme.kind {
                 ThemeKind::Light => line(bottom - 1.0, bottom - 3.0, theme.control_stroke_secondary, theme.control_stroke),
                 ThemeKind::Dark => line(top + 1.0, top + 3.0, theme.control_stroke_secondary, theme.control_stroke),
@@ -90,16 +79,12 @@ impl Elevation {
     }
 }
 
-// A reaction to a widget's value: the message that the value makes.
-// Turns of the wheel that haven't added up to a notch yet, which a widget
-// that moves by whole notches keeps between steps, as a wheel that turns by
-// less than a notch at a time gives each turn in a step of its own.
+// Parts of notches that haven't added up to one yet, as some wheels turn by
+// less than a notch at a time.
 #[derive(Default)]
 pub(crate) struct WheelRemainder(f32);
 
 impl WheelRemainder {
-    // The whole notches that this turn completes, toward zero, keeping the
-    // rest.
     pub(crate) fn notches(&mut self, turned: f32) -> f32 {
         self.0 += turned;
         let notches = self.0.trunc();

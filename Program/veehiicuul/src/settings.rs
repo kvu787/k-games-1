@@ -1,9 +1,3 @@
-// The game's own settings, after the ones every program has (see
-// Library/gui-1's README), in Settings.json next to Cargo.toml: the
-// scene and the vehicle to start with, the camera, and the push's dead
-// zones. Each one that's wrong keeps its default, and a notice under the app
-// bar says what's wrong with it.
-
 use gui_1::Settings;
 use json::Value;
 
@@ -11,10 +5,8 @@ use crate::driving::{DeadZone, DeadZones};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameSettings {
-    // The names of the scene and the vehicle to start with.
     pub scene: String,
     pub vehicle: String,
-    // Whether the camera starts following the car, instead of fixed.
     pub follow: bool,
     pub dead_zones: DeadZones,
 }
@@ -31,8 +23,7 @@ impl Default for GameSettings {
 }
 
 impl GameSettings {
-    // Reads the game's settings, in this order, which a missing
-    // Settings.json is written in.
+    // A missing Settings.json is written in this order.
     pub fn read(settings: &mut Settings) -> GameSettings {
         let defaults = GameSettings::default();
         let scene = settings.value("Scene", Value::from(defaults.scene.as_str()), name);
@@ -63,9 +54,8 @@ fn dead_zones_value(dead_zones: &DeadZones) -> Value {
     ])
 }
 
-// Like {"Sideways": [0.1, 0.95], "ForwardAndBack": [0.05, 0.95]}. A member
-// that's left out keeps its default, and one that's wrong makes both keep
-// theirs.
+// A member that's left out keeps its default, and one that's wrong makes both
+// keep theirs.
 fn dead_zones(value: &Value) -> Result<DeadZones, String> {
     let Value::Object(members) = value else {
         return Err(format!("must be an object with Sideways and ForwardAndBack, not {}", value.describe()));

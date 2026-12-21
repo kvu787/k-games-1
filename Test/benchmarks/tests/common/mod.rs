@@ -1,8 +1,6 @@
-// Runs the tests of a test file that counts the whole process's heap, which
-// runs without libtest, alone on the main thread. Like libtest, it takes
-// cargo test's name filters, --exact, --ignored, which runs none, as none of
-// them are ignored, and --list. Other options, like --nocapture, change
-// nothing here.
+// Runs tests alone on the main thread, for test files without libtest. Takes
+// cargo test's name filters, --exact, --ignored and --list, and ignores its
+// other options.
 
 use std::io::Write;
 
@@ -21,8 +19,6 @@ pub fn run(tests: &[(&str, fn())]) {
         return;
     }
     println!("running {} test{}", to_run.len(), if to_run.len() == 1 { "" } else { "s" });
-    // Stops at the first that fails, whose panic fails the run. Counting is
-    // off between tests, so what this prints isn't counted.
     for (name, test) in &to_run {
         print!("test {name} ... ");
         std::io::stdout().flush().unwrap();

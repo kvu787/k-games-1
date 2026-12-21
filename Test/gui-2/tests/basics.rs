@@ -1,13 +1,7 @@
-// Tests the library's parts that need no window: geometry, colors, keys, how
-// a frame's events come in steps and fold into each step's input, settings,
-// the command line, and text in the pixel font.
-
 use gui_2::json::{self, Value};
 use gui_2::tokens::{CHARACTER_SPACING, LINE_SPACING};
 use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup};
 
-// A rectangle counts its left and top edges but not its right and bottom
-// ones, and an inset or a part outside it leaves it empty.
 #[test]
 fn rectangles_hold_points_and_overlap() {
     assert!(Rect::new(0.0, 0.0, 10.0, 10.0).contains(Point::new(0.0, 9.9)));
@@ -46,8 +40,7 @@ fn events_fold_into_a_frame_of_input() {
     input.begin(0.1, &[Event::ButtonReleased(MouseButton::Left)]);
     assert!(input.button_released(MouseButton::Left) && !input.button_down(MouseButton::Left));
     input.begin(0.2, &[Event::ButtonPressed(MouseButton::Left)]);
-    // A release of what isn't held, which the reader never gives, changes
-    // nothing.
+    // The reader never gives a release of what isn't held.
     input.begin(0.3, &[Event::ButtonReleased(MouseButton::Left), Event::KeyReleased(Key::ALT)]);
     assert!(input.button_released(MouseButton::Left) && !input.key_released(Key::ALT));
     input.begin(0.4, &[Event::ButtonReleased(MouseButton::Left)]);
@@ -58,10 +51,6 @@ fn events_fold_into_a_frame_of_input() {
     assert!(input.shortcut_pressed(Shortcut::new(Modifiers::new(true, false, true), Key::S)));
 }
 
-// A frame's events come in steps, which the interface handles one at a time,
-// each on the state the steps before it left. A step ends with an event that
-// does something, and the moves before it are its own. Moves of the pointer after the frame's last such event are a step of their own,
-// and moves of only the gamepad's sticks are the last step's.
 #[test]
 fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
     use gui_2::{Gamepad, GamepadButtons};
@@ -88,30 +77,26 @@ fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
     assert_eq!(steps, [&events[0..2], &events[2..3], &events[3..5], &events[5..6]]);
     let events = [Event::ButtonReleased(MouseButton::Left), Event::Gamepad(stick)];
     assert_eq!(input.steps(&events), [&events[..]]);
-    // A change of the gamepad's buttons does something, and a move of its
-    // sticks while they're held doesn't.
     let moved = Gamepad {
         left_stick: Point::new(0.9, 0.0),
         ..holding_a
     };
     let events = [Event::Gamepad(holding_a), Event::Gamepad(moved), Event::Gamepad(stick)];
     assert_eq!(input.steps(&events), [&events[0..1], &events[1..3]]);
-    // A frame without events is one step.
     assert_eq!(input.steps(&[]), [&[] as &[Event]]);
 }
 
 #[test]
 fn settings_keep_their_defaults_when_missing_or_wrong() {
-    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast", "Name": 5 }"#);
+    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast" }"#);
     let volume = settings.value("Volume", 1.0.into(), |value| match value {
         Value::Number(volume) if *volume <= 2.0 => Ok(*volume),
         _ => Err("must be at most 2".to_string()),
     });
     assert_eq!(volume, 1.0);
     assert_eq!(settings.choice_of("Mode", "Slow", &["Slow", "Fast"], |name| name), "Fast");
-    assert_eq!(settings.string("Name", "Ada"), "Ada");
     assert!(settings.boolean("Missing", true));
-    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default.", "Name must be text, not 5, so it's the default."]);
+    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default."]);
     let broken = Settings::from_text("{ \"A\": ");
     assert_eq!(broken.problems().len(), 1);
 }
@@ -131,16 +116,13 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-// Only a file that isn't there is missing. One that can't be read, like one
-// saved as UTF-16, or with a byte that isn't UTF-8, is kept as it is, and
-// every setting has its default, which a notice tells of.
 #[test]
 fn a_settings_file_that_can_t_be_read_is_kept() {
     let folder = std::env::temp_dir().join(format!("Gui2UnreadableSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
-    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Display\": \"CVVNY2\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
-    for bytes in [utf16, b"{ \"Display\": \"Caf\xE9\" }".to_vec()] {
+    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Cursor\": \"Windows\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    for bytes in [utf16, b"{ \"Cursor\": \"Caf\xE9\" }".to_vec()] {
         std::fs::write(&path, &bytes).unwrap();
         let mut startup = Startup::new(Settings::load(&path), &folder, false);
         assert_eq!(startup.common, CommonSettings::read(&mut Settings::from_text("{}")));
@@ -154,28 +136,26 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_and_cursor() {
+fn the_settings_every_program_has_start_its_cursor_and_boost() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
     };
     let (defaults, problems) = read("{}");
     let expected = CommonSettings {
-        display: "Primary".to_string(),
         cursor: CursorMode::GameInput,
+        reflex_boost: gui_2::REFLEX_BOOST,
     };
     assert_eq!((defaults, problems.len()), (expected, 0));
-    // Words ignore case.
-    let (other, problems) = read(r#"{ "Display": "CVVNY2", "Cursor": "windows" }"#);
+    let (other, problems) = read(r#"{ "Cursor": "windows", "ReflexBoost": false }"#);
     assert_eq!(
         other,
         CommonSettings {
-            display: "CVVNY2".to_string(),
             cursor: CursorMode::Windows,
+            reflex_boost: false,
         }
     );
     assert!(problems.is_empty(), "{problems:?}");
-    // A wrong cursor is the default, and a notice says why.
     assert_eq!(read(r#"{ "Cursor": "GameInput" }"#).0.cursor, CursorMode::GameInput);
     let (wrong, problems) = read(r#"{ "Cursor": "Hardware" }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
@@ -183,6 +163,10 @@ fn the_settings_every_program_has_start_its_display_and_cursor() {
     let (wrong, problems) = read(r#"{ "Cursor": true }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
     assert_eq!(problems, ["Cursor must be \"GameInput\" or \"Windows\", not true, so it's the default."]);
+    assert!(read(r#"{ "ReflexBoost": true }"#).0.reflex_boost);
+    let (wrong, problems) = read(r#"{ "ReflexBoost": "off" }"#);
+    assert_eq!(wrong.reflex_boost, gui_2::REFLEX_BOOST);
+    assert_eq!(problems, ["ReflexBoost must be true or false, not \"off\", so it's the default."]);
 }
 
 #[test]
@@ -191,25 +175,22 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
-    // A program's start reads them, as `run` does, before the program's own.
     let mut startup = Startup::new(Settings::load(&path), &folder, false);
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = format!("{{\n  \"Cursor\": \"GameInput\",\n  \"ReflexBoost\": {},\n  \"Own\": false\n}}\n", gui_2::REFLEX_BOOST);
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-// Every program's Settings.json lists the settings that every program has,
-// each valid, so that each can be seen and changed there.
 #[test]
 fn every_programs_settings_file_has_the_settings_every_program_has() {
     let programs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Program");
     let mut files = 0;
     for entry in std::fs::read_dir(&programs).unwrap() {
         let folder = entry.unwrap().path();
-        // Only gui-2's programs: Test/gui-1 checks gui-1's.
+        // Test/gui-1 checks gui-1's programs.
         let manifest = std::fs::read_to_string(folder.join("Cargo.toml")).unwrap_or_default();
         if !manifest.lines().any(|line| line.starts_with("gui-2 = ")) {
             continue;
@@ -225,30 +206,32 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "Cursor"] {
+        for name in ["Cursor", "ReflexBoost"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
     assert!(files >= 1, "found no gui-2 program's Settings.json in {}", programs.display());
 }
 
-// Programs have no vertical sync of their own, so the command line has no
-// say in it: --vsync and --no-vsync are unknown arguments.
 #[test]
 fn the_command_line_says_what_it_takes() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
-    let every = "Every program takes --display <identifier>, --no-activate, --no-input, and --script <path> with --output <folder>.";
-    for argument in ["--nope", "--vsync", "--no-vsync"] {
-        assert_eq!(parse(&[argument]).unwrap_err(), format!("Unknown argument {argument}. {every}"));
-    }
+    let parse = |arguments: &[&str]| Arguments::parse(["--display", "CVVNY2"].iter().chain(arguments).map(|argument| argument.to_string()), &[]);
+    let every = "Every program takes --display <identifier>, --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>.";
+    assert_eq!(parse(&[]).unwrap().reflex_boost, None);
+    assert_eq!(parse(&["--reflex-boost", "on"]).unwrap().reflex_boost, Some(true));
+    assert_eq!(parse(&["--reflex-boost", "OFF"]).unwrap().reflex_boost, Some(false));
+    assert_eq!(parse(&["--reflex-boost", "on", "--reflex-boost", "off"]).unwrap().reflex_boost, Some(false));
+    assert_eq!(parse(&["--reflex-boost", "maybe"]).unwrap_err(), "--reflex-boost takes on or off, not maybe.");
+    assert_eq!(parse(&["--reflex-boost"]).unwrap_err(), "--reflex-boost needs a value after it.");
+    assert_eq!(parse(&["--nope"]).unwrap_err(), format!("Unknown argument --nope. {every}"));
     assert_eq!(parse(&["--display"]).unwrap_err(), "--display needs a value after it.");
-    let parsed = parse(&["--display", "CVVNY2", "--no-activate", "--no-input"]).unwrap();
-    assert_eq!(parsed.display.as_deref(), Some("CVVNY2"));
+    let error = Arguments::parse(["--no-activate".to_string()], &[]).unwrap_err();
+    assert_eq!(error, "--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.");
+    let parsed = parse(&["--no-activate", "--no-input"]).unwrap();
+    assert_eq!(parsed.display, "CVVNY2");
     assert!(parsed.no_activate && parsed.no_input);
 }
 
-// Text is the pixel font at its own size, a pixel between characters and 2
-// between lines: measuring is counting, whatever the glyphs are.
 #[test]
 fn text_is_measured_in_the_pixel_font() {
     let fonts = Fonts::new().unwrap();
@@ -259,14 +242,13 @@ fn text_is_measured_in_the_pixel_font() {
     assert_eq!(fonts.measure(""), Size::new(0.0, height));
     assert_eq!(fonts.measure("H"), Size::new(width, height));
     assert_eq!(fonts.measure("Hello"), Size::new(5.0 * width + 4.0 * CHARACTER_SPACING as f32, height));
-    // Every character is as wide, and one that isn't ASCII is one.
     assert_eq!(fonts.measure("iiiii"), fonts.measure("WWWWW"));
     assert_eq!(fonts.measure("é"), fonts.measure("?"));
     assert_eq!(fonts.line_height(), height + LINE_SPACING);
     assert_eq!(fonts.measure_lines(["one", "three", "two"]), Size::new(fonts.measure("three").width, 3.0 * height + 2.0 * LINE_SPACING));
 }
 
-// The README's example program, which must keep working as it says.
+// The README's example.
 mod readme {
     use gui_2::{Context, CursorMode, Headless, InfoCard, Key, Modifiers, Program, Tree, Ui};
 
@@ -286,7 +268,6 @@ mod readme {
             "Counter".to_string()
         }
 
-        // Space counts.
         fn input(&self, ui: &Ui) -> Vec<Message> {
             if ui.key_pressed(Key::SPACE) { vec![Message::Count] } else { Vec::new() }
         }

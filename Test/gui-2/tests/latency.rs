@@ -1,9 +1,3 @@
-// Tests the input latency that the PerfBar shows: from when GameInput got
-// each reading that a frame took to when the display took the frame, the mean
-// of those of the last second, and how frames that never reach the screen
-// pass their readings on to the next frame that does. The presents' fates are
-// made up, on the performance counter's clock, near now.
-
 use gui_2::clock;
 use gui_2::performance::{Frame, LatencyState, Performance};
 use present_timing::{Present, PresentMode};
@@ -16,8 +10,7 @@ fn close(value: f64, expected: f64) {
     assert!((value - expected).abs() < 0.001, "{value} isn't {expected}");
 }
 
-// The present of the frame that called Present at a time, which DXGI's event
-// times a little after, and when the display took it, if it did.
+// DXGI's event times a present a little after the frame called Present.
 fn present(called: i64, screen: Option<i64>) -> Present {
     Present {
         start: called + 5,
@@ -49,7 +42,6 @@ fn a_reading_s_latency_runs_from_its_time_to_the_screen() {
     assert!(summary.immediate);
 }
 
-// Each reading that a frame took is a sample of its own.
 #[test]
 fn every_reading_that_a_frame_took_is_a_sample() {
     let base = clock::now();
@@ -87,10 +79,6 @@ fn a_frame_that_never_reaches_the_screen_passes_its_readings_to_the_next_that_do
     close(summary.mean, 9.0);
 }
 
-// Reading A comes at 0 ms, and frame 1 reads it, but never reaches the
-// screen. Reading B comes at 0.3 ms, and frame 2 reads it and reaches the
-// screen at 10 ms, which is when both first show: A's latency is 10 ms, and
-// B's 9.7 ms.
 #[test]
 fn readings_of_a_frame_that_never_reaches_the_screen_count_with_the_next_frame_s_own() {
     let base = clock::now();
@@ -112,8 +100,6 @@ fn readings_of_a_frame_that_never_reaches_the_screen_count_with_the_next_frame_s
     close(summary.mean, 9.85);
 }
 
-// Every frame in a row that never reaches the screen passes its readings on
-// to the first that does.
 #[test]
 fn readings_of_several_frames_in_a_row_that_never_reach_the_screen_all_count() {
     let base = clock::now();
@@ -141,8 +127,6 @@ fn readings_of_several_frames_in_a_row_that_never_reach_the_screen_all_count() {
     close(summary.mean, 9.0);
 }
 
-// The readings of a frame that never reached the screen wait 5 seconds for a
-// frame that does, and are dropped after that.
 #[test]
 fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
     let base = clock::now() - ticks(6000.0);
@@ -196,7 +180,7 @@ fn presents_that_aren_t_the_main_loop_s_are_left_alone() {
         present: base + ticks(3.0),
     };
     performance.presented(frame.clone());
-    // A present that started before the frame's Present call.
+    // It started before the frame's Present call.
     performance.known(vec![present(base, Some(base + ticks(4.0)))]);
     performance.update();
     assert_eq!(performance.summary().latency, LatencyState::Starting);
@@ -205,10 +189,7 @@ fn presents_that_aren_t_the_main_loop_s_are_left_alone() {
     assert_eq!(performance.summary().samples, 1);
 }
 
-// A present is of the frame that called Present last before it started, even
-// at 500 frames a second, after a frame whose present never came, like the
-// first of a run, which the tracker loses: that frame mustn't take the next
-// frame's present, and leave each frame the one after's.
+// The first frame's present never comes, as the tracker loses a run's first.
 #[test]
 fn a_frame_without_a_present_doesn_t_take_the_next_frame_s_at_a_high_frame_rate() {
     let base = clock::now();
@@ -237,8 +218,7 @@ fn the_mean_is_of_the_last_second() {
     let base = clock::now() - ticks(900.0);
     let mut performance = Performance::given();
     let mut presents = Vec::new();
-    // A frame that reached the screen more than a second ago, which doesn't
-    // count.
+    // It reached the screen more than a second ago.
     let old = base - ticks(600.0);
     performance.presented(Frame {
         inputs: vec![old],
@@ -260,9 +240,6 @@ fn the_mean_is_of_the_last_second() {
     close(summary.mean, 50.5);
 }
 
-// The last second is the one before now, not before the newest frame on the
-// screen, so samples that reached the screen a second ago or longer are
-// dropped even when there are no newer ones.
 #[test]
 fn samples_that_reached_the_screen_a_second_ago_or_longer_are_dropped() {
     let base = clock::now() - ticks(1500.0);

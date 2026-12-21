@@ -1,8 +1,5 @@
-// WinUI's NumberBox: a text field for a number, with its spin buttons inline.
-// What's typed takes effect with Enter, inside its range, and goes if the
-// field loses focus first; the spin buttons, and the wheel while it has
-// focus, step it. The value is the program's; what's typed, until it takes
-// effect, is the box's own.
+// WinUI's NumberBox. What's typed takes effect with Enter, and is dropped if
+// the box loses focus first.
 
 use crate::core::interaction::{Cursor, Interaction, Part, Sense, Wheel};
 use crate::core::interface::Interface;
@@ -24,16 +21,14 @@ pub struct NumberBox<M> {
     on_change: Option<Reaction<f64, M>>,
 }
 
-// What's typed, while the field has focus.
 #[derive(Default)]
 struct Draft {
     text: String,
     editing: bool,
 }
 
-// What its spin buttons sense: presses, and the wheel while the box has
-// focus, as the box does, so that what it's in doesn't scroll under them
-// then, while the wheel steps it.
+// The wheel too, as the box does, so that it doesn't also scroll what the box
+// is in.
 const SPIN_BUTTON: Sense = Sense::CLICK.takes_wheel_while_focused();
 
 fn numeric(character: char) -> bool {
@@ -53,7 +48,6 @@ impl<M: Clone + 'static> NumberBox<M> {
         }
     }
 
-    // What a change sends, with the value.
     pub fn on_change(mut self, reaction: impl Fn(f64) -> M + 'static) -> Self {
         self.on_change = Some(react(reaction));
         self
@@ -98,12 +92,10 @@ impl<M: Clone + 'static> NumberBox<M> {
         }
     }
 
-    // The text the field shows: what's typed, or the value.
     fn shown_text(&self, draft: &Draft) -> String {
         if draft.editing { draft.text.clone() } else { self.format(self.value) }
     }
 
-    // The spin buttons, inside the field's right end.
     fn spin_buttons(rect: Rect) -> (Rect, Rect) {
         let column = Rect::new(rect.right() - NUMBER_BOX_SPIN_COLUMN, rect.y, NUMBER_BOX_SPIN_COLUMN, rect.height);
         let [up, down] = column.columns::<2>(0.0);
@@ -116,7 +108,6 @@ impl<M: Clone + 'static> Widget<M> for NumberBox<M> {
         "NumberBox"
     }
 
-    // A text field's, while the pointer is on it.
     fn cursor(&self, _ui: &Interface, hovered: bool, _held: bool) -> Option<Cursor> {
         hovered.then_some(Cursor::Text)
     }
@@ -130,8 +121,6 @@ impl<M: Clone + 'static> Widget<M> for NumberBox<M> {
     }
 
     fn parts(&self, ctx: &mut Parts) {
-        // What's typed and not taken with Enter goes as the field loses
-        // focus.
         if !ctx.is_focused() {
             *ctx.memory::<Draft>() = Draft::default();
         }
@@ -169,9 +158,6 @@ impl<M: Clone + 'static> Widget<M> for NumberBox<M> {
         if interaction.pressed(&Part::Named("Down".to_string())) {
             steps -= 1.0;
         }
-        // The wheel steps it while it has focus and the pointer is on it, or
-        // on one of its buttons, as WinUI's does; elsewhere, the wheel is for
-        // what's under the pointer.
         if focused && interaction.hovered_part().is_some() {
             steps += ctx.memory::<WheelRemainder>().notches(interaction.wheel().y) as f64;
         }

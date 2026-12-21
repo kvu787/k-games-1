@@ -1,12 +1,7 @@
-// Library/gltf: reading .glb files made here, with nodes, transforms,
-// indices of each size, and missing normals and materials, and the models
-// that Veehiicuul reads, which Blender exported.
-
 use std::path::Path;
 
 use gltf::{Model, parse};
 
-// A .glb file with this JSON, and this binary chunk.
 fn glb(json: &str, binary: &[u8]) -> Vec<u8> {
     let mut json = json.as_bytes().to_vec();
     while !json.len().is_multiple_of(4) {
@@ -32,15 +27,14 @@ fn floats(values: &[f32]) -> Vec<u8> {
     values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-// One triangle in the XY plane, facing +Z, with its positions, normals and
-// 16-bit indices, and the nodes and materials that the test gives.
+// In the XY plane, facing +Z, with 16-bit indices.
 fn triangle(nodes: &str, materials: &str, primitive: &str) -> Vec<u8> {
     triangle_in("[0]", nodes, materials, primitive)
 }
 
-// The same, with the scene's nodes that the test gives. Accessors 3 to 5 are
-// what a primitive's indices can't be: the positions' floats, the indices'
-// bytes as signed shorts, and as normalized unsigned shorts.
+// Accessors 3 to 5 are what a primitive's indices can't be: the positions'
+// floats, the indices' bytes as signed shorts, and as normalized unsigned
+// shorts.
 fn triangle_in(scene_nodes: &str, nodes: &str, materials: &str, primitive: &str) -> Vec<u8> {
     let mut binary = floats(&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
     binary.extend(floats(&[0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]));
@@ -92,9 +86,8 @@ fn reads_a_triangle_with_its_material() {
     assert_eq!(model.material_list[0].extras, Some(json::object([("Shiny", 1.0.into())])));
 }
 
-// A child node's transform is its parent's, then its own: here a parent
-// moved along X, and a child turned 90 degrees around Y and scaled by 2.
-// Its normal turns with it, and keeps its length.
+// The parent is moved along X, and the child turned 90 degrees around Y and
+// scaled by 2.
 #[test]
 fn applies_each_node_s_transform_and_its_parents() {
     let nodes = r#"[
@@ -105,14 +98,11 @@ fn applies_each_node_s_transform_and_its_parents() {
     assert!(near(model.positions[1], [10.0, 0.0, -2.0]), "{:?}", model.positions);
     assert!(near(model.positions[2], [10.0, 2.0, 0.0]), "{:?}", model.positions);
     assert!(near(model.normals[0], [1.0, 0.0, 0.0]), "{:?}", model.normals);
-    // A scale that mirrors reverses the winding, so the front stays out.
     let mirrored = parse(&triangle(r#"[{ "mesh": 0, "scale": [-1, 1, 1] }]"#, MATERIALS, PRIMITIVE)).unwrap();
     assert_eq!(mirrored.indices, [0, 2, 1]);
     assert!(near(mirrored.normals[0], [0.0, 0.0, 1.0]));
 }
 
-// Without normals, each triangle is flat, and without a material, it gets
-// one called Default.
 #[test]
 fn makes_flat_normals_and_a_default_material() {
     let primitive = r#"{ "attributes": { "POSITION": 0 }, "indices": 2 }"#;
@@ -123,10 +113,6 @@ fn makes_flat_normals_and_a_default_material() {
     assert_eq!(model.material_list[0].base_color, [1.0; 4]);
 }
 
-// The default material is the model's own, after the file's: a primitive
-// without a material gets it, white, even when the file has one called
-// Default, and a primitive's material is one of the file's, never the
-// default that an earlier primitive got.
 #[test]
 fn keeps_the_default_material_apart_from_the_file_s() {
     let without = r#"{ "attributes": { "POSITION": 0 }, "indices": 2 }"#;
@@ -137,8 +123,7 @@ fn keeps_the_default_material_apart_from_the_file_s() {
     assert_eq!(model.material_list[1].name, "Default");
     assert_eq!(model.material_list[1].base_color, [1.0; 4]);
 
-    // With the file's one material, the default is the model's second, which
-    // a primitive can't name.
+    // The default is the model's second material, which a primitive can't name.
     let primitives = format!(r#"{without}, {{ "attributes": {{ "POSITION": 0 }}, "indices": 2, "material": 1 }}"#);
     assert_eq!(parse(&triangle(r#"[{ "mesh": 0 }]"#, MATERIALS, &primitives)), Err("has no material 1".to_string()));
 }
@@ -164,9 +149,6 @@ fn says_what_is_wrong_with_a_file() {
     }
 }
 
-// Indices that aren't whole numbers from 0, like floats, which would be cut
-// to whole ones, and references that aren't indices, like -1, which would
-// be 0, are errors, rather than another model.
 #[test]
 fn says_what_is_wrong_with_a_file_s_indices_and_references() {
     let one = r#"[{ "mesh": 0 }]"#;
@@ -194,7 +176,7 @@ fn says_what_is_wrong_with_a_file_s_indices_and_references() {
     ] {
         assert_eq!(parse(&bytes), Err(problem.to_string()));
     }
-    // A scene that the file doesn't have, rather than every node.
+    // Not every node instead.
     let mut bytes = triangle(one, MATERIALS, PRIMITIVE);
     let scene = br#""scene": 0"#;
     let at = bytes.windows(scene.len()).position(|window| window == scene).unwrap();
@@ -207,8 +189,6 @@ fn model(name: &str) -> Model {
     gltf::load(&path).unwrap_or_else(|problem| panic!("{problem}"))
 }
 
-// The car, as Blender exported it: one mesh with five materials, 3 units
-// wide and about 6 long, facing +Z, with its wheels on the ground.
 #[test]
 fn reads_the_car_that_blender_exported() {
     let car = model("SlopeCar");
@@ -223,7 +203,6 @@ fn reads_the_car_that_blender_exported() {
     }
 }
 
-// The cone, whose parts are under one empty node, each moved up from it.
 #[test]
 fn reads_the_cone_s_parts_where_their_nodes_put_them() {
     let cone = model("BigCone");
@@ -242,9 +221,6 @@ fn reads_the_cone_s_parts_where_their_nodes_put_them() {
     assert!(front);
 }
 
-// A file can say anything about its accessors and nodes, and the reader
-// says what's wrong instead of allocating, reading past the chunk, or
-// overflowing the stack.
 #[test]
 fn says_what_is_wrong_with_a_file_s_sizes_and_nodes() {
     let accessors = |accessors: &str| {
@@ -276,7 +252,7 @@ fn says_what_is_wrong_with_a_file_s_sizes_and_nodes() {
     let json = String::from_utf8(json).unwrap().replace(r#"[{ "buffer": 0, "byteOffset": 0, "byteLength": 8 }]"#, strided);
     assert_eq!(parse(&glb(&json[20..json.len() - 16], &[0; 8])).unwrap_err(), "has accessor 0 past the end of the binary chunk");
 
-    // A chain of nodes as long as a stack would be deep.
+    // Deep enough to overflow the thread's stack.
     let count = 100_000;
     let mut nodes = String::from("[");
     for node in 0..count {

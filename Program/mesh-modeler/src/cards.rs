@@ -1,15 +1,4 @@
-// Describes the modeler's interface from its state, with
-// Library/gui-1's widgets: the app bar with its menu bar, the status
-// bar, and the cards, which have fixed places in logical pixels for the client
-// area that programs support, 2560 x 1440 of them in borderless fullscreen at
-// 150% scale. The view and
-// the cards at the bottom of the side columns get what's left of its height.
-//
-// Left: Select, with the selection mode and the tool; Edit, with the edits;
-// Add, with primitives; and Model, with what the model has. Middle: the
-// view, which the modeler's render fills with the mesh. Right: Shading, with
-// the shader and subdivision, and Paints, with the paints and SimplePaint's
-// settings for the one picked.
+// Lays out the modeler's interface: the menus, the cards and the dialogs.
 
 use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CAPTION, CARD_GAP, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, CONTROL_HEIGHT, MONO, PAGE_PADDING, SPACE_M,
@@ -28,18 +17,15 @@ use crate::viewport::Shader;
 
 pub const LEFT_WIDTH: f32 = 328.0;
 pub const RIGHT_WIDTH: f32 = 400.0;
-// Rows of the paints' list that show at once.
 const PAINT_ROWS: f32 = 4.0;
 const ROW_HEIGHT: f32 = 40.0;
 const PICKER_WIDTH: f32 = 176.0;
 const SWATCH: f32 = 20.0;
 const FIELD_LABEL_WIDTH: f32 = 128.0;
-// The Open dialog's list.
 const OPEN_ROWS: f32 = 6.0;
 
-// Where the view card's content is, from the window's bounds alone, with no
-// notices under the app bar: Prepare places the scene with it before the
-// frame's view runs, and the view card lays out the same way.
+// Where the view card's content is. Prepare places the scene with it before
+// the interface is laid out, so it must match the view card's layout.
 pub fn view_content(bounds: Rect) -> Rect {
     let top = bounds.y + APP_BAR_HEIGHT + PAGE_PADDING;
     let bottom = bounds.bottom() - STATUS_BAR_HEIGHT - PAGE_PADDING;
@@ -63,8 +49,7 @@ pub fn view(modeler: &Modeler, ui: &mut Ui) -> Tree<Message> {
     view_card(modeler, ui, &mut tree, page);
     right_column(modeler, ui, &mut tree, right);
 
-    // A modal edit: a cover over the whole window takes the pointer from
-    // everything else while it's under way, and hears it every step.
+    // A cover that takes the pointer from everything else during a modal edit.
     if modeler.editor.operation.is_some() {
         tree.add("Operation", ui.bounds(), View::new().cursor(Cursor::Move).every_frame().on_input(Message::Operation));
     }
@@ -219,7 +204,6 @@ fn left_column(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, mut col
     model_card(modeler, ui, tree, column);
 }
 
-// A button for a command, with its shortcut in its tooltip.
 fn command_button(modeler: &Modeler, tree: &mut Tree<Message>, rect: Rect, command: Command, label: &str, icon: Option<Icon>) {
     let mut button = Button::new(label).on_press(Message::Command(command));
     if let Some(icon) = icon {
@@ -327,8 +311,6 @@ fn model_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: Re
     });
 }
 
-// The view: a card whose content the modeler's render fills with the mesh,
-// with what's under way over its top left, and the box being selected.
 fn view_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rect) {
     let subtitle = format!(
         "{} mode · {} tool · {} shader{}{}",
@@ -339,7 +321,6 @@ fn view_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rec
         if modeler.xray { " · X-ray" } else { "" },
     );
     let selecting_box = modeler.editor.selecting_box;
-    // What's under way, at the view's top left.
     let label = match &modeler.editor.operation {
         Some(operation) => Some(format!("{} · {} · {}", operation.name, operation.axis.name(), operation.amount)),
         None => match modeler.editor.tool {
@@ -351,7 +332,6 @@ fn view_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: Rec
     let items = context_items(modeler);
     tree.card(ui, None, rect, Card::new("View").subtitle(subtitle).with_view(), |_, card, area| {
         card.add("View", area.content, View::new().every_frame().on_input(Message::View)).set_context_menu(items);
-        // The box being selected.
         if let Some((a, b)) = selecting_box {
             card.draw(
                 Rect::from_corners(a, b),
@@ -440,8 +420,6 @@ fn paints_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: R
     tree.card(ui, None, rect, Card::new("Paints").subtitle("Each in SimplePaint's settings"), |ui, card, area| {
         let mut form = Form::new(area.content);
 
-        // The paints, of which the one picked is what Paint and new
-        // primitives use.
         let list_rect = form.take(ROW_HEIGHT * PAINT_ROWS);
         let rows = list.rows(ui, "Paints", list_rect);
         card.container(Some("Paints"), list_rect, list, |items| {
@@ -462,7 +440,6 @@ fn paints_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: R
         command_button(modeler, card, remove, Command::RemovePaint, "Remove", Some(Icon::Remove));
         command_button(modeler, card, assign, Command::AssignPaint, "Paint", Some(Icon::Brush));
 
-        // The paint picked: its color, beside its name and its color's field.
         let mut row = form.take(ColorPicker::<Message>::height(PICKER_WIDTH));
         let picker = row.cut_left(PICKER_WIDTH, SPACE_M);
         let color = document.paints[index].color();
@@ -473,7 +450,6 @@ fn paints_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: R
         let hex_row = side.control(card, "Base color");
         card.add("Paint/Hex", hex_row, ColorField::new(color).on_change(|color| Message::Paint(PaintEdit::Color(color))));
 
-        // SimplePaint's other settings.
         let parameters = document.paints[index].parameters;
         type Edit = fn(f64) -> PaintEdit;
         #[allow(clippy::type_complexity)]
@@ -498,7 +474,6 @@ fn paints_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: R
     });
 }
 
-// The dialog that's open, if any.
 fn prompt(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>) {
     let Some(prompt) = modeler.prompt else {
         return;
@@ -572,5 +547,4 @@ fn prompt(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>) {
     }
 }
 
-// The size of the paint list's swatches, for tests.
 pub const SWATCH_SIZE: Size = Size::new(SWATCH, SWATCH);

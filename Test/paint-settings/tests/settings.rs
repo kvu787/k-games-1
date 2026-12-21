@@ -1,7 +1,3 @@
-// Library/paint-settings: materials read from JSON with their defaults,
-// rejected as SimplePaint would, and written back as text that reads the
-// same, nested or not.
-
 use paint_settings::{format, parse, to_value};
 use simple_paint::Parameters;
 
@@ -42,7 +38,6 @@ fn a_missing_member_keeps_its_default_and_a_wrong_one_says_so() {
         let error = parse(&value, &defaults).unwrap_err();
         assert!(error.contains(problem), "{text}: {error}");
     }
-    // A value that SimplePaint rejects is rejected here.
     let value = json::parse(r#"{ "Brightness": 7 }"#).unwrap();
     assert!(parse(&value, &defaults).is_err());
 }

@@ -1,13 +1,5 @@
-// The counting allocator, and the usage that `measure` and `held` make of
-// its counts.
-//
-// The counters are the whole process's, so these tests run without the test
-// harness, one after another on the main thread, where nothing else allocates
-// while they count, but the threads that a test starts itself. Under libtest,
-// other tests run on threads of their own, and its main thread allocates as
-// it starts and finishes them, which the counts would take in. Every
-// allocation goes through `black_box`, so that the optimizer can't drop one
-// whose block is never read.
+// Every allocation goes through `black_box`, so that the optimizer can't drop
+// one whose block is never read.
 
 mod common;
 
@@ -58,12 +50,10 @@ fn a_measurement_is_of_one_run_of_the_work() {
         let block: Vec<u64> = std::hint::black_box(vec![1; 128]);
         std::hint::black_box(&block);
     });
-    // Two warm-up runs that aren't counted, and four that are.
     assert_eq!(runs_done, 6);
     assert_eq!(usage.units, 4.0);
     assert_eq!(usage.allocations, 1.0);
     assert_eq!(usage.bytes, 1024.0);
-    // It frees what it allocates, and never holds more than one at a time.
     assert_eq!(usage.kept, 0);
     assert_eq!(usage.peak, 1024);
 }
@@ -81,11 +71,8 @@ fn what_is_held_is_counted_while_it_is_alive() {
     assert_eq!(counts(), before);
 }
 
-// The counters are the whole process's, so other threads' allocations count
-// too, like those of work that spreads over threads. Each allocation adds to
-// what's held, then raises the peak, so a snapshot between the two would hold
-// more than its peak. Here other threads keep what they allocate, so that each
-// allocation is a new peak, while this one takes snapshots.
+// The other threads keep what they allocate, so that each allocation is a new
+// peak, while this one takes snapshots.
 fn the_peak_is_never_less_than_what_is_held_while_other_threads_allocate() {
     const THREADS: usize = 4;
     const BLOCKS: usize = 200_000;

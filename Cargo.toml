@@ -1,6 +1,3 @@
-# One Cargo workspace for every Rust package in the repo. They share this
-# folder's Cargo.lock and target folder, so the Library crates build once for
-# all of the programs and tests that use them.
 [workspace]
 resolver = "3"
 members = [
@@ -20,6 +17,7 @@ members = [
     "Library/polygon-mesh",
     "Library/present-timing",
     "Library/scan-line",
+    "Library/streamline",
     "Library/shader-compiler",
     "Library/simple-paint",
     "Library/windows-api",
@@ -55,6 +53,7 @@ members = [
     "Test/present-timing",
     "Test/run-lightly",
     "Test/scan-line",
+    "Test/streamline",
     "Test/simple-paint",
     "Test/spinning-car-test-2",
     "Test/ui-showcase",
@@ -62,31 +61,20 @@ members = [
     "Test/windows-api",
 ]
 
-# The license of every package, which each takes with license.workspace = true.
 [workspace.package]
 license = "GPL-3.0-or-later"
 
-# Dependencies that each package takes with workspace = true, so that their
-# versions change in one place.
 [workspace.dependencies]
-# Microsoft's crate under the Windows API bindings, without its proc macros
-# (for implementing COM interfaces in Rust), which nothing here needs.
+# Without its proc macros, which are for implementing COM interfaces.
 windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
-# Writes Library/windows-bindings-raw/src/bindings.rs and
-# Library/gameinput-bindings-raw/src/bindings.rs for this version of
-# windows-core, so upgrade them together, and regenerate the bindings.
+# Writes both libraries' bindings.rs for this version of windows-core, so upgrade
+# them together, and regenerate the bindings.
 windows-bindgen = "0.104.0"
-# Compiles Library/gameinput-bindings-raw's .rdl files to the metadata that
-# Program/generate-gameinput-bindings gives windows-bindgen.
 windows-rdl = "0.102.0"
 
-# Lints for every package, which each takes with [lints] workspace = true.
 [workspace.lints.clippy]
-# Most unsafe functions here are unsafe because they call the Windows API,
-# not for what their callers must do, and the code's comments are //
-# comments, which clippy doesn't read as docs.
+# Most are unsafe because they call the Windows API, not for what their callers must
+# do.
 missing_safety_doc = "allow"
-# windows-bindgen gives Windows' handles, like HWND, HMONITOR and HANDLE, as
-# raw pointers, which Windows checks and never lets its callers dereference,
-# so a function that takes one and hands it to Windows needn't be unsafe.
+# Windows checks its handles, and never lets its callers dereference them.
 not_unsafe_ptr_arg_deref = "allow"

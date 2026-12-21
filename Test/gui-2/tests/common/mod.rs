@@ -1,19 +1,14 @@
-// What the tests share: a sheet of glyphs made up to test how the font finds
-// them, and the font that Library/gui-2's Font/glyphs.aseprite draws and
-// Font/glyphs.txt maps.
+// What the tests share: a made-up sheet of glyphs, and the programs' font.
 
 #![allow(dead_code)]
 
 use aseprite::Canvas;
 use gui_2::drawing::font::{Font, glyphs_path, mapping_path};
 
-// The made-up sheet's mapping: rows of cells of different lengths, like
-// glyphs.txt's, with space's blank cell in the last.
 pub const MAPPING: &str = "0123\nABCDEFGH\n i.!\n";
 
-// Its cells: 3 × 5 pixels, 2 apart, from x = 1, but those from the
-// capitals' E on a pixel further right. Rows 2 apart, from y = 1, but the
-// last a pixel further down.
+// The capitals from E on, and the last row, are a pixel off the others'
+// spacing.
 pub const CELL_WIDTH: u32 = 3;
 pub const CELL_HEIGHT: u32 = 5;
 pub const ROW_TOPS: [u32; 3] = [1, 8, 16];
@@ -22,7 +17,7 @@ pub fn cell_left(row: u32, column: u32) -> u32 {
     1 + column * 5 + u32::from(row == 1 && column >= 4)
 }
 
-// The rows of the mapping, and their characters.
+// Each character's row and column.
 pub fn mapped() -> Vec<(u32, u32, u8)> {
     let mut mapped = Vec::new();
     for (row, line) in MAPPING.lines().enumerate() {
@@ -33,8 +28,7 @@ pub fn mapped() -> Vec<(u32, u32, u8)> {
     mapped
 }
 
-// Each glyph's pixels have an alpha of their own, so that a test can tell
-// which glyph a character got: 1 + row × 10 + column.
+// Tells which glyph a character got.
 pub fn alpha(row: u32, column: u32) -> u8 {
     (1 + row * 10 + column) as u8
 }
@@ -46,9 +40,8 @@ fn set(canvas: &mut Canvas, x: u32, y: u32, pixel: [u8; 4]) {
     canvas.pixels[index] = pixel;
 }
 
-// The made-up sheet's grid layer: each cell's outline, over its glyph's
-// outermost pixels, like glyphs.aseprite's, with a line across it, like its
-// baseline.
+// Each cell's outline, over its glyph's outermost pixels, and a baseline
+// across it, as in glyphs.aseprite.
 pub fn grid() -> Canvas {
     let mut canvas = Canvas::new(45, 25);
     for (row, column, _) in mapped() {
@@ -64,8 +57,6 @@ pub fn grid() -> Canvas {
     canvas
 }
 
-// The made-up sheet's glyphs layer: every glyph fills its cell, but space,
-// which is blank, and i, which is one pixel wide, in its cell's middle.
 pub fn glyphs() -> Canvas {
     let mut canvas = Canvas::new(45, 25);
     for (row, column, character) in mapped() {
@@ -86,8 +77,7 @@ pub fn glyphs() -> Canvas {
     canvas
 }
 
-// The box, which characters without a cell show: the outline of a glyph's
-// whole cell, a row at a time from the top.
+// What characters without a cell show.
 pub fn the_box(font: &Font) -> Vec<u8> {
     let (width, height) = (font.glyph_width, font.glyph_height);
     (0..height).flat_map(|y| (0..width).map(move |x| if x == 0 || y == 0 || x == width - 1 || y == height - 1 { 255 } else { 0 })).collect()
@@ -97,7 +87,6 @@ pub fn sheet_font() -> Font {
     Font::from_sheet(&grid(), &glyphs(), MAPPING).unwrap()
 }
 
-// The font that every program draws its text in.
 pub fn real_font() -> Font {
     Font::load(&glyphs_path(), &mapping_path()).unwrap()
 }

@@ -1,18 +1,3 @@
-// Describes the demo's cards in fixed pixels from what the demo read, with
-// Library/gui-1's widgets and canvases: the app bar, the status bar,
-// and between them three columns of cards. The first has the Gamepad card
-// over the Keyboard and Mouse cards, the second the Latest input event card
-// over the Devices card, and the third the Event log. The demo supports one
-// window setup, borderless fullscreen on a 3840 × 2160 display at 150% scale,
-// 2560 × 1440 logical pixels (see Library/gui-1's README), so the cards have
-// fixed places in logical pixels.
-// The bottom row of cards and the log get what's left of the height.
-//
-// The combo box and the Devices card's rows are the library's widgets, which
-// read the mouse's buttons and motion from GameInput, whose motion moves the
-// library's own pointer. Everything else that the cards show comes from the
-// devices' readings.
-
 use gameinput_bindings_raw::*;
 use gui_1::controls::{
     INFO_BADGE_HEIGHT, LIST_ITEM_BACKPLATE_MARGIN, LIST_ITEM_HEIGHT, SCROLL_BAR_SIZE, SELECTION_PILL_LENGTH, SELECTION_PILL_THICKNESS,
@@ -31,46 +16,31 @@ use crate::demo::Message;
 use crate::devices::{Device, rumble_motor_names};
 use crate::input::{GAMEPAD_BUTTONS, Input, LatestEvent, Listen, MOUSE_BUTTONS, Source};
 
-// The combo box that picks which gamepad the demo listens to. The library
-// names the items of its list "Gamepad/0", "Gamepad/1" and so on.
 pub const GAMEPAD_COMBO_BOX: &str = "Gamepad";
-// The Devices card's list. Its rows are "Devices/0", "Devices/1" and so on,
-// in the card's order, each labeled with its device's label. Two devices can
-// have the same label, so the rows are named by their place.
+// Its rows are named by their place, as two devices can have the same label.
 pub const DEVICE_ROWS: &str = "Devices";
-// The Latest input event card's details, and the Keyboard card's keys, which
-// scroll if they don't fit.
 const LATEST_DETAILS: &str = "Latest";
 const KEY_ROWS: &str = "Keys";
 
-// The widths of the first two columns. The log takes the rest of the page.
 pub const GAMEPAD_COLUMN: f32 = 1000.0;
 pub const LATEST_COLUMN: f32 = 660.0;
-// The stick graphs are square, and the trigger bars as tall.
 pub const STICK_GRAPH: f32 = 400.0;
 const TRIGGER_BAR: f32 = 48.0;
 const GRAPH_GAP: f32 = SPACE_XXL;
 const MOUSE_PAD: f32 = 200.0;
-// A chip for a gamepad's or a mouse's button.
 const CHIP_HEIGHT: f32 = 24.0;
 const CHIP_MIN_WIDTH: f32 = 32.0;
-// A row of the Keyboard card: a keycap with the key's name, then its codes.
 const KEY_ROW: f32 = 28.0;
 const KEY_NAME_COLUMN: f32 = 112.0;
-// Where the values of the Latest input event card's and the Mouse card's
-// fields start.
 const LATEST_LABEL: f32 = 200.0;
 const MOUSE_LABEL: f32 = 104.0;
-// The combo box is as wide as its widest choice, within these.
 const GAMEPAD_COMBO_BOX_MIN_WIDTH: f32 = 200.0;
 const GAMEPAD_COMBO_BOX_MAX_WIDTH: f32 = 420.0;
-// The combo box's choice that listens to no gamepad, as Listen names it.
+// As Listen names it.
 const NO_GAMEPAD: &str = "None";
 // Taller than any card's details, to measure them in.
 const UNBOUNDED: f32 = 100_000.0;
 
-// What the colors mean: the left and right sticks and triggers, and each
-// source of input, from the theme's colors for telling series apart.
 struct Palette {
     left: Color,
     right: Color,
@@ -103,7 +73,6 @@ impl Palette {
     }
 }
 
-// The app bar, the status bar and the cards, from what the demo read.
 pub fn view(ui: &mut Ui, input: &Result<Input, String>) -> Tree<Message> {
     let mut tree = Tree::new();
     let status = status_items(ui, input);
@@ -114,7 +83,6 @@ pub fn view(ui: &mut Ui, input: &Result<Input, String>) -> Tree<Message> {
         Some(status),
     );
     app_bar_status(ui, &mut tree, shell.commands, input.as_ref().is_ok_and(|input| input.focused()));
-    // Without GameInput, a notice says why, and there's nothing to show.
     let Ok(input) = input else {
         return tree;
     };
@@ -132,8 +100,6 @@ pub fn view(ui: &mut Ui, input: &Result<Input, String>) -> Tree<Message> {
     tree
 }
 
-// After the app bar's title: whether the window has focus, which the demo
-// needs to read input, as its source says, and the frame rate.
 fn app_bar_status(ui: &mut Ui, tree: &mut Tree<Message>, mut bar: Rect, focused: bool) {
     let stats = ui.stats();
     let rate = format!("{:.0} frames a second · {:.2} ms a frame", stats.frames_per_second, stats.frame_time);
@@ -152,9 +118,6 @@ fn app_bar_status(ui: &mut Ui, tree: &mut Tree<Message>, mut bar: Rect, focused:
     tree.draw(area, Text::label(status).style(CAPTION));
 }
 
-// The status bar: the shortcuts, the GameInput runtime, how many readings
-// the demo handled, and the display that the window is on. A runtime deep
-// in folders is cut short where it meets the items on the right.
 fn status_items(ui: &Ui, input: &Result<Input, String>) -> Vec<Status> {
     let environment = ui.environment();
     let display = if environment.display.is_empty() {
@@ -181,7 +144,6 @@ fn status_items(ui: &Ui, input: &Result<Input, String>) -> Vec<Status> {
     items
 }
 
-// The GameInput runtime that the demo loaded, and where from.
 fn runtime(input: &Input) -> String {
     match input.runtime() {
         Some(runtime) => {
@@ -194,8 +156,6 @@ fn runtime(input: &Input) -> String {
     }
 }
 
-// How tall the Gamepad card is, and the Latest input event card beside it:
-// as tall as the Gamepad card's contents.
 fn gamepad_height(ui: &mut Ui) -> f32 {
     let labels: Vec<&str> = GAMEPAD_BUTTONS.iter().map(|(_, label)| *label).collect();
     let chips = chips_height(ui, GAMEPAD_COLUMN - CARD_PADDING * 2.0, &labels);
@@ -214,8 +174,6 @@ fn gamepad_height(ui: &mut Ui) -> f32 {
         + CARD_PADDING
 }
 
-// The Gamepad card: a graph for each stick, a bar for each trigger, the raw
-// values, and a chip for each button, which lights up while it's held.
 fn gamepad(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let view = &input.gamepad;
     let state = view.state;
@@ -269,8 +227,6 @@ fn gamepad(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
                 trigger_bar(painter, &theme, left_trigger, state.leftTrigger, colors.left);
                 trigger_bar(painter, &theme, right_trigger, state.rightTrigger, colors.right);
 
-                // The raw values, in Cascadia Mono, so that their digits
-                // stay put.
                 for (column, [x, y]) in [(left, sticks[0]), (right, sticks[1])] {
                     painter.text(Point::new(column.x, values.y), &format!("x {x:+.3}  y {y:+.3}"), MONO, theme.text_primary);
                     let distance = x.hypot(y);
@@ -283,17 +239,11 @@ fn gamepad(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
                 }
             }),
         );
-        // A chip for each button. Those that the gamepad says it lacks are
-        // faint.
         draw_chips(ui, card, content, chips);
         card.draw(status, Text::caption(status_line));
     });
 }
 
-// The combo box in the Gamepad card's header, which shows which gamepad the
-// demo listens to, always a connected one, and lists each connected gamepad,
-// and none, to pick another. After it, a note on what the card shows, if it
-// isn't a gamepad.
 fn gamepad_combo_box(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, header: Rect) {
     let mut choices: Vec<Option<Device>> = input.gamepads().cloned().map(Some).collect();
     choices.push(None);
@@ -328,14 +278,12 @@ fn gamepad_combo_box(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, heade
     tree.draw(area, text);
 }
 
-// A dot in a series' color, and its name.
 fn legend(painter: &mut Painter, theme: &Theme, area: Rect, text: &str, color: Color) {
     painter.circle(Point::new(area.x + 4.0, area.center().y), 4.0, color);
     painter.text_fit(area.pad(Insets::new(SPACE_M, 0.0, 0.0, 0.0)), text, BODY_STRONG, theme.text_primary, Align::Start);
 }
 
-// A stick's position, from -1 to 1 across and up, in a square with rings at
-// its edge, half way, and the dead zone, if it has one.
+// `value` is from -1 to 1 across and up.
 fn stick_graph(painter: &mut Painter, theme: &Theme, area: Rect, value: [f32; 2], dead_zone: f32, color: Color) {
     painter.shape(area, RADIUS_CONTROL, theme.control_alt_fill_secondary, Some(Border::new(theme.control_stroke, 1.0)));
     let center = Point::new(area.center().x.floor(), area.center().y.floor());
@@ -356,8 +304,6 @@ fn stick_graph(painter: &mut Painter, theme: &Theme, area: Rect, value: [f32; 2]
     painter.circle(position, 6.0, color);
 }
 
-// A trigger's value, as a bar that fills its track from the bottom, with a
-// mark at each quarter.
 fn trigger_bar(painter: &mut Painter, theme: &Theme, area: Rect, value: f32, color: Color) {
     painter.shape(area, RADIUS_CONTROL, theme.control_alt_fill_secondary, Some(Border::new(theme.control_stroke, 1.0)));
     for quarter in 1..4 {
@@ -371,7 +317,6 @@ fn trigger_bar(painter: &mut Painter, theme: &Theme, area: Rect, value: f32, col
     }
 }
 
-// A button's chip, which is in the accent color while it's held.
 #[derive(Clone, Copy)]
 struct Chip {
     label: &'static str,
@@ -380,7 +325,6 @@ struct Chip {
     present: bool,
 }
 
-// Where chips go in the area: left to right, in rows that wrap at its width.
 fn chip_rects(ui: &mut Ui, area: Rect, labels: &[&str]) -> Vec<Rect> {
     let (mut x, mut y) = (area.x, area.y);
     let mut rects = Vec::with_capacity(labels.len());
@@ -396,13 +340,12 @@ fn chip_rects(ui: &mut Ui, area: Rect, labels: &[&str]) -> Vec<Rect> {
     rects
 }
 
-// How tall chips with these labels are at a width.
 fn chips_height(ui: &mut Ui, width: f32, labels: &[&str]) -> f32 {
     let rects = chip_rects(ui, Rect::new(0.0, 0.0, width, 0.0), labels);
     rects.last().map_or(0.0, |rect| rect.bottom())
 }
 
-// Draws the chips, and returns how tall they are.
+// Returns how tall they are.
 fn draw_chips(ui: &mut Ui, tree: &mut Tree<Message>, area: Rect, chips: Vec<Chip>) -> f32 {
     let labels: Vec<&str> = chips.iter().map(|chip| chip.label).collect();
     let rects = chip_rects(ui, area, &labels);
@@ -428,8 +371,6 @@ fn draw_chips(ui: &mut Ui, tree: &mut Tree<Message>, area: Rect, chips: Vec<Chip
     height
 }
 
-// The Latest input event card: the newest reading that changed something,
-// described in full. Details that don't fit scroll.
 fn latest(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let time = input.latest.as_ref().map(|event| format!("at {:.6} s", event.time));
     let card = match time {
@@ -454,9 +395,7 @@ fn latest(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     });
 }
 
-// Lays the event's details out from the top of the area, into the tree if
-// one is given, so that they can be measured first. Returns how tall they
-// are.
+// Without a tree, only measures. Returns how tall the details are.
 fn latest_details(ui: &mut Ui, event: &LatestEvent, area: Rect, mut tree: Option<&mut Tree<Message>>) -> f32 {
     let mut rest = area;
 
@@ -499,7 +438,6 @@ fn latest_details(ui: &mut Ui, event: &LatestEvent, area: Rect, mut tree: Option
         tree.draw(title, Text::heading("Changed"));
     }
     for change in &event.changes {
-        // A bullet, and the change after it, which may wrap.
         let text = rest.pad(Insets::new(SPACE_XS + SPACE_M, 0.0, 0.0, 0.0));
         let height = ui.paragraph_height(text.width, change, BODY);
         let row = rest.cut_top(height, SPACE_XS);
@@ -524,9 +462,6 @@ fn latest_details(ui: &mut Ui, event: &LatestEvent, area: Rect, mut tree: Option
     rest.y - area.y
 }
 
-// The Keyboard card: the keys held on the keyboard that last changed them,
-// each with its codes, and the character it types. Keys that don't fit
-// scroll.
 fn keyboard(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let view = &input.keyboard;
     tree.card(ui, None, rect, Card::new("Keyboard").subtitle(&view.label), |ui, card, area| {
@@ -541,8 +476,7 @@ fn keyboard(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
             card.draw(area.top_strip(BODY.line_height), Text::label("None").tertiary());
             return;
         }
-        // The badge is centered on its point, and a count of one digit is
-        // round.
+        // A count of one digit is round.
         let center = Point::new(heading.x + title_width + SPACE_S + INFO_BADGE_HEIGHT / 2.0, heading.center().y);
         card.draw(Rect::from_center(center, Size::square(INFO_BADGE_HEIGHT * 2.0)), Badge::new(view.keys.len().to_string()));
         let height = view.descriptions.len() as f32 * KEY_ROW;
@@ -558,9 +492,6 @@ fn keyboard(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     });
 }
 
-// The Mouse card: the buttons held on the mouse that last changed, its
-// motion and wheel, and a pad that moves with its raw motion, which has no
-// pointer acceleration.
 fn mouse(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let view = &input.mouse;
     let state = view.state;
@@ -613,11 +544,6 @@ fn mouse(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     });
 }
 
-// The Devices card: a list with a row for each connected device, which
-// shows a tooltip of everything known about it while the pointer rests on
-// it, and scrolls if they don't all fit. The gamepad that the Gamepad card
-// shows is in the accent color, with the pill of a selection, and the
-// gamepads that the demo ignores are faint.
 fn devices(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let count = format!("{} connected", input.devices.len());
     tree.card(ui, None, rect, Card::new("Devices").subtitle(count), |ui, card, area| {
@@ -639,8 +565,6 @@ fn devices(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     });
 }
 
-// A device's row in the list: an icon for what it is, its label, and its
-// family and kinds of input, in its content area.
 fn device_row(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, device: &Device, row: Rect, content: Rect) {
     let theme = ui.theme();
     let listened = input.gamepad.device == Some(device.id);
@@ -660,8 +584,7 @@ fn device_row(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, device: &Dev
     }
 
     if listened {
-        // The list's selection pill, on its row's backplate, though the
-        // combo box picks the gamepad, and not the list.
+        // The list's selection pill, though the combo box picks the gamepad.
         let plate = row.pad(LIST_ITEM_BACKPLATE_MARGIN);
         let pill = Rect::new(plate.x, plate.center().y - SELECTION_PILL_LENGTH / 2.0, SELECTION_PILL_THICKNESS, SELECTION_PILL_LENGTH);
         let accent = theme.accent;
@@ -696,13 +619,9 @@ fn source_icon(source: Source) -> Icon {
     }
 }
 
-// How wide a device's tooltip may be, so that its every detail fits in the
-// window's height.
+// Wide enough for every detail to fit in the window's height.
 pub const DEVICE_TOOLTIP_WIDTH: f32 = 720.0;
 
-// Everything that GameInput and Windows say about a device, in a tooltip on
-// its row, in three parts: what GameInput says, Windows' node for it, and
-// what that's connected through. Long values, like the device's path, wrap.
 fn device_tooltip(device: &Device) -> Tooltip {
     let mut lines = vec![TooltipLine::heading(&device.label)];
     for section in device.details() {
@@ -718,8 +637,6 @@ fn device_tooltip(device: &Device) -> Tooltip {
     }
 }
 
-// The Event log card: everything above as it happens, newest first, in
-// Cascadia Mono, so that its columns line up: when, where from, and what.
 fn log(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
     let entries: Vec<(String, usize, usize, Source)> = input
         .log
@@ -743,8 +660,6 @@ fn log(ui: &mut Ui, tree: &mut Tree<Message>, input: &Input, rect: Rect) {
                         break;
                     }
                     let row = area.cut_top(MONO.line_height, 0.0);
-                    // The time and the source, then what happened, cut short
-                    // to fit.
                     let lead = painter.measure(&line[..*text_at], MONO).width;
                     let text = painter.fit(&line[*text_at..], MONO, (row.width - lead).max(0.0)).into_owned();
                     let spans = [

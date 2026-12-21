@@ -1,9 +1,5 @@
-// Finding a refresh's edges in scan line readings, and the times between
-// refreshes, with made-up readings.
-
 use scan_line::{Edge, Edges, Event, Position, Reading, refresh_intervals};
 
-// A reading that took no time.
 fn reading(time: i64, line: u32, vertical_blank: bool) -> Reading {
     Reading {
         start: time,
@@ -52,8 +48,7 @@ fn an_edge_is_anywhere_from_the_first_reading_s_start_to_the_second_s_end() {
         position: Position { line, vertical_blank },
     };
     edges.push(slow(100, 104, 1439, false));
-    // Windows held up this read, which could have read the scan line as
-    // early as at 106.
+    // Windows held up this read, which could have been as early as at 106.
     assert_eq!(edges.push(slow(106, 400, 1442, true)), vec![event(Edge::BlankStart, 250, 150)]);
     assert_eq!(edges.push(slow(402, 405, 0, false)), vec![event(Edge::FirstLine, 255, 150)]);
 }
@@ -77,7 +72,7 @@ fn refresh_intervals_are_between_first_lines_known_well_enough() {
         event(Edge::FirstLine, 83_333, 1),
         event(Edge::BlankStart, 162_000, 1),
         event(Edge::FirstLine, 166_666, 1),
-        // Too uncertain, so neither interval that it ends or starts counts.
+        // Too uncertain, so neither interval beside it counts.
         event(Edge::FirstLine, 270_000, 500),
         event(Edge::FirstLine, 370_000, 2),
         event(Edge::FirstLine, 470_000, 2),

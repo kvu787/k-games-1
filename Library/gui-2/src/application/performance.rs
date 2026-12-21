@@ -1,19 +1,6 @@
-// What the PerfBar along the top of every program's window measures:
-// how fast frames come, and the input latency, from when GameInput got each
-// reading that a frame took to when the display took that frame, both on the
-// performance counter's clock:
-//
-// - input: the GameInput reading's time, when Windows got the device's report.
-// - screen: when the display took the frame, from Windows' own events about
-//   presents (Library/present-timing), as PresentMon times it.
-//
-// Each reading's input latency is a sample. The samples are kept, those that
-// reached the screen a second ago or longer are dropped, and the PerfBar
-// shows the mean of the rest. Every reading that a frame took counts, of every
-// kind alike, so a mouse that reports 8000 times a second as it moves gives
-// 8000 samples a second. A frame that never reaches the screen, like one that
-// a newer frame replaced, passes its readings on to the next frame that does,
-// as that's when they first show.
+// What the PerfBar shows: the frame rate, and the input latency, from when
+// GameInput got each reading that a frame took to when the display took the
+// first frame that shows it, both on the performance counter's clock.
 
 use std::collections::VecDeque;
 
@@ -21,53 +8,44 @@ use present_timing::{Present, PresentMode, PresentTiming, StartError};
 
 use crate::platform::clock;
 
-// The stats are of this many seconds before now.
+// How far back the stats look.
 pub const WINDOW_SECONDS: f64 = 1.0;
-// How late Windows' events about presents can come: PresentTiming has ETW
-// hand them over every 8 ms, each 7 to 52 ms after it happened, as measured,
-// but without that, ETW's flush timer hands them over once a second, each 1
-// to 2 seconds after. So a frame waits this long for its present's before
-// it's taken as lost, and the readings of a frame that never reached the
-// screen wait this long for a frame that does.
+// How late Windows' events about presents can come: ETW's flush timer can hand
+// them over 1 to 2 seconds late. After this, a frame's present is taken as
+// lost, and so are readings that no frame has shown.
 const LATE_SECONDS: f64 = 5.0;
 // How far before its Present call's start a frame's own present time can be,
 // to be the same present.
 const MATCH_SECONDS: f64 = 0.005;
 
-// A frame that the main loop presented.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
-    // When each reading that the frame took came: none if it took none.
+    // The times of the readings that the frame took, in the counter's ticks.
     pub inputs: Vec<i64>,
     // Right before the frame's Present call.
     pub present: i64,
 }
 
-// One reading's input latency.
+// One reading's input latency, in the counter's ticks.
 struct Sample {
-    // When the display took the frame that showed the reading, and the
-    // latency, as the counter's ticks.
+    // When the display took the frame that showed the reading.
     screen: i64,
     latency: i64,
 }
 
-// What the PerfBar says about input latency.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum LatencyState {
-    // Before the first frame's present is known.
     #[default]
     Starting,
-    // Why the presents' times aren't known, like in a scripted run.
+    // Why there's none.
     Unavailable(String),
     Measuring,
 }
 
-// What the PerfBar shows, which changes every frame (see
-// widgets/shell.rs for its words).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
     pub frames_per_second: f64,
-    // Milliseconds, the mean.
+    // In milliseconds.
     pub frame_time: f64,
     pub latency: LatencyState,
     // The input latency's samples, and their mean, in milliseconds.
@@ -79,18 +57,16 @@ pub struct Summary {
     pub immediate: bool,
 }
 
-// Where the presents' fates come from.
 enum Source {
     Timing(PresentTiming),
-    // From `known`, like a test's.
+    // By `known`, in tests.
     Given,
-    // Nowhere, and why.
     Unavailable(String),
 }
 
 pub struct Performance {
     source: Source,
-    // The frames' start times on the frames' clock, in seconds.
+    // The frames' start times, in seconds.
     frame_times: VecDeque<f64>,
     // Frames whose presents aren't known yet, oldest first.
     presented: VecDeque<Frame>,
@@ -98,8 +74,7 @@ pub struct Performance {
     // the next frame that does.
     carried: Vec<i64>,
     samples: VecDeque<Sample>,
-    // The samples' latencies added up, as they come and go, so that their
-    // mean doesn't add them all up again every frame.
+    // The sum of the samples' latencies.
     total: i64,
     mode: PresentMode,
     immediate: bool,
@@ -108,8 +83,6 @@ pub struct Performance {
 }
 
 impl Performance {
-    // Input latency for the process's presents, from an ETW session named
-    // after the program.
     pub fn measure(name: &str) -> Performance {
         let source = match PresentTiming::start(name, std::process::id()) {
             Ok(timing) => Source::Timing(timing),
@@ -119,12 +92,11 @@ impl Performance {
         Performance::new(source)
     }
 
-    // Without input latency, saying why, like in a scripted run.
     pub fn without_latency(reason: &str) -> Performance {
         Performance::new(Source::Unavailable(reason.to_string()))
     }
 
-    // Input latency for presents that `known` gives, like a test's.
+    // For tests, which say what's known about the presents with `known`.
     pub fn given() -> Performance {
         Performance::new(Source::Given)
     }
@@ -144,7 +116,6 @@ impl Performance {
         }
     }
 
-    // A frame starts, at a time on the frames' clock, in seconds.
     pub fn frame_started(&mut self, time: f64) {
         self.frame_times.push_back(time);
         while self.frame_times.front().is_some_and(|start| *start < time - WINDOW_SECONDS) {
@@ -152,41 +123,33 @@ impl Performance {
         }
     }
 
-    // The main loop presented a frame.
     pub fn presented(&mut self, frame: Frame) {
         if !matches!(self.source, Source::Unavailable(_)) {
             self.presented.push_back(frame);
         }
     }
 
-    // Presents whose fates are known, in the order they started.
+    // `presents` are in the order they started.
     pub fn known(&mut self, presents: Vec<Present>) {
         for present in presents {
             self.present(present);
         }
     }
 
-    // Takes what's known about presents, and works out what the PerfBar
-    // says, once a frame.
     pub fn update(&mut self) {
         self.update_at(clock::now());
     }
 
-    // As `update`, with the counter now given, in ticks, like a benchmark's,
-    // whose made-up frames come faster than the counter goes.
     pub fn update_at(&mut self, now: i64) {
         if let Source::Timing(timing) = &mut self.source {
             let presents = timing.take();
             self.known(presents);
         }
         let late = now - (LATE_SECONDS * clock::frequency() as f64) as i64;
-        // Frames whose presents never came, like if ETW lost an event, and
-        // readings that no frame has shown since.
         while self.presented.front().is_some_and(|frame| frame.present < late) {
             self.presented.pop_front();
         }
         self.carried.retain(|input| *input >= late);
-        // What reached the screen WINDOW_SECONDS ago or longer.
         let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
         while let Some(sample) = self.samples.pop_front_if(|sample| sample.screen <= oldest) {
             self.total -= sample.latency;
@@ -198,25 +161,19 @@ impl Performance {
         &self.summary
     }
 
-    // A present whose fate is known: which frame it was, and if it reached
-    // the screen, a sample for each of its readings, and for those of the
-    // frames before it that didn't.
     fn present(&mut self, present: Present) {
         let slack = (MATCH_SECONDS * clock::frequency() as f64) as i64;
-        // Frames before this present that no present came for.
+        // Frames that no present came for.
         while self.presented.front().is_some_and(|frame| frame.present < present.start - slack) {
             self.presented.pop_front();
         }
-        // And those before the last frame whose Present call came before
-        // this present, which is that frame's: a frame's present starts in
-        // its call, before the next frame's. Without this, at more than a
-        // frame in MATCH_SECONDS, a frame that no present came for, like
-        // the first, would take the next frame's present, and so on.
+        // At more than a frame in MATCH_SECONDS, one could still be in front,
+        // and would take the next frame's present. A frame's present starts in
+        // its call, before the next frame's call.
         while self.presented.get(1).is_some_and(|next| next.present <= present.start) {
             self.presented.pop_front();
         }
-        // The present's frame, unless the oldest frame left called Present
-        // after the present started, when it isn't one of the main loop's.
+        // None if the present isn't one of the main loop's.
         let Some(frame) = self.presented.pop_front_if(|frame| frame.present <= present.start) else {
             return;
         };

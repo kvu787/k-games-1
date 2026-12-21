@@ -1,20 +1,5 @@
-// KGames' user interface library, for Win32, Direct3D 12 and DirectWrite,
-// after Microsoft's Fluent 2 design system as WinUI 3 implements it on
-// Windows 11, with WinUI 3's own values. See README.md.
-//
-// - application: what a program is, its settings, the main loop, and its
-//   PerfBar's stats.
-// - platform: the window, Windows' cursor, the clock, and GameInput's
-//   devices.
-// - input: keys, buttons and the gamepad, and a frame's input from GameInput,
-//   in steps.
-// - design: Fluent's theme, tokens and icons, and WinUI's controls' sizes.
-// - drawing: geometry, the painter, text, and the GPU renderer.
-// - core: a frame, in steps: the view's tree, its widgets' targets, each
-//   step's input on the tree the step before left, the messages, focus,
-//   popups and tooltips.
-// - widgets: WinUI's controls, cards, and the page's bars.
-// - testing: scripts, and running a program without a window.
+// KGames' user interface library, after Fluent 2 as WinUI 3 implements it.
+// See README.md.
 
 mod application {
     pub mod performance;
@@ -90,10 +75,7 @@ pub mod testing {
     pub mod script;
 }
 
-// The design system, as the README names it: `tokens` and `controls`.
 pub use design::{controls, tokens};
-// The clock that input, frames and the screen's flips are timed on, and the
-// stats with the input latency that every program's PerfBar shows.
 pub use application::performance;
 pub use platform::clock;
 
@@ -139,7 +121,6 @@ pub use widgets::text_box::TextBox;
 pub use widgets::toggles::{CheckBox, RadioButton, RadioGroup, ToggleSwitch};
 pub use widgets::widget::{Elevation, Reaction, StateColors};
 
-// The crates that programs use with the interface, so that they share them.
 pub use game_input;
 pub use gameinput_bindings_raw;
 pub use graphics;

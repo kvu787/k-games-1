@@ -1,26 +1,11 @@
-// A scene's track: the curves of its edges, where the car starts, and its
-// colors. The road's curve is its outer edge, and each island's curve is
-// the edge of a patch of ground inside the road, which isn't road. Their
-// shape, from the curves, is what the car mustn't touch, and ground.rs makes
-// the road, its barriers and the start line from it.
-//
-//     "Track": {
-//       "Start": { "Position": [94.5, -48.5], "Heading": -104.3 },
-//       "Colors": { "Road": "#81858B", "Barriers": ["#F61E22", "#F6FCFF"] },
-//       "BarrierWidth": 1.5,
-//       "BarrierLength": 15,
-//       "Road": [[-94.6, 36.1], ...],
-//       "Islands": [[[-79.7, 21.4], ...], ...]
-//     }
-
 use json::Value;
 
 use crate::collision::{Edges, meet};
 use crate::curve;
 use crate::files::{self, Color};
 
-// Where a car starts, or a thing is put: its place on the ground, and which
-// way it faces, in degrees from +Z toward +X.
+// Where a car or a thing is on the ground. Its heading is in degrees from +Z
+// toward +X.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     pub position: [f64; 2],
@@ -32,7 +17,6 @@ impl Pose {
         self.heading.to_radians()
     }
 
-    // The way it faces, on the ground.
     pub fn ahead(&self) -> [f64; 2] {
         let (sin, cos) = self.radians().sin_cos();
         [sin, cos]
@@ -58,25 +42,20 @@ pub struct Track {
     pub islands: Vec<Vec<[f64; 2]>>,
     pub start: Pose,
     pub road_color: Color,
-    // The barriers alternate between these.
     pub barrier_colors: [Color; 2],
-    // How wide the barriers are, on the ground beside each edge, and about
-    // how long each one is.
     pub barrier_width: f64,
     pub barrier_length: f64,
 }
 
-// How far ahead of the car's start the start line is, and how deep it is
-// along the road.
+// From the car's start, in units.
 pub const START_LINE_AHEAD: f64 = 4.25;
 pub const START_LINE_DEPTH: f64 = 1.5;
-// How wide the start line is where it can't find the road's edges.
+// For where it can't find the road's edges.
 const START_LINE_WIDTH: f64 = 10.0;
 
-const MEMBERS: [&str; 7] = ["Start", "Colors", "BarrierWidth", "BarrierLength", "Road", "Islands", ""];
+const MEMBERS: [&str; 6] = ["Start", "Colors", "BarrierWidth", "BarrierLength", "Road", "Islands"];
 
 impl Track {
-    // A track with a round road and no islands, around the origin.
     pub fn round() -> Track {
         Track {
             road: curve::circle([0.0, 0.0], 40.0, 12),
@@ -93,7 +72,7 @@ impl Track {
     }
 
     pub fn parse(value: &Value) -> Result<Track, String> {
-        files::only(value, &MEMBERS[..6], "the track")?;
+        files::only(value, &MEMBERS, "the track")?;
         let member = |name: &str| files::member(value, name, "Track.");
         let colors = member("Colors")?;
         files::only(colors, &["Road", "Barriers"], "Track.Colors")?;
@@ -143,7 +122,7 @@ impl Track {
         ])
     }
 
-    // Every curve, the road's first, then the islands', by index.
+    // The road's first, then the islands', by index.
     pub fn curves(&self) -> impl Iterator<Item = &Vec<[f64; 2]>> {
         std::iter::once(&self.road).chain(&self.islands)
     }
@@ -159,7 +138,7 @@ impl Track {
         outlines.extend(islands.iter().map(Vec::as_slice));
         let edges = Edges::new(&outlines);
         let start_line = start_line(&outlines, &self.start);
-        let problems = problems(&road, &islands, &self.start, &edges);
+        let problems = problems(&road, &islands, &self.start);
         Shape {
             road,
             islands,
@@ -170,17 +149,13 @@ impl Track {
     }
 }
 
-// The start line, across the road ahead of the start.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StartLine {
     pub center: [f64; 2],
-    // Across the road, and along it.
     pub width: f64,
     pub depth: f64,
 }
 
-// What a track's curves make: the outlines of its road and its islands,
-// their edges, the start line, and what's wrong with them, if anything.
 pub struct Shape {
     pub road: Vec<[f64; 2]>,
     pub islands: Vec<Vec<[f64; 2]>>,
@@ -189,8 +164,7 @@ pub struct Shape {
     pub problems: Vec<String>,
 }
 
-// The start line goes across the road from edge to edge, START_LINE_AHEAD of
-// the start: as far as the nearest edge on either side of its middle.
+// From edge to edge of the road, START_LINE_AHEAD of the start.
 fn start_line(outlines: &[&[[f64; 2]]], start: &Pose) -> StartLine {
     let [sin, cos] = start.ahead();
     let center = [
@@ -215,8 +189,6 @@ fn start_line(outlines: &[&[[f64; 2]]], start: &Pose) -> StartLine {
         (Some(left), Some(right)) => left + right,
         _ => START_LINE_WIDTH,
     };
-    // The middle moves to halfway between the edges, so the line spans the
-    // road.
     let shift = match (reach(1.0), reach(-1.0)) {
         (Some(left), Some(right)) => (left - right) / 2.0,
         _ => 0.0,
@@ -228,8 +200,7 @@ fn start_line(outlines: &[&[[f64; 2]]], start: &Pose) -> StartLine {
     }
 }
 
-// How far along from `from` to `to` the segment a to b crosses it, in units,
-// if it does.
+// How far along `from` to `to` the segment a to b crosses it, in units.
 fn crossing(from: [f64; 2], to: [f64; 2], a: [f64; 2], b: [f64; 2]) -> Option<f64> {
     let direction = [to[0] - from[0], to[1] - from[1]];
     let edge = [b[0] - a[0], b[1] - a[1]];
@@ -243,8 +214,7 @@ fn crossing(from: [f64; 2], to: [f64; 2], a: [f64; 2], b: [f64; 2]) -> Option<f6
     ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s)).then(|| t * direction[0].hypot(direction[1]))
 }
 
-// Whether a point is inside an outline, by how many of its edges a line
-// from it toward +X crosses.
+// An odd number of edges cross a line from an inside point toward +X.
 pub fn inside(outline: &[[f64; 2]], [x, z]: [f64; 2]) -> bool {
     let mut inside = false;
     for (index, &a) in outline.iter().enumerate() {
@@ -256,10 +226,7 @@ pub fn inside(outline: &[[f64; 2]], [x, z]: [f64; 2]) -> bool {
     inside
 }
 
-// What's wrong with a track's shape, for the track builder to say: edges
-// that cross, islands outside the road or inside each other, and a start
-// that isn't on the road.
-fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose, edges: &Edges) -> Vec<String> {
+fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose) -> Vec<String> {
     let mut problems = Vec::new();
     let mut outlines: Vec<(&str, usize, &[[f64; 2]])> = vec![("The road", 0, road)];
     outlines.extend(islands.iter().enumerate().map(|(index, island)| ("Island", index + 1, island.as_slice())));
@@ -282,9 +249,8 @@ fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose, edges: &
             problems.push(format!("{} is outside the road", name(island)));
         }
     }
-    // An island is inside another if its first point is, whichever of the
-    // two comes first in the list. One point only decides it where their
-    // edges don't cross, which is a problem of its own, above.
+    // One point decides whether an island is inside another where their edges
+    // don't cross, which is a problem of its own.
     for outer in &outlines[1..] {
         for inner in &outlines[1..] {
             if inner.1 != outer.1 && inside(outer.2, inner.2[0]) {
@@ -296,12 +262,11 @@ fn problems(road: &[[f64; 2]], islands: &[Vec<[f64; 2]>], start: &Pose, edges: &
     if !on_road {
         problems.push("The start isn't on the road".to_string());
     }
-    let _ = edges;
     problems
 }
 
-// Whether two outlines' edges cross, or, for one outline, whether edges that
-// aren't next to each other do.
+// `same` is for one outline, whose edges that are next to each other don't
+// count.
 fn crosses(a: &[[f64; 2]], b: &[[f64; 2]], same: bool) -> bool {
     let segment = |outline: &[[f64; 2]], index: usize| [outline[index], outline[(index + 1) % outline.len()]];
     for i in 0..a.len() {

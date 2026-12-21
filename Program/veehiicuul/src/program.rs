@@ -1,29 +1,7 @@
-// The game as a Program, which Library/gui-1's main loop runs. Tabs
-// in the app bar go between playing and the editors, which make the game's
-// scenes and vehicles:
+// The tabs, undo, saving, and Play's card.
 //
-// | Tab      | What it does                                                         |
-// | -------- | -------------------------------------------------------------------- |
-// | Play     | Drives the current scene's track, with a card over the bottom left   |
-// |          | corner that says what's going on and what the controls do            |
-// | Scene    | Arranges decorations and parked vehicles, and sets the background,   |
-// |          | the camera, and models' paint                                        |
-// | Terrain  | Paints the hexel terrain                                             |
-// | Track    | Builds the track from curves, which make the road and its barriers   |
-// | Vehicles | Edits the vehicles, their footprints, and their paint                |
-//
-// After the tabs: in the editors, whether their view is at the game's
-// angle, and at the right, the scene to play and edit, a new scene, undo,
-// redo, and save, which writes the files that changed. The status bar says
-// whether there are changes to save. drawing.rs draws the 3D view under all
-// of it, over the whole window.
-//
-// Each step of a frame's input becomes messages: the view's pointer and the
-// cards' controls from the widgets, then the shortcuts, a Tick, which moves
-// the game's clock in the frame's last step and in Play drives the car by
-// it, and last Prepare, which commits a change when the button is up and
-// rebuilds what the 3D view shows. The frame then draws from the state they
-// made, so nothing shows a frame late.
+// Each step of a frame's input ends with a Tick, then a Prepare, so that the
+// frame draws what the step's other messages made.
 
 use std::path::{Path, PathBuf};
 
@@ -58,15 +36,11 @@ pub const SCENE: usize = 1;
 pub const TERRAIN: usize = 2;
 pub const TRACK: usize = 3;
 pub const VEHICLES: usize = 4;
-// How many changes undo goes back.
 const HISTORY: usize = 200;
-// How wide the app bar's combo box of scenes is.
 const SCENE_WIDTH: f32 = 200.0;
 
-// What a frame's input means to the game.
 #[derive(Clone, Debug)]
 pub enum Message {
-    // The app bar: a tab, and the commands at its right.
     Mode(usize),
     Save,
     Undo,
@@ -74,64 +48,47 @@ pub enum Message {
     NewScene,
     GoScene(usize),
     GameAngle(bool),
-    // The pointer in the view, with whether Space pans, which the mode
-    // routes: the game's zoom, or an editor's viewport and tool.
+    // `space` is whether Space is down, so that a drag pans.
     View { input: ViewInput, space: bool },
-    // The editors' cards.
     Scene(SceneMsg),
     Terrain(TerrainMsg),
     Track(TrackMsg),
     Vehicle(VehicleMsg),
-    // Once a step of a frame's input: the game's clock moves on to the
-    // frame's time in the frame's last step, the one with its delta, and in
-    // Play, the controls drive the car by it.
     Tick(Controls),
-    // Once a step, after everything else in it: keeps the game in the
-    // document, commits a change once the button is up, shapes the track,
-    // and rebuilds what the 3D view shows, so that the next step's input
-    // finds them as the steps before left them.
+    // Commits a change once the button is up, and rebuilds what the 3D view
+    // shows, so that the next step's input finds it.
     Prepare,
 }
 
 pub struct Veehiicuul {
     pub game: Game,
     pub mode: usize,
-    // The view that the scene, terrain and track editors share.
+    // The scene, terrain and track editors share it.
     pub viewport: Viewport,
     pub scene_editor: SceneEditor,
     pub terrain_editor: TerrainEditor,
     pub track_editor: TrackEditor,
     pub vehicle_editor: VehicleEditor,
-    // The document before each change, and after each undone one, and the
-    // document as of the last change.
+    // `committed` is the document as of the last change.
     undo: Vec<Document>,
     redo: Vec<Document>,
     committed: Document,
-    // The document as of the last save, or as it was loaded.
     pub saved: Document,
-    // Whether the document differed from `saved` as the frame's messages
-    // ended, for the bars.
+    // As of the end of the frame's messages.
     unsaved_now: bool,
-    // The wheel's notches over Play's view in this step, for its Tick.
+    // The wheel's over Play's view, for the step's Tick.
     pending_notches: f64,
-    // The game's clock: the last frame's time in a frame's steps before its
-    // last, and the frame's time from its last step's Tick, the step that has
-    // the frame's delta, so that the game moves once a frame, by the frame's
-    // delta, after the frame's input.
+    // The frame's time, from its last step on, and the last frame's until then,
+    // so that the car moves once a frame, after the frame's input.
     clock: f64,
-    // Where Save writes: the game's folder, or a script's output folder.
     save_folder: PathBuf,
-    // What the last save, or anything else, said.
     pub status: String,
-    // What draws the 3D view, once prepare made it. Tests do without.
     drawing: Option<Drawing>,
-    // What the frame's 3D view shows.
     eye: Eye,
     instances: Vec<Instance>,
 }
 
 impl Veehiicuul {
-    // The game, saving to `save_folder`.
     pub fn new(game: Game, save_folder: PathBuf) -> Veehiicuul {
         let scene = game.current_scene();
         let viewport = Viewport::new(scene.camera_center, scene.camera_height);
@@ -158,10 +115,8 @@ impl Veehiicuul {
         }
     }
 
-    // The game as it starts: with its settings, from the files in its
-    // folder, saving to the data folder, which is its folder, or a script's
-    // output folder, so that a scripted run leaves the game's files alone.
-    // Settings that name what isn't there make notices.
+    // A script's data folder is its output folder, so that a scripted run
+    // leaves the game's files alone.
     pub fn start(startup: &mut Startup) -> Result<Veehiicuul, String> {
         let settings = GameSettings::read(&mut startup.settings);
         let mut notices = Vec::new();
@@ -176,7 +131,6 @@ impl Veehiicuul {
         self.game.document != self.saved
     }
 
-    // Keeps the document as of now, for undo, if it changed.
     fn commit(&mut self) {
         if self.game.document != self.committed {
             let before = std::mem::replace(&mut self.committed, self.game.document.clone());
@@ -196,10 +150,8 @@ impl Veehiicuul {
         !self.redo.is_empty()
     }
 
-    // Undo and redo switch to the scene or the vehicle that they bring back,
-    // if it's another, as the game's clock has it, end the track editor's
-    // drag, which was of the document they replace, and put the vehicle's
-    // name that they bring back in its field, even while it's typed in.
+    // The document that comes back is another one, so the track editor's drag
+    // ends, and the vehicle's name goes in its field even while it's typed in.
     pub fn undo(&mut self) {
         self.commit();
         if let Some(before) = self.undo.pop() {
@@ -221,8 +173,8 @@ impl Veehiicuul {
         }
     }
 
-    // Writes the files that changed since the last save, and deletes the
-    // files of scenes the document no longer has, like an undone new scene.
+    // Also deletes the files of scenes the document no longer has, like an
+    // undone new scene.
     pub fn save(&mut self) {
         let changed = self.game.document.changed_files(&self.saved);
         let removed = self.game.document.removed_files(&self.saved);
@@ -267,9 +219,7 @@ impl Veehiicuul {
         self.game.go_to_scene(self.game.document.scenes.len() - 1, seconds);
     }
 
-    // Goes to a tab. Going to Play puts the car at the start, and the camera
-    // at its own height, which the Scene tab may have changed, and starts the
-    // game's clock again, which doesn't run in the editors.
+    // The game's clock doesn't run in the editors.
     pub fn go_to(&mut self, mode: usize, seconds: f64) {
         self.mode = mode;
         self.game.keep_in_document();
@@ -280,9 +230,6 @@ impl Veehiicuul {
         }
     }
 
-    // The pointer in the view: in Play, the wheel zooms, through the frame's
-    // Tick, and in the editors, the viewport pans and zooms and the tool
-    // edits.
     fn view_input(&mut self, input: ViewInput, space: bool, ctx: &Context<Message>) {
         let size = [ctx.size().width, ctx.size().height];
         let scene = self.game.scene;
@@ -307,16 +254,11 @@ impl Veehiicuul {
         }
     }
 
-    // The app bar's commands: the tabs, in the editors whether their view is
-    // at the game's angle, and at its right end, the scene and the commands.
     fn commands(&self, ui: &mut Ui, tree: &mut Tree<Message>, mut bar: Rect) {
-        // The tabs take the bar's whole height, so that their text is in
-        // its middle, with their pills under it.
         let tabs = bar.cut_left(SelectorBar::<Message>::width(ui, &MODES), SPACE_XXL);
         let tabs = Rect::new(tabs.x, ui.content_top(), tabs.width, APP_BAR_HEIGHT);
         tree.add("Mode", tabs, SelectorBar::new(self.mode, &MODES).on_select(Message::Mode));
 
-        // From the right end: save, redo and undo, then the scene.
         let save = Button::new("Save").icon(Icon::Save).on_press(Message::Save);
         let save = if self.unsaved_now { save.accent() } else { save };
         let undo = Button::new("Undo").icon(Icon::Undo).on_press(Message::Undo);
@@ -352,8 +294,6 @@ impl Veehiicuul {
         }
     }
 
-    // The status bar: the shortcuts, what the last save said, and whether
-    // there are changes to save.
     fn status_items(&self) -> Vec<Status> {
         let mut items = vec![
             Status::shortcut("Ctrl+S", "Save"),
@@ -379,9 +319,6 @@ impl Veehiicuul {
         items
     }
 
-    // What the 3D view shows: the scene's decorations and parked vehicles,
-    // and the car, where it is in Play, and at the start in the editors, or
-    // in Vehicles, the vehicle alone.
     fn build_view(&mut self) {
         let game = &self.game;
         let document = &game.document;
@@ -517,8 +454,7 @@ impl Program for Veehiicuul {
             Message::Prepare => {
                 self.pending_notches = 0.0;
                 self.game.keep_in_document();
-                // A pick that's gone, like after an undo, even during a drag,
-                // and the track's and the terrain's choices the same way.
+                // Undo can take away what's picked, even during a drag.
                 self.scene_editor.keep_picked(&self.game.document, self.game.scene);
                 let current = &self.game.document.scenes[self.game.scene];
                 self.track_editor.curve = self.track_editor.curve.min(current.track.islands.len());
@@ -526,12 +462,10 @@ impl Program for Veehiicuul {
                 if !ctx.is_focused("Vehicles/Name") {
                     self.vehicle_editor.sync_name(&self.game.document, self.game.vehicle);
                 }
-                // What's under the pointer in the editors' views, in the
-                // document as the step's edits left it.
                 let size = [ctx.size().width, ctx.size().height];
                 self.track_editor.hover(&current.track, self.viewport.eye, size);
                 self.vehicle_editor.hover(&self.game.document, self.game.vehicle, size);
-                // A drag is one change, as of when it's let go of.
+                // A drag is one change.
                 if !ctx.input().button_down(MouseButton::Left) {
                     self.commit();
                 }
@@ -544,8 +478,7 @@ impl Program for Veehiicuul {
 
     fn view(&self, ui: &mut Ui) -> Tree<Message> {
         let mut tree = Tree::new();
-        // The view first, under everything: the bars, the notices and the
-        // cards cover it.
+        // First, so that the bars, the notices and the cards cover it.
         let view = editing::view_area(ui);
         match self.mode {
             PLAY => {
@@ -597,7 +530,6 @@ impl Program for Veehiicuul {
             return Ok(());
         };
         let scene = self.game.current_scene();
-        // The Vehicles tab shows its vehicle on the theme's background.
         let (background, ground) = if self.mode == VEHICLES {
             (None, None)
         } else {
@@ -636,9 +568,8 @@ impl Program for Veehiicuul {
     }
 }
 
-// What each control does in Play, with the gamepad's buttons, then the
-// keyboard's keys, each on a keycap. A "+" joins keys that go together, like
-// a shortcut's.
+// What each does, with the gamepad, then with the keyboard. A "+" joins keys
+// that go together.
 const CONTROLS: [(&str, &[&str], &[&str]); 9] = [
     ("Drive", &["Right stick"], &["Arrows", "WASD"]),
     ("Brake", &["LT"], &["Space"]),
@@ -650,17 +581,11 @@ const CONTROLS: [(&str, &[&str], &[&str]); 9] = [
     ("Zoom back", &["Y"], &["Home"]),
     ("Hide this", &["View"], &["F2"]),
 ];
-// The label column's width in the card, the gap before the keyboard's
-// column, and a row of keycaps' height.
 const LABEL_WIDTH: f32 = 136.0;
 const COLUMN_GAP: f32 = SPACE_XL;
 const KEYCAP_ROW: f32 = 28.0;
-// The gap between the card's lines of what's going on.
 const LINE_GAP: f32 = SPACE_XS;
 
-// How wide the keycaps of the ways to do something are, a small space apart.
-// Each way is a key, or keys that go together, like "RB+Left stick", which
-// Keycaps joins.
 fn ways_width(ui: &mut Ui, ways: &[&str]) -> f32 {
     let mut width = 0.0;
     for (index, way) in ways.iter().enumerate() {
@@ -672,7 +597,6 @@ fn ways_width(ui: &mut Ui, ways: &[&str]) -> f32 {
     width
 }
 
-// Draws the keycaps of the ways from `origin`.
 fn draw_ways(ui: &mut Ui, tree: &mut Tree<Message>, origin: Point, ways: &[&str]) {
     let mut x = origin.x;
     for (index, way) in ways.iter().enumerate() {
@@ -685,10 +609,7 @@ fn draw_ways(ui: &mut Ui, tree: &mut Tree<Message>, origin: Point, ways: &[&str]
     }
 }
 
-// The card over the bottom left corner of the page in Play: the scene, the
-// vehicle, how it's going, and what the controls do, as a table of the
-// gamepad's and the keyboard's. It's as big as what it says. Returns its
-// area, which scripts and tests see as "Play/Card".
+// Returns the card's area.
 pub fn play_card(game: &Game, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect) -> Rect {
     let vehicle = game.current_vehicle();
     let rates = vehicle.acceleration;
@@ -709,7 +630,6 @@ pub fn play_card(game: &Game, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect)
     let scene = &game.current_scene().name;
     let scenes = format!("Scene {} of {}", game.scene + 1, game.document.scenes.len());
 
-    // As wide as its widest line.
     let title_width = ui.measure(scene, BODY_STRONG).width + SPACE_S + ui.measure(&scenes, CAPTION).width;
     let rows_width = rows
         .iter()
@@ -754,8 +674,6 @@ pub fn play_card(game: &Game, ui: &mut Ui, tree: &mut Tree<Message>, page: Rect)
             let height = bar.height(ui, content.width);
             card.add("Play/Problem", content.cut_top(height, 0.0), bar);
         }
-        // The table's heading, with its columns' under a divider, as a
-        // form's heading has it.
         content.cut_top(SPACE_L, 0.0);
         let heading = content.cut_top(heading_height, SPACE_S);
         let line = heading.top_strip(BODY_STRONG.line_height);

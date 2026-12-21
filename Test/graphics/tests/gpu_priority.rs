@@ -1,13 +1,8 @@
-// The process's GPU scheduling priority, which RunLightly lowers through the
-// environment, so that a game the user is playing keeps its frames while
-// coding agents' tests draw.
-
 use std::sync::{Mutex, MutexGuard};
 
 use graphics::{AdapterChoice, Gpu, GpuPriority, gpu_priority, set_gpu_priority};
 
-// The priority and the environment are the process's, so these tests run
-// one at a time.
+// The priority and the environment are the process's, so tests take turns.
 fn process() -> MutexGuard<'static, ()> {
     static PROCESS: Mutex<()> = Mutex::new(());
     PROCESS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())

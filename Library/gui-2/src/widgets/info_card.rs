@@ -1,10 +1,5 @@
-// The card that a test program floats over its scene's bottom left corner,
-// which the scene never crosses, 10 pixels from the window's left and
-// bottom edges: the program's name and what it shows, the GPU, the display,
-// the program's own fields, the keys, and what's wrong with Settings.json,
-// if anything. A line each, each field and key as `<label> = <value>`, like
-// the PerfBar's, and the card as big as its lines. SpinningCarTest2 shows
-// one, and F2 shows and hides it.
+// The card that a test program shows at the window's bottom left, which F2
+// shows and hides.
 
 use crate::application::program::Notice;
 use crate::core::interface::Ui;
@@ -16,32 +11,24 @@ use crate::input::events::Input;
 use crate::widgets::card::Card;
 use crate::widgets::text::Text;
 
-// What the card says about the program.
 pub struct InfoCard<'a> {
     pub title: &'a str,
-    // What the scene shows, like "A sphere moving at 8 units per second".
     pub description: &'a str,
-    // Fields after the display's, each a label and its value.
+    // Each a label and its value, after the display's.
     pub rows: &'a [(&'a str, &'a str)],
-    // The program's own keys, each with what it does, on a line under the
-    // library's, which is F2.
+    // Each a key and what it does, after the library's.
     pub keys: &'a [(&'a str, &'a str)],
 }
 
 impl InfoCard<'_> {
-    // The card's name, which tests and scripts find it by.
     pub const NAME: &'static str = "InfoCard";
-    // The library's keys, which every card lists.
     pub const LIBRARY_KEYS: [(&'static str, &'static str); 1] = [("F2", "Hide this")];
 
-    // Whether F2 went down in this step, which shows or hides the card.
     pub fn toggled(input: &Input) -> bool {
         input.key_pressed(Key::F2)
     }
 
-    // What the card says, a line each, with each line's name, which scripts
-    // find it by: InfoCard/0, InfoCard/1 and so on, but what's wrong with
-    // Settings.json, which is Notice/0, Notice/1 and so on.
+    // Each line's name, which scripts find it by, and what it says.
     pub fn lines(&self, ui: &Ui) -> Vec<(String, String)> {
         let environment = ui.environment();
         let display = format!("{} {}", environment.display, environment.display_name);
@@ -60,14 +47,11 @@ impl InfoCard<'_> {
     }
 }
 
-// A notice, as the card says it.
 fn notice_line(notice: &Notice) -> String {
     format!("{}: {}", notice.title, notice.message)
 }
 
 impl Tree {
-    // Adds the card at the bottom left of the window, as big as what it
-    // says.
     pub fn info_card(&mut self, ui: &Ui, contents: &InfoCard) {
         let lines = contents.lines(ui);
         let fonts = ui.fonts();

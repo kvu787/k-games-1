@@ -5,11 +5,11 @@ edition = "2024"
 license.workspace = true
 
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [dependencies]
+streamline = { path = "../streamline" }
 windows-api = { path = "../windows-api" }
 windows-bindings-raw = { path = "../windows-bindings-raw" }
 

@@ -1,10 +1,8 @@
-// What several of PolygonMesh's tests check meshes with.
-
 use math::{cross, dot, subtract};
 use polygon_mesh::Mesh;
 
-// The volume that the faces enclose, positive when they face out, from
-// tetrahedra between the origin and a fan of each face's triangles.
+// Positive when the faces face out, from tetrahedra between the origin and a
+// fan of each face's triangles.
 pub fn signed_volume(mesh: &Mesh) -> f32 {
     let mut volume = 0.0f64;
     for face in &mesh.faces {
@@ -26,7 +24,6 @@ pub fn assert_near(actual: [f32; 3], expected: [f32; 3], tolerance: f32, what: &
     assert!(dot(difference, difference).sqrt() <= tolerance, "{what}: {actual:?} isn't {expected:?}");
 }
 
-// Checks the mesh's invariants and that its faces agree on which way is out.
 pub fn assert_valid(mesh: &Mesh, what: &str) {
     if let Err(problem) = mesh.validate() {
         panic!("{what}: {problem}");
@@ -34,7 +31,7 @@ pub fn assert_valid(mesh: &Mesh, what: &str) {
     assert!(mesh.topology().is_consistently_wound(), "{what} isn't consistently wound");
 }
 
-// How many faces have each number of sides, from 3.
+// Counts from 3 sides.
 pub fn sides_histogram(mesh: &Mesh) -> Vec<usize> {
     let most = mesh.faces.iter().map(|face| face.vertices.len()).max().unwrap_or(3);
     let mut counts = vec![0; most - 2];

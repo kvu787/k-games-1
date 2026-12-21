@@ -1,16 +1,4 @@
-// The tree that a program's view describes a frame with: elements, each a
-// widget in a rectangle, with its name if scripts and tests see it, and
-// children for the containers, like cards. The program builds a tree from its
-// state at the end of each frame, and never changes state while it does; the
-// interface draws it.
-//
-//     let mut tree = Tree::new();
-//     tree.info_card(ui, &InfoCard { title, description, rows, keys });
-//     tree.add("Notice", rect, Text::new("Settings.json is fine"));
-//
-// A widget is a value that implements Widget: what kind it is, what it says,
-// and how it draws. The interface's own widgets are in widgets/; a program may
-// add its own.
+// The tree that a program's `view` describes a frame with.
 
 use std::ops::Deref;
 
@@ -18,7 +6,7 @@ use crate::core::interface::Interface;
 use crate::drawing::geometry::Rect;
 use crate::drawing::painter::Painter;
 
-// The widgets of a frame, in the order they're drawn.
+// In the order they're drawn.
 #[derive(Default)]
 pub struct Tree {
     pub(crate) elements: Vec<Element>,
@@ -29,20 +17,17 @@ impl Tree {
         Self::default()
     }
 
-    // Adds a widget under the name, in the rectangle, and returns it to say
-    // more about, like its label.
     pub fn add(&mut self, name: &str, rect: Rect, widget: impl Widget) -> &mut Element {
         self.push(Some(name), rect, widget, Vec::new())
     }
 
-    // Adds a widget that scripts and tests don't see, like a drawing, in the
-    // rectangle.
+    // Adds a widget that scripts and tests don't see.
     pub fn draw(&mut self, rect: Rect, widget: impl Widget) -> &mut Element {
         self.push(None, rect, widget, Vec::new())
     }
 
-    // Adds a container, like a card, with the children that `build` adds to
-    // the tree it's given, which draw over it.
+    // Adds a container, like a card. The children that `build` adds draw over
+    // it.
     pub fn container(&mut self, name: Option<&str>, rect: Rect, widget: impl Widget, build: impl FnOnce(&mut Tree)) -> &mut Element {
         let mut children = Tree::new();
         build(&mut children);
@@ -61,11 +46,10 @@ impl Tree {
     }
 }
 
-// A widget in a rectangle, with its name, and what it says about itself.
 pub struct Element {
     pub(crate) name: Option<String>,
     pub(crate) rect: Rect,
-    // What it shows, for scripts, if the widget doesn't say.
+    // For scripts, if the widget doesn't say.
     pub(crate) label: Option<String>,
     pub(crate) widget: Box<dyn Widget>,
     pub(crate) children: Vec<Element>,
@@ -78,22 +62,19 @@ impl Element {
     }
 }
 
-// What a widget is: what kind it is, what it says, and how it draws.
+// A program may make its own.
 pub trait Widget: 'static {
     // Like "Card" or "Text".
     fn kind(&self) -> &'static str;
 
-    // What it shows, like a line of text, for scripts and tests.
+    // What it says, for scripts and tests.
     fn label(&self) -> Option<String> {
         None
     }
 
-    // Draws it.
     fn draw(&self, _ctx: &mut Draw) {}
 }
 
-// What a widget's `draw` works with: the painter and its rectangle. It reads
-// the interface's state through Interface's getters.
 pub struct Draw<'a> {
     pub(crate) ui: &'a mut Interface,
     pub(crate) rect: Rect,

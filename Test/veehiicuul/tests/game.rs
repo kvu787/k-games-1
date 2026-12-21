@@ -1,9 +1,3 @@
-// Play through its frames, as the main loop runs them, with input that the
-// tests make up, without a window, with Library/gui-1's Headless:
-// driving with the gamepad and the keys, braking, crashing, the vehicles,
-// the scenes, the camera, the card, and settings that name what isn't
-// there. And the 3D view, drawn offscreen with the GPU.
-
 use gui_1::graphics::{AdapterChoice, Gpu, Image};
 use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_1::{Gamepad, GamepadButtons, Headless, Key, Modifiers, Point, Startup, logical_pixel};
@@ -13,9 +7,7 @@ use veehiicuul::game::PAUSE;
 use veehiicuul::program::{Message, PLAY, TRACK, Veehiicuul};
 use veehiicuul::track::Pose;
 
-// The game as it starts, with Settings.json's text, after its first frames.
 fn start_with(settings: &str) -> Headless<Veehiicuul> {
-    // Where tests that don't save would save.
     let folder = std::env::temp_dir().join("VeehiicuulGameTests");
     Headless::start(Startup::for_tests(settings, &folder), Veehiicuul::start)
 }
@@ -58,8 +50,7 @@ fn speed(app: &Headless<Veehiicuul>) -> f64 {
     app.program.game.car.speed()
 }
 
-// Where to push the right stick, on the screen, for the car to go the way
-// that it faces.
+// Where to push the right stick for the car to go the way that it faces.
 fn ahead_on_the_screen(app: &Headless<Veehiicuul>) -> Point {
     let (sin, cos) = app.program.game.car.heading.sin_cos();
     let ahead = [sin, cos];
@@ -80,14 +71,11 @@ fn the_car_starts_on_the_start_line_at_rest() {
     assert_eq!(app.state().get("Mode"), Some(&"Play".into()));
 }
 
-// The right stick, pushed the way the car faces on the screen, speeds it up
-// at its vehicle's forward rate, 140 for Yellow, without turning it, and the
-// left trigger brakes it to a stop, at its reverse rate, 280.
 #[test]
 fn the_stick_drives_the_car_and_the_trigger_stops_it() {
     let mut app = start();
     let heading = app.program.game.car.heading;
-    // 30 frames, half a second, of pushing: set_gamepad's own frame, then 29.
+    // Half a second: set_gamepad's own frame, then 29.
     let push = ahead_on_the_screen(&app);
     app.set_gamepad(gamepad(Gamepad {
         right_stick: push,
@@ -105,14 +93,12 @@ fn the_stick_drives_the_car_and_the_trigger_stops_it() {
     assert!(speed(&app) > 0.0);
     app.frames(2);
     assert_eq!(app.program.game.car.velocity, [0.0, 0.0]);
-    // 0.5 seconds speeding up to 70, and 0.25 slowing down: about 26 units.
+    // 0.5 seconds speeding up to 70, and 0.25 slowing down.
     let distance = moved(&app)[0].hypot(moved(&app)[1]);
     assert!((25.0..28.0).contains(&distance), "{distance}");
     assert_eq!(app.program.game.crashes, 0);
 }
 
-// A trigger that rests a little off its end, like a worn one's, doesn't
-// brake, which would take the push away, and leave the car at rest.
 #[test]
 fn a_trigger_that_rests_a_little_off_its_end_leaves_the_car_its_push() {
     let mut app = start();
@@ -126,8 +112,7 @@ fn a_trigger_that_rests_a_little_off_its_end_leaves_the_car_its_push() {
     assert!((speed(&app) - 70.0).abs() < 1e-6, "{}", speed(&app));
 }
 
-// The arrow keys push the car too, toward where they point on the screen,
-// where the road goes up and to the left from the start, and Space brakes.
+// The road goes up and to the left from the start.
 #[test]
 fn the_keys_drive_the_car_up_the_road_and_space_stops_it() {
     let mut app = start();
@@ -140,8 +125,6 @@ fn the_keys_drive_the_car_up_the_road_and_space_stops_it() {
     assert_eq!(app.program.game.crashes, 0);
 }
 
-// Pushing the car into the road's edge puts it back at the start, at rest,
-// and the push doesn't move it again for PAUSE seconds.
 #[test]
 fn touching_an_edge_puts_the_car_back_at_the_start() {
     let mut app = start();
@@ -155,7 +138,6 @@ fn touching_an_edge_puts_the_car_back_at_the_start() {
     let start = start_of(&app);
     assert_eq!((app.program.game.car.position, app.program.game.car.heading), (start.position, start.radians()));
     assert!(app.program.game.paused());
-    // Still pushing, it stays put until the pause is over.
     let paused_frames = (PAUSE * 60.0) as usize;
     app.frames(paused_frames - 1);
     assert_eq!(app.program.game.car.position, start.position);
@@ -165,9 +147,6 @@ fn touching_an_edge_puts_the_car_back_at_the_start() {
     assert_eq!(app.state().get("Crashes"), Some(&1u32.into()));
 }
 
-// Q and E, and the d-pad's left and right, go through the vehicles, around
-// from the last to the first, and each puts the car back at the start. The
-// d-pad's up and down go through the scenes.
 #[test]
 fn the_vehicles_go_around_and_each_starts_over() {
     let mut app = start();
@@ -182,15 +161,11 @@ fn the_vehicles_go_around_and_each_starts_over() {
     assert!(app.program.game.paused());
     app.set_gamepad(buttons(GamepadButtons::DPAD_LEFT)).frames(3);
     assert_eq!(app.program.game.current_vehicle().name, "Cyan", "holding the button switches once");
-    // With one scene, the next scene is Ribeye again, from the start.
+    // There's one scene, so the next is Ribeye again.
     app.set_gamepad(buttons(0)).set_gamepad(buttons(GamepadButtons::DPAD_UP));
     assert_eq!(app.program.game.current_scene().name, "Ribeye");
 }
 
-// An undo or a redo in Play that changes the scene or the vehicle switches to
-// it, which puts the car back at the start, on the undo's frame, as any
-// switch does: undoing New scene goes back to Ribeye's start, at its camera's
-// height, and undoing a new vehicle back to the last of the others.
 #[test]
 fn an_undo_that_changes_the_scene_or_the_vehicle_starts_over() {
     let mut app = start();
@@ -217,9 +192,6 @@ fn an_undo_that_changes_the_scene_or_the_vehicle_starts_over() {
     assert!(game.paused());
 }
 
-// C, or Menu, switches between the fixed camera and one that follows the
-// car, each at its scene's height. The wheel over the view and the gamepad
-// zoom, and Home, or Y, zooms back.
 #[test]
 fn the_camera_follows_the_car_and_zooms() {
     let mut app = start();
@@ -230,13 +202,11 @@ fn the_camera_follows_the_car_and_zooms() {
     assert_eq!(app.program.game.camera_center(), app.program.game.car.position);
     app.scroll_point(Point::new(1280.0, 500.0), 1.0);
     assert!((app.program.game.camera.height - 36.0).abs() < 1e-9);
-    // The wheel over the app bar doesn't zoom.
     app.scroll_point(Point::new(1280.0, 20.0), 1.0);
     assert!((app.program.game.camera.height - 36.0).abs() < 1e-9);
     app.key(Key::HOME);
     assert_eq!(app.program.game.camera.height, 45.0);
-    // RB and the left stick up zoom in at ZOOM_SPEED units a second, for
-    // half a second: set_gamepad's own frame, then 29.
+    // Half a second: set_gamepad's own frame, then 29.
     app.set_gamepad(gamepad(Gamepad {
         left_stick: Point::new(0.0, 1.0),
         buttons: GamepadButtons(GamepadButtons::RIGHT_SHOULDER),
@@ -251,8 +221,6 @@ fn the_camera_follows_the_car_and_zooms() {
     assert_eq!(app.program.game.camera.height, 150.0);
 }
 
-// F2 hides the card and shows it again, and the card fits in the page's
-// bottom left corner, under the notices.
 #[test]
 fn f2_hides_the_card_which_fits_the_page() {
     let mut app = start();
@@ -268,8 +236,6 @@ fn f2_hides_the_card_which_fits_the_page() {
     assert!(card.y > app.target("Notice/0").bottom(), "{card:?}");
 }
 
-// Settings that name a scene or a vehicle that isn't there start the game
-// in the first, with a notice under the app bar that says so.
 #[test]
 fn settings_that_name_what_is_not_there_make_notices() {
     let app = start_with(r#"{ "Scene": "Sirloin", "Vehicle": "Purple", "Camera": "Above" }"#);
@@ -288,7 +254,6 @@ fn settings_that_name_what_is_not_there_make_notices() {
     assert!(!app.program.game.camera.follow);
 }
 
-// How many of the image's pixels are near the color.
 fn count(image: &Image, [red, green, blue]: [u8; 3]) -> usize {
     image
         .pixels
@@ -302,9 +267,6 @@ fn count(image: &Image, [red, green, blue]: [u8; 3]) -> usize {
         .count()
 }
 
-// The 3D view fills the window under the bars and the card: the scene's
-// background, the road, and the car at the start; and in the Vehicles tab,
-// the vehicle on the theme's background.
 #[test]
 fn the_view_draws_the_scene_under_the_interface() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
@@ -319,11 +281,8 @@ fn the_view_draws_the_scene_under_the_interface() {
     let [red, green, blue] = scene.track.road_color;
     let exact = image.pixels.as_chunks::<4>().0.iter().filter(|bgra| bgra[..3] == [blue, green, red]).count();
     assert!(exact > total / 20, "{exact} of {total}");
-    // The app bar, under the PerfBar, is opaque over it.
     let bar = logical_pixel(&image, 1000, (PERF_BAR_HEIGHT + APP_BAR_HEIGHT / 2.0) as u32);
     assert!(bar[0] > 240 && bar[1] > 240 && bar[2] > 240, "{bar:?}");
-    // The Vehicles tab shows the yellow car, big, in the middle of the
-    // window, on the theme's background.
     app.click("Mode/Vehicles");
     let image = app.render(&mut gpu).unwrap();
     let yellow = image
@@ -338,8 +297,6 @@ fn the_view_draws_the_scene_under_the_interface() {
     assert!(count(&image, [0xF3, 0xF3, 0xF3]) > total / 4);
 }
 
-// Ctrl's chords are the editors' shortcuts, like Ctrl+S, and don't push
-// the car.
 #[test]
 fn keys_with_ctrl_do_not_drive_the_car() {
     let mut app = start();
@@ -350,8 +307,6 @@ fn keys_with_ctrl_do_not_drive_the_car() {
     assert!(speed(&app) > 0.0, "without Ctrl, S drives");
 }
 
-// A start that touches an edge counts one crash, and the car waits out the
-// pause at the start, instead of a crash every frame.
 #[test]
 fn a_crash_counts_once() {
     let mut app = start();
@@ -374,16 +329,12 @@ fn a_crash_counts_once() {
     assert!(app.program.game.paused());
 }
 
-// A crash puts the car back at the start on the frame that touches the
-// edge, and the pause is PAUSE seconds of the frames' time, at any frame
-// rate.
 #[test]
 fn a_crash_and_its_pause_take_the_frames_time() {
     for rate in [60.0, 100.0, 240.0] {
         let mut app = start();
         let start = start_of(&app);
         let game = &mut app.program.game;
-        // Pushing right reaches an edge in under two seconds.
         let controls = Controls {
             push: [1.0, 0.0],
             ..Controls::default()
@@ -398,8 +349,6 @@ fn a_crash_and_its_pause_take_the_frames_time() {
         let crashed = f64::from(frame) / rate;
         assert_eq!((game.car.position, game.car.heading, game.car.speed()), (start.position, start.radians(), 0.0));
         assert!(game.paused());
-        // Still pushing, it stays put until the pause is over, and moves on
-        // the first frame after it.
         loop {
             frame += 1;
             let time = f64::from(frame) / rate;
@@ -417,9 +366,6 @@ fn a_crash_and_its_pause_take_the_frames_time() {
     }
 }
 
-// A tick of no time, as every step of a frame but its last is, moves
-// nothing: not a car slower than braking stops at once, nor one that's
-// pushed.
 #[test]
 fn a_tick_of_no_time_moves_nothing() {
     let mut app = start();
@@ -443,14 +389,12 @@ fn a_tick_of_no_time_moves_nothing() {
     }
 }
 
-// The game doesn't run in the editors, so the first frame back in Play
-// moves it by that frame's own time, not by the time spent in an editor.
 #[test]
 fn the_first_frame_back_in_play_moves_by_its_own_time() {
     let mut app = start();
     app.send_message(Message::Mode(TRACK));
     app.wait(1.0);
-    // RB and the left stick up, which zoom in Play.
+    // RB and the left stick zoom in Play.
     app.set_gamepad(gamepad(Gamepad {
         left_stick: Point::new(0.0, 1.0),
         buttons: GamepadButtons(GamepadButtons::RIGHT_SHOULDER),
@@ -463,13 +407,6 @@ fn the_first_frame_back_in_play_moves_by_its_own_time() {
     assert!((before.0 - after.0 - camera::ZOOM_SPEED * frame).abs() < 1e-9, "{before:?} to {after:?}");
 }
 
-// Each frame moves the car by its own time, the time since the frame before,
-// in one drive, as the Godot version's _Process does with its delta: at 100
-// frames a second, each frame speeds it up by 10 milliseconds' worth of its
-// acceleration, and moves it by 10 milliseconds of its speed, and so does a
-// frame of any other length. In fixed steps of 1/240 of a second, a 100 Hz
-// frame held 2 or 3 of them, so it moved the car by 8.3 or 12.5
-// milliseconds' worth, and the car juddered.
 #[test]
 fn each_frame_moves_the_car_by_its_own_time() {
     let mut app = start();

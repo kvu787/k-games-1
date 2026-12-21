@@ -1,17 +1,5 @@
-// The interface's frame machinery. A frame takes its input in steps, in the
-// order it happened, one for each event that does something, like a press, a
-// key or the wheel (see `Input::steps`), so that each event sees the state
-// that the events before it left, as a Win32 window's messages do. A step:
-// the program says what the step's input means, as messages, and the messages
-// are applied, and those they send in turn, until none are left. Then the
-// program describes what the frame shows, from the state that its steps left,
-// which is drawn. So a frame shows all that its input did. Every step sees the
-// frame's time, and the frame's delta comes in its last step, after its
-// events.
-//
-// Widgets may be named, like "InfoCard" or "InfoCard/3". A name is what
-// scripts and tests point at and check: the interface lists every named widget
-// that the frame shows, with its area and what it says.
+// Runs a frame: its input in steps (see `Input::steps`), then the drawing of
+// what the program shows after them.
 
 use std::collections::VecDeque;
 use std::ops::Deref;
@@ -27,52 +15,53 @@ use crate::platform::cursor::CursorMode;
 use crate::widgets::buttons::{BarButton, ButtonSprites};
 use crate::widgets::pointer::{PointerSprite, cursor_path};
 
-// What the program runs on, for its bars and its title.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Environment {
-    // Like "NVIDIA GeForce RTX 5090 Laptop GPU".
     pub gpu: String,
-    // The display's identifier, like "015JSG", and its model.
+    // The display's identifier.
     pub display: String,
     pub display_name: String,
-    // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
-    // switch.
     pub cursor_mode: CursorMode,
-    // Whether input comes from a script instead of the user.
+    pub reflex_boost: bool,
     pub scripted: bool,
 }
 
-// What a program asks of its window.
+impl Default for Environment {
+    fn default() -> Self {
+        Environment {
+            gpu: String::new(),
+            display: String::new(),
+            display_name: String::new(),
+            cursor_mode: CursorMode::default(),
+            reflex_boost: crate::application::reflex::REFLEX_BOOST,
+            scripted: false,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Request {
     Close,
 }
 
-// A named widget that the last frame showed, which scripts and tests point at
-// and check.
+// A named widget that the last frame showed.
 #[derive(Clone, Debug)]
 pub struct Shown {
     pub name: String,
     // Like "Card" or "Text".
     pub kind: &'static str,
-    // Its rectangle, as much of it as is in the program's part of the window.
+    // As much of it as is in the program's part of the window.
     pub area: Rect,
-    // What it says.
     pub label: Option<String>,
 }
 
-// The most messages a step of a frame's input applies, counting those that
-// messages send in turn, before it gives up on a chain that never ends. Per
-// step, as a frame can have any number of steps, like a burst of wheel
-// readings after a long stall, each with its own messages, which all settle.
+// The most messages that a step applies before it gives up on a chain that
+// never ends. Per step, as a frame can have any number of steps.
 const MOST_MESSAGES: usize = 10_000;
 
 pub struct Interface {
     pub(crate) fonts: Fonts,
-    // What the pointer looks like, from cursor.aseprite, which the renderer
-    // draws it with.
     pub(crate) pointer_sprite: PointerSprite,
-    // What the PerfBar's buttons look like, from their .aseprite files.
     pub(crate) button_sprites: ButtonSprites,
     pub(crate) draw: DrawList,
     pub(crate) input: Input,
@@ -81,26 +70,16 @@ pub struct Interface {
     shown: Vec<Shown>,
     pub(crate) environment: Environment,
     pub(crate) requests: Vec<Request>,
-    // The notices, which a test program's card says.
     pub(crate) notices: Vec<Notice>,
-    // What the PerfBar along the top of the window shows, which every
-    // program's window has, and a test's window of a size of its own
-    // doesn't.
     pub(crate) performance: Option<crate::application::performance::Performance>,
-    // Whether the window keeps Windows' cursor as the frame runs, as a window
-    // does while it has focus if its frames read GameInput's mice, and not a
-    // script's or a test's, whose captures never showed Windows' cursor. The
-    // frame draws the pointer then in GameInput's cursor mode, where Windows'
-    // cursor is hidden, and not in Windows', where Windows draws its own.
+    // Whether the window keeps Windows' cursor, which it does while it has focus,
+    // except in a scripted run, or one without input. The frame draws the pointer
+    // only then.
     pub(crate) keeps_cursor: bool,
-    // Whether the step running is its frame's last, which has the frame's
-    // delta.
     last_step: bool,
 }
 
 impl Interface {
-    // Reads what it draws with from their files, the pixel font, the pointer
-    // and the PerfBar's buttons, or says which of them can't be read, and why.
     pub(crate) fn load() -> Result<Self, String> {
         let fonts = Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?;
         let pointer_sprite = PointerSprite::load(&cursor_path()).map_err(|error| format!("Couldn't read the pointer: {error}"))?;
@@ -122,9 +101,8 @@ impl Interface {
         })
     }
 
-    // Runs a frame of the program: its input in steps, then the drawing of
-    // what the program shows after them. `sent` are messages from outside,
-    // like a test's, applied in the first step, before the input's.
+    // `sent` are messages from outside, like a test's, applied before the
+    // input's.
     pub(crate) fn frame<P: Program>(&mut self, program: &mut P, input: &FrameInput, mut sent: Vec<P::Message>, size: Size) {
         self.run_steps(input, size, |interface| {
             let mut messages = std::mem::take(&mut sent);
@@ -135,22 +113,15 @@ impl Interface {
         self.show(&tree);
     }
 
-    // Runs a frame of a tree that isn't a program's, like the unsupported
-    // setup's: the interface's own key and buttons, in steps, and drawing.
+    // A frame of a tree that isn't a program's, like the error page.
     pub(crate) fn frame_of(&mut self, tree: &Tree, input: &FrameInput, size: Size) {
         self.run_steps(input, size, |_| {});
         self.show(tree);
     }
 
-    // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own shortcut,
-    // Ctrl+Shift+Alt+F11, and buttons, and then what
-    // `step` does. Once a step closes the window, with the PerfBar's button
-    // or Context::close, the frame's later steps don't happen: their input
-    // came after the program closed, and mustn't change what it closed with.
-    // The frame's time is the frames' deltas added up, which every step sees,
-    // and the PerfBar takes what's known about the frames presented so far,
-    // so that it goes on measuring whatever the window shows.
+    // Once a step closes the window, the frame's later steps don't happen:
+    // their input came after the program closed, and mustn't change what it
+    // closed with.
     fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface)) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
@@ -171,6 +142,9 @@ impl Interface {
             if self.input.cursor_shortcut() {
                 self.toggle_cursor_mode();
             }
+            if self.input.boost_shortcut() {
+                self.environment.reflex_boost = !self.environment.reflex_boost;
+            }
             self.press_bar_button();
             step(self);
             if self.requests.contains(&Request::Close) {
@@ -179,11 +153,7 @@ impl Interface {
         }
     }
 
-    // Acts on the PerfBar's button that the left mouse button went down on in
-    // this step, if it went down on one, where the pointer was then. That's
-    // all a button does: no hover, no pressed look, and nothing on release.
-    // The press is the button's, so the program gets neither it nor its
-    // release.
+    // A button acts on the press. The program gets neither it nor its release.
     fn press_bar_button(&mut self) {
         if self.performance.is_none() || !self.input.button_pressed(MouseButton::Left) {
             return;
@@ -201,9 +171,6 @@ impl Interface {
         }
     }
 
-    // Applies a step's messages, and those they send, until none are left. A
-    // chain that doesn't settle is a bug, and stops the program rather than
-    // hiding or dropping what's queued behind it.
     fn apply<P: Program>(&mut self, program: &mut P, messages: Vec<P::Message>) {
         let mut queue: VecDeque<P::Message> = messages.into_iter().collect();
         let mut applied = 0;
@@ -214,8 +181,6 @@ impl Interface {
         }
     }
 
-    // Shows the tree: lists its named widgets, and draws it, with the PerfBar
-    // and the pointer over it.
     fn show(&mut self, tree: &Tree) {
         let bounds = self.bounds();
         self.shown.clear();
@@ -230,7 +195,6 @@ impl Interface {
         if self.performance.is_some() {
             self.perf_bar();
         }
-        // The pointer, over everything.
         if self.keeps_cursor
             && self.environment.cursor_mode == CursorMode::GameInput
             && let Some(at) = self.input.pointer
@@ -253,8 +217,6 @@ impl Interface {
         }
     }
 
-    // Lists the PerfBar's buttons, which are the library's, after the
-    // program's widgets, as they draw over them.
     fn list_bar_buttons(&mut self) {
         for button in BarButton::ALL {
             self.shown.push(Shown {
@@ -266,7 +228,6 @@ impl Interface {
         }
     }
 
-    // Draws each element, and its children over it.
     fn draw_elements(&mut self, elements: &[Element]) {
         for element in elements {
             element.widget.draw(&mut Draw { ui: self, rect: element.rect });
@@ -274,40 +235,35 @@ impl Interface {
         }
     }
 
-    // Switches the cursor's mode, as Ctrl+Shift+Alt+F11 and the PerfBar's
-    // button do. The frame is drawn in the new mode, which the window takes
-    // on before it's presented, but every frame's mouse input is read in one
-    // mode, the one it starts in (see input/reader.rs), so the new mode reads
-    // the next frame's.
+    // The frame is drawn in the new mode, but its input was all read in the
+    // mode it started in, so the new mode reads the next frame's.
     fn toggle_cursor_mode(&mut self) {
         self.environment.cursor_mode = self.environment.cursor_mode.other();
     }
 
-    // The window's client area.
     pub fn size(&self) -> Size {
         self.size
     }
 
-    // The part of the client area that the program has: all of it, under the
-    // PerfBar along its top.
+    // The part of the client area that the program has, under the PerfBar.
     pub fn bounds(&self) -> Rect {
         let top = self.content_top();
         Rect::new(0.0, top, self.size.width, (self.size.height - top).max(0.0))
     }
 
-    // Where the program's part of the window starts: under the PerfBar and
-    // the line under it, or at the top without one.
     pub fn content_top(&self) -> f32 {
         if self.performance.is_some() { crate::widgets::shell::content_top(&self.fonts) } else { 0.0 }
     }
 
-    // Which cursor points.
     pub fn cursor_mode(&self) -> CursorMode {
         self.environment.cursor_mode
     }
 
-    // Seconds since the program started: the frames' deltas added up, which
-    // come at a fixed rate for scripts and tests.
+    pub fn reflex_boost(&self) -> bool {
+        self.environment.reflex_boost
+    }
+
+    // Seconds since the program started: the frames' deltas added up.
     pub fn time(&self) -> f64 {
         self.input.time
     }
@@ -324,17 +280,14 @@ impl Interface {
         &self.input.gamepad
     }
 
-    // Seconds since the last frame, in a frame's last step, and 0 in the
-    // steps before it, so that a simulation moves once a frame, after its
-    // events.
+    // Seconds since the last frame, in a frame's last step, and 0 in the steps
+    // before it, so that a simulation moves once a frame, after its events.
     pub fn delta(&self) -> f32 {
         self.input.delta
     }
 
-    // Whether this is the frame's last step, which has the frame's delta, after
-    // all of the frame's input: for what a program does once a frame, like
-    // reading the devices' readings itself (see Startup::devices), which
-    // come once a frame.
+    // For what a program does once a frame, after all of its input, like
+    // reading the devices' readings itself.
     pub fn last_step(&self) -> bool {
         self.last_step
     }
@@ -343,17 +296,15 @@ impl Interface {
         self.input.pointer
     }
 
-    // Shift, Ctrl and Alt, as they're held.
     pub fn modifiers(&self) -> Modifiers {
         self.input.modifiers()
     }
 
-    // Whether the key was pressed in this step.
     pub fn key_pressed(&self, key: Key) -> bool {
         self.input.key_pressed(key)
     }
 
-    // Whether the key was pressed with exactly these modifiers, like Ctrl+S.
+    // Whether the key was pressed with exactly these modifiers.
     pub fn shortcut(&self, modifiers: Modifiers, key: Key) -> bool {
         self.input.modifiers() == modifiers && self.key_pressed(key)
     }
@@ -369,28 +320,24 @@ impl Interface {
         &self.fonts
     }
 
-    // What the last frame drew, which tests read, and draw on the CPU.
     pub fn draw_list(&self) -> &DrawList {
         &self.draw
     }
 
-    // The notices, which a test program's card says.
     pub fn notices(&self) -> &[Notice] {
         &self.notices
     }
 
-    // The named widgets that the last frame showed.
     pub fn widgets(&self) -> &[Shown] {
         &self.shown
     }
 
-    // The first of the last frame's widgets with the name, as the state
-    // lists it if the name is used twice.
+    // The first widget with the name, as in the state, if the name is used
+    // twice.
     pub fn widget(&self, name: &str) -> Option<&Shown> {
         self.shown.iter().find(|widget| widget.name == name)
     }
 
-    // What scripts save and check of the interface.
     pub fn state(&self) -> json::Value {
         use json::Value;
         let area = |rect: Rect| Value::from(vec![rect.x as f64, rect.y as f64, rect.width as f64, rect.height as f64]);
@@ -409,6 +356,7 @@ impl Interface {
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
+            ("ReflexBoost".to_string(), Value::Bool(self.environment.reflex_boost)),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),
             ("Widgets".to_string(), Value::Object(widgets)),
@@ -416,11 +364,8 @@ impl Interface {
     }
 }
 
-// The platform's shortcut, Ctrl+Shift+Alt+F12, which quits, never reaches the
-// interface, whoever made the frame's events: the reader takes F12's press
-// while Ctrl, Shift and Alt are held, and scripts can't press it. `held` are
-// the modifiers held as the frame starts. F12 is otherwise a key like any
-// other.
+// The reader takes Ctrl+Shift+Alt+F12, and scripts can't press it. `held` are
+// the modifiers held as the frame starts.
 fn no_platform_shortcut(mut held: Modifiers, events: &[Event]) {
     for event in events {
         if let Some(shortcut) = event.shortcut(held)
@@ -433,9 +378,7 @@ fn no_platform_shortcut(mut held: Modifiers, events: &[Event]) {
     }
 }
 
-// What a program's `view` and `input` see of the interface: the frame as it
-// stands, which they read and don't change, through Interface's getters,
-// like `fonts`, to measure text with.
+// What a program's `view` and `input` read the interface through.
 pub struct Ui<'a> {
     pub(crate) inner: &'a Interface,
 }
@@ -448,9 +391,7 @@ impl Deref for Ui<'_> {
     }
 }
 
-// What a program's `update` works with: the interface's state, which it
-// reads through Interface's getters and changes with the requests here, and
-// where the messages it sends go.
+// What a program's `update` works with.
 pub struct Context<'a, M> {
     pub(crate) inner: &'a mut Interface,
     pub(crate) queue: &'a mut VecDeque<M>,
@@ -465,13 +406,11 @@ impl<M> Deref for Context<'_, M> {
 }
 
 impl<M> Context<'_, M> {
-    // Sends a message, which is applied after those before it, in this step.
     pub fn send(&mut self, message: M) {
         self.queue.push_back(message);
     }
 
-    // Closes the window once the step's messages are applied: the frame's
-    // later steps don't happen.
+    // The frame's later steps don't happen.
     pub fn close(&mut self) {
         self.inner.requests.push(Request::Close);
     }

@@ -1,6 +1,3 @@
-// The packed orthographic transforms against full matrix products, and the
-// projection's near and far depth endpoints.
-
 mod reference;
 
 use math::{Matrix, dot};
@@ -21,7 +18,6 @@ fn main() {
     for aspect in [0.5625f32, 1.0, 16.0 / 9.0, 32.0 / 9.0] {
         let projection = make_projection(5.0 * aspect, 5.0, 1.0, 20.0).unwrap();
         let reference_projection = Matrix::orthographic_rh(5.0 * aspect, 5.0, 1.0, 20.0);
-        // Near and far must map correctly, for depth clipping and overlap.
         for (z, depth) in [(-1.0f32, 0.0f32), (-20.0, 1.0)] {
             require_near(z * projection.scale[2] + projection.depth_offset, depth);
         }

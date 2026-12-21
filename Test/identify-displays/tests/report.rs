@@ -1,6 +1,3 @@
-// What IdentifyDisplays prints, and its command line, which takes no
-// arguments.
-
 use displays::Display;
 use identify_displays::{check_arguments, report};
 use windows_bindings_raw::{HMONITOR, RECT};
@@ -47,8 +44,7 @@ fn each_display_gets_its_identifier_model_mode_place_and_device_path() {
          \x20         At 0, 0 on the desktop\n\
          \x20         \\\\?\\DISPLAY#AUSAA0F#CVVNY2\n\
          \n\
-         To open a program on a display, set \"Display\" in the Settings.json in its\n\
-         folder to the display's identifier, or run it with --display and the identifier.\n"
+         To open a program on a display, run it with --display and the display's identifier.\n"
     );
 }
 
@@ -58,12 +54,21 @@ fn one_display_is_one_display() {
 }
 
 #[test]
+fn a_display_is_found_by_its_identifier_or_as_the_primary_one() {
+    let displays = [display("9XH36C", "PA278QGV", -2560, false), display("CVVNY2", "PA278QGV", 0, true)];
+    assert_eq!(displays::find(&displays, "9xh36c").map(|display| display.area.left), Ok(-2560));
+    assert_eq!(displays::find(&displays, "Primary").map(|display| display.area.left), Ok(0));
+    for wrong in ["", "PA278QGV"] {
+        let error = displays::find(&displays, wrong).map(|display| &display.identifier).unwrap_err();
+        assert_eq!(error, format!("The display {wrong} isn't connected. These are: 9XH36C, CVVNY2."));
+    }
+}
+
+#[test]
 fn no_displays_says_so() {
     assert_eq!(report(&[]), "Windows reports no displays.\n");
 }
 
-// Every display that Library/displays finds is in the report, with its
-// identifier and device path.
 #[test]
 fn the_report_has_every_display_that_windows_reports() {
     let displays = displays::enumerate().unwrap();

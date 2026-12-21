@@ -169,6 +169,7 @@ dependencies = [
 name = "graphics"
 version = "0.1.0"
 dependencies = [
+ "streamline",
  "windows-api",
  "windows-bindings-raw",
  "windows-core",
@@ -222,6 +223,7 @@ dependencies = [
  "json",
  "present-timing",
  "shader-compiler",
+ "streamline",
  "windows-bindings-raw",
  "windows-core",
 ]
@@ -470,6 +472,24 @@ dependencies = [
  "gui-2",
  "simple-paint",
  "spinning-car-test-2",
+]
+
+[[package]]
+name = "streamline"
+version = "0.1.0"
+dependencies = [
+ "windows-bindings-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "streamline-tests"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "streamline",
+ "windows-bindings-raw",
+ "windows-core",
 ]
 
 [[package]]

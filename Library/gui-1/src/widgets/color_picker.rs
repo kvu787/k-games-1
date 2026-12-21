@@ -1,7 +1,5 @@
-// Choosing a color: WinUI's ColorPicker's spectrum, a box of hue across and
-// saturation down, with a slider of the value under it, whose thumbs are a
-// ring and a slider's thumb; and a color field, a text field for a color's
-// hex code with a swatch of it. Both send the color as the input leaves it.
+// WinUI's ColorPicker's spectrum and value slider, and a text field for a
+// color's hex code.
 
 use crate::core::interaction::{Cursor, Interaction, Part, Sense};
 use crate::core::interface::Interface;
@@ -18,8 +16,7 @@ pub struct ColorPicker<M> {
     on_change: Option<Reaction<Color, M>>,
 }
 
-// The color as hue, saturation and value, kept so that a gray keeps the hue
-// it had.
+// Kept so that a gray keeps the hue it had.
 #[derive(Default)]
 struct Hsv {
     hue: f32,
@@ -29,7 +26,6 @@ struct Hsv {
 }
 
 impl Hsv {
-    // Takes the color, unless it's the one this came from.
     fn sync(&mut self, color: Color) {
         if self.last == Some(color) {
             return;
@@ -46,7 +42,6 @@ impl Hsv {
     }
 }
 
-// The hues around the color wheel, for the spectrum's gradient.
 const HUES: [u32; 7] = [0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000];
 
 const SPECTRUM: &str = "Spectrum";
@@ -57,18 +52,15 @@ impl<M: Clone + 'static> ColorPicker<M> {
         Self { color, on_change: None }
     }
 
-    // What moving a thumb sends, with the color.
     pub fn on_change(mut self, reaction: impl Fn(Color) -> M + 'static) -> Self {
         self.on_change = Some(react(reaction));
         self
     }
 
-    // How tall it is for a width: a square spectrum, and its value slider.
     pub fn height(width: f32) -> f32 {
         width + SPACE_L + SLIDER_THUMB_SIZE + SLIDER_THUMB_OVERHANG * 2.0
     }
 
-    // The spectrum, and the value slider's row under it.
     fn areas(rect: Rect) -> (Rect, Rect) {
         let slider_height = SLIDER_THUMB_SIZE + SLIDER_THUMB_OVERHANG * 2.0;
         let spectrum = Rect::new(rect.x, rect.y, rect.width, (rect.height - SPACE_L - slider_height).max(0.0));
@@ -146,8 +138,6 @@ impl<M: Clone + 'static> Widget<M> for ColorPicker<M> {
         let full = Color::from_hsv(hue, saturation, 1.0);
         let mut painter = ctx.painter();
         let theme = painter.theme();
-        // The hues across, in six gradients, the ends rounded, and white over
-        // them toward the bottom, where saturation is 0.
         let segment = spectrum.width / 6.0;
         for index in 0..6 {
             let x = (spectrum.x + segment * index as f32).round();
@@ -167,7 +157,6 @@ impl<M: Clone + 'static> Widget<M> for ColorPicker<M> {
         painter.shape(ring, COLOR_SPECTRUM_RING / 2.0, Color::TRANSPARENT, Some(Border::new(Color::WHITE, 2.0)));
         painter.shape(ring.expand(1.0), COLOR_SPECTRUM_RING / 2.0 + 1.0, Color::TRANSPARENT, Some(Border::new(Color::BLACK.with_alpha(0.6), 1.0)));
 
-        // The value, from black to the full color.
         let track = Rect::new(slider_row.x, slider_row.center().y - COLOR_SLIDER_HEIGHT / 2.0, slider_row.width, COLOR_SLIDER_HEIGHT);
         painter.shape(track, COLOR_SLIDER_RADIUS, Brush::horizontal(track, Color::BLACK, full), Some(Border::new(theme.control_stroke, 1.0)));
         let thumb = Rect::from_center(Point::new(left + (right - left) * value, track.center().y), Size::square(SLIDER_THUMB_SIZE)).expand(SLIDER_THUMB_OVERHANG);
@@ -176,15 +165,13 @@ impl<M: Clone + 'static> Widget<M> for ColorPicker<M> {
     }
 }
 
-// A text field for a color's hex code, like "#1E90FF", with a swatch of the
-// color in it. What's typed takes effect with Enter, if it's a color, and
-// goes if the field loses focus first.
+// What's typed takes effect with Enter, and is dropped if the field loses focus
+// first.
 pub struct ColorField<M> {
     color: Color,
     on_change: Option<Reaction<Color, M>>,
 }
 
-// What's typed, while the field has focus.
 #[derive(Default)]
 struct ColorDraft {
     text: String,
@@ -211,7 +198,6 @@ impl<M: Clone + 'static> ColorField<M> {
         Self { color, on_change: None }
     }
 
-    // What a typed color taking effect sends.
     pub fn on_change(mut self, reaction: impl Fn(Color) -> M + 'static) -> Self {
         self.on_change = Some(react(reaction));
         self
@@ -227,7 +213,6 @@ impl<M: Clone + 'static> Widget<M> for ColorField<M> {
         "ColorField"
     }
 
-    // A text field's, while the pointer is on it.
     fn cursor(&self, _ui: &Interface, hovered: bool, _held: bool) -> Option<Cursor> {
         hovered.then_some(Cursor::Text)
     }
@@ -241,8 +226,6 @@ impl<M: Clone + 'static> Widget<M> for ColorField<M> {
     }
 
     fn parts(&self, ctx: &mut Parts) {
-        // What's typed and not taken with Enter goes as the field loses
-        // focus.
         if !ctx.is_focused() {
             *ctx.memory::<ColorDraft>() = ColorDraft::default();
         }

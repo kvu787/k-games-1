@@ -1,7 +1,3 @@
-// Library/polygon-mesh's primitives: each is valid, closed where it should be,
-// wound so that its faces point out, has the Euler characteristic of its
-// shape, and is quads where it can be.
-
 #[allow(dead_code)]
 mod common;
 
@@ -10,8 +6,6 @@ use math::{dot, subtract};
 use polygon_mesh::{Mesh, primitives};
 use std::f32::consts::PI;
 
-// What every closed primitive must be: valid, without boundary or non-manifold
-// edges, of Euler characteristic `euler`, enclosing a positive volume.
 fn check_closed(mesh: &Mesh, euler: i64, what: &str) {
     assert_valid(mesh, what);
     let topology = mesh.topology();
@@ -22,7 +16,6 @@ fn check_closed(mesh: &Mesh, euler: i64, what: &str) {
     assert!((0..mesh.vertex_count() as u32).all(|vertex| topology.valence(vertex) > 0), "{what} has loose vertices");
 }
 
-// Every face of a convex primitive faces away from its center.
 fn check_faces_out_of(mesh: &Mesh, center: [f32; 3], what: &str) {
     for face in 0..mesh.faces.len() {
         let out = subtract(mesh.face_center(face), center);
@@ -128,8 +121,8 @@ fn tori_are_all_quads() {
         assert_eq!(torus.vertex_count() as u32, major * minor, "{what}'s vertices");
         assert_eq!(torus.face_count() as u32, major * minor, "{what}'s faces");
         assert_eq!(sides_histogram(&torus), [0, (major * minor) as usize]);
-        // Out of the tube: away from the circle through its middle, which a
-        // torus of 3 segments around is too coarse to have its faces near.
+        // A torus of 3 segments around is too coarse for its faces to be near
+        // the circle through the middle of its tube.
         for face in (0..torus.faces.len()).filter(|_| major >= 12) {
             let center = torus.face_center(face);
             let around = (center[0] * center[0] + center[2] * center[2]).sqrt();

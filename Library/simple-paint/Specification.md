@@ -1,6 +1,6 @@
 # SimplePaint specification
 
-This is the specification for the SimplePaint module in this folder. It defines the real-number appearance, accepted machine inputs, finite-precision evaluation, geometry requirements, GPU layout, and verification criteria. The Rust/HLSL sources implement this contract; [Test/simple-paint](../../Test/simple-paint) verifies it. [Usage.md](Usage.md) explains the controls and integration, and [README.md](README.md) identifies the module's entry points. The supported development and target platform is Windows 11 x64.
+This is the specification for the SimplePaint module in this folder. It defines the real-number appearance, accepted machine inputs, finite-precision evaluation, geometry requirements, GPU layout, and verification criteria. The Rust/HLSL sources implement this contract; [Test/simple-paint](../../Test/simple-paint) verifies it. [Usage.md](Usage.md) explains the controls and integration.
 
 ## Purpose and abstract interface
 
@@ -216,7 +216,7 @@ This folder is the complete module: the `simple_paint` crate, its shaders, and i
 
 `GpuMaterial` is `#[repr(C, align(16))]`, and the crate asserts its size of 80, alignment 16, and every field offset at compile time. The GPU tests exercise all six material indices, so the constant-buffer array stride and bindings are tested with the production shaders. `Material` has no mutating setters; `compile` returns a complete material only after all validation succeeds. `constants()` exposes read-only owned data for copying to an upload buffer.
 
-The supplied DX12 adapter binds a 96-byte `orthographic::ObjectTransforms` block at `b0` and a tightly packed `GpuMaterial` array at `b1`, both as root constant buffer views, and embeds that root signature in its compiled vertex stage. Each constant-buffer start address is 256-byte aligned, and CBV allocation sizes are rounded up to a multiple of 256 bytes. Material array elements retain their 80-byte stride. For example, six materials occupy 480 bytes in a 512-byte allocation, which `direct3d12::materials_size(6)` returns. The host must match the compiled material count in both shader stages and its Rust allocation, then synchronize any updates against GPU use.
+The supplied DX12 adapter binds a 96-byte `orthographic::ObjectTransforms` block at `b0` and a tightly packed `GpuMaterial` array at `b1`, both as root constant buffer views, and embeds that root signature in its compiled vertex stage. Each constant-buffer start address is 256-byte aligned, and CBV allocation sizes are rounded up to a multiple of 256 bytes. Material array elements retain their 80-byte stride. The host must match the compiled material count in both shader stages and its Rust allocation, then synchronize any updates against GPU use.
 
 ## Optimization
 
@@ -226,23 +226,8 @@ The PS source has one square root on the zero-shift path and two on the shifted 
 
 ## Verification
 
-Run the module's six tests with `cargo test -p simple-paint-tests`, as [Usage.md](Usage.md#build-and-verify) describes:
+The independent binary64 GPU reference in `Test/simple-paint/tests/reference/mod.rs` starts from the requested binary64 material parameters and the stored binary32 interpolated normal. It evaluates the specification's rotation, normalized rational facing, explicit tone remapping, and uncomposed color curve. This includes CPU coefficient conversion, VS rotation, GPU interpolation, and shader evaluation error. It does not measure errors from an external mesh exporter or an arbitrary host's world/view calculation; `orthographic_transforms` covers the supplied transform adapter separately.
 
-| Test                   | Coverage                                                                                                                                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contract               | 81,940 curve samples; anchors, endpoints, monotonicity, and parameter validation 20,000 independent slice/Schlick versus rational facing comparisons Adjacent binary64 bounds, NaN, infinities, and invalid transforms and meshes |
-| OrthographicTransforms | 4,000 packed transform comparisons and near/far depth endpoints                                                                                                                                                                   |
-| Gpu                    | 30,208 production VS/PS samples on the preferred hardware adapter, then the same 30,208 samples on WARP                                                                                                                           |
-| ShaderCompilation      | Both stages of the adapter and of Unlit.hlsl, each with the default count of one, an explicit three, and a rejected zero                                                                                                          |
-| Unlit                  | A sphere and a turned cube drawn with Unlit.hlsl on the preferred hardware adapter and on WARP, through a view that stores colors as they are: every pixel they cover is exactly its material's sRGB color                        |
-| ModelShaders           | Every shader in the repository is listed with what it draws, and no HLSL is written into Rust                                                                                                                                     |
-
-The tests live in their own package and use only the crate's public interface, as any host does. No host application sources are required.
-
-The independent binary64 GPU reference in `Test/simple-paint/tests/reference/mod.rs` starts from the requested binary64 material parameters and the stored binary32 interpolated normal. It evaluates the specification's rotation, normalized rational facing, explicit tone remapping, and uncomposed color curve. This includes CPU coefficient conversion, VS rotation, GPU interpolation, and shader evaluation error. It does not measure errors from an external mesh exporter or an arbitrary host's world/view calculation; `orthographic_transforms` covers the supplied transform adapter separately. Its random cases come from a fixed-seed SplitMix64 generator, so every run tests the same cases.
-
-The regression acceptance criterion is finite output in [0,1], alpha exactly one, and **maximum absolute per-channel error <= 0.001 in both linear RGB and sRGB** on both GPU backends. The sRGB criterion is measured before display quantization. Each GPU run includes 4,096 cases with distinct triangle vertex normals and fails on DX12 debug-layer warnings or errors when the debug layer is available. The test prints the measured maximum errors and whether debug validation was available.
+The regression acceptance criterion is finite output in [0,1], alpha exactly one, and **maximum absolute per-channel error <= 0.001 in both linear RGB and sRGB** on both GPU backends. The sRGB criterion is measured before display quantization. Each GPU run includes 4,096 cases with distinct triangle vertex normals and fails on DX12 debug-layer warnings or errors when the debug layer is available.
 
 The deterministic suite covers boundaries, peaks, poles, both sides of the silhouette, inverted and constant tone ranges, scaled normals, interpolation, and random cases. It is not an exhaustive proof over all binary64 parameter combinations or a promise of bitwise identity across GPU drivers. The abstract equivalence and positive-denominator arguments are analytic; the finite-precision error criterion is tested. Rerun the GPU tests when changing the compiler, arithmetic, accepted limits, or target hardware. Host applications must additionally test their own mesh validation and rendering integration.
-
-An optional GPU-timestamp microbenchmark is available with `cargo test --release -p simple-paint-tests --test gpu -- --benchmark`. It times 128 warmed 1024x1024 draws for Shift=0 and Shift=0.6 on the preferred hardware adapter, using constant normals and a float4 render target. It excludes CPU submission, setup, and readback; its output is not a whole-scene FPS prediction.

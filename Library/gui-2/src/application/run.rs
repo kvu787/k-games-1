@@ -1,39 +1,5 @@
-// The main loop of every GUI program, built for the lowest input latency:
-//
-// 1. Handle the window's messages, without waiting.
-// 2. Go on handling them until the presenter is ready: the GPU has finished
-//    the last frame, and DXGI's queue has room.
-// 3. Only then read the input, from GameInput, build the frame's interface
-//    with the newest of it, draw the frame, and present it.
-//
-// So the input that a frame shows is as fresh as it can be when the frame
-// reaches the screen. While the window is minimized, the loop waits for
-// messages instead, which stops it drawing.
-//
-// Programs start with the cursor's mode that their Settings.json says, in
-// borderless fullscreen, the one supported setup.
-//
-// Frames present at once, allowed to tear, without vertical sync of their
-// own: the NVIDIA Control Panel's syncs every flip, with G-SYNC, and
-// NVIDIA's Max Frame Rate holds each frame in Present until its cap lets it
-// go: 224 frames a second on 015JSG, at 240 Hz (see the README's
-// prerequisites). DXGI's queue has room again only once it has let the last
-// frame go, so the loop waits for DXGI and messages, without spinning.
-// Nothing else times the frames.
-//
-// Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
-// sends WM_CLOSE, without asking the program, whether the window is
-// minimized, shows the error page, or neither.
-//
-// Ctrl+Shift+Alt+F11 switches between the pointer that the frames draw,
-// which GameInput's mice move, and Windows' cursor, which Windows moves and
-// draws, and which the pointer follows (see platform/cursor.rs). The frame
-// that it's pressed in is drawn in the new mode, which the window takes on
-// before the frame is presented, and the next frame's input is read in it:
-// each frame's input is read in one mode (see input/reader.rs).
-//
-// The PerfBar's buttons do the same two things: they switch the cursor's
-// mode, and quit (see core/interface.rs).
+// The main loop of every GUI program. It reads the input only once a frame can
+// be presented, so that the input is as fresh as it can be.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -41,12 +7,12 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::Instant;
 
-use displays::Display;
-use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
-use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole};
+use graphics::{AdapterChoice, Gpu, Image, PresentStep, Presenter, Readback, write_png};
+use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
+use crate::application::reflex::{ReflexPacer, capped_rate};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::design::tokens::SCALE;
@@ -60,13 +26,8 @@ use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
 use crate::widgets::shell::unsupported_setup;
 
 // Runs the program that `create` makes until its window closes or its script
-// ends. If it can't start, or a script's expectation isn't met, it says why
-// on standard error and exits with a failure. A program has a window, and no
-// console, so it attaches to the console of the process that started it, if
-// it has one, like cargo's in HumanRun.cmd's window, first: Windows drops
-// what a process writes to a console that it isn't attached to, even with
-// the console's handle that it was given. Standard error that goes to a file
-// or a pipe, like a test's, stays as it is.
+// ends. Windows drops what a process writes to a console that it isn't attached
+// to, and a program has none, so it says what's wrong in its parent's.
 pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> ExitCode {
     match run_program(&options, create) {
         Ok(()) => ExitCode::SUCCESS,
@@ -80,7 +41,6 @@ pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Re
     }
 }
 
-// The program's state with the interface's, as scripts save and check it.
 pub fn state<P: Program>(program: &P, ui: &Interface) -> json::Value {
     let mut members = match program.state() {
         json::Value::Object(members) => members,
@@ -101,20 +61,16 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut source = Source::open(&arguments, options.gamepad, &data_folder)?;
     let scripted = matches!(source, Source::Script { .. });
 
-    // The settings that every program has, then, in `create`, the program's
-    // own.
     let mut startup = Startup::new(Settings::load(&folder.join("Settings.json")), &data_folder, scripted);
     startup.arguments = arguments.own.clone();
     startup.devices = source.devices();
     let common = startup.common.clone();
     let displays = displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
-    let display = choose_display(&displays, &arguments, &mut startup)?;
+    let display = displays::find(&displays, &arguments.display)?;
 
-    // The interface, with the PerfBar along the top of the window, and the
-    // input latency to the screen, which a scripted run has no input for, nor
-    // a run without input, which then also doesn't start the ETW session that
-    // every process's presents would go through.
     let mut ui = Interface::load()?;
+    // Without input there's no input latency, so the ETW session, which every
+    // process's presents go through, isn't started.
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
         Source::User { devices: None, .. } => Performance::without_latency("none without input"),
@@ -129,27 +85,35 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         });
     }
 
-    // Whether the frames read GameInput's mice, which move the pointer, and
-    // so whether the window keeps Windows' cursor while it has focus: not
-    // with a script's input, or without input.
     let mice = matches!(source, Source::User { devices: Some(_), .. });
     let mut window = Window::create(&program.title(), display.monitor, mice).map_err(|error| format!("Couldn't open the window: {error}"))?;
-    // In the cursor's mode that the Cursor setting says, before the window
-    // has focus, so that it keeps the cursor that way from the start.
+    // Before the window has focus, so that it keeps the cursor that way from
+    // the start.
     window.set_cursor_mode(common.cursor);
-    let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12: {error}"))?;
+    // NVIDIA asks that Streamline starts before the swap chain.
+    let mut gpu = Gpu::with_streamline(AdapterChoice::Monitor(window.monitor())).map_err(|error| format!("Couldn't start Direct3D 12 with NVIDIA Streamline: {error}"))?;
     let (width, height) = window.client_size();
-    // The renderer before the presenter: what's made last goes first, and
-    // the presenter waits for the GPU to finish the last frame as it goes,
-    // before the renderer's buffers and the program's resources go.
+    // What's made last is dropped first: the presenter waits for the GPU to
+    // finish the last frame before the renderer's buffers and the program's
+    // resources go.
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
+    let refresh_rate = display
+        .refresh_rate
+        .ok_or_else(|| format!("Couldn't start NVIDIA Reflex: the refresh rate of the display {}, which its cap comes from, isn't known.", display.identifier))?;
+    let boost = arguments.reflex_boost.unwrap_or(common.reflex_boost);
+    let mut reflex = gpu
+        .reflex()
+        .and_then(|reflex| ReflexPacer::new(reflex, capped_rate(refresh_rate), boost))
+        .map_err(|error| format!("Couldn't start NVIDIA Reflex: {error}"))?;
+    window.set_ping_message(reflex.ping_message());
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
         cursor_mode: common.cursor,
+        reflex_boost: boost,
         scripted,
     };
     let mut title = program.title();
@@ -157,23 +121,22 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
 
     let mut problems = Vec::new();
     loop {
-        // WM_CLOSE, like the taskbar's Close, quits at once.
         if !window.pump() {
             break;
         }
-        // Not while minimized, whose client area is off the screen: the
-        // setup is checked again once the window is restored.
+        // A minimized window's client area is off the screen.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
+            // The refresh rate may have changed with the display's mode.
+            if let Some(rate) = monitor_refresh_rate(window.monitor()) {
+                reflex.set_rate(capped_rate(rate));
+            }
         }
-        // Focus, and Windows' cursor with it, on every pass, whatever woke
-        // the loop, before it waits while minimized, so that losing focus
-        // lets the cursor go at once.
+        // Before the loop waits while minimized, so that losing focus lets the
+        // cursor go at once.
         window.check_focus();
-        // A minimized window runs no frames, and waits for messages. Its
-        // input waits too: what came meanwhile, like losing focus as it
-        // minimized, goes to the program in the first frame after it's
-        // restored. GameInput stops gamepads' motors without focus itself.
+        // A minimized window's input waits too, for the first frame after it's
+        // restored.
         let (width, height) = window.client_size();
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
@@ -184,51 +147,44 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
         }
         if !presenter.poll_ready(&gpu) {
-            // The loop waits for the GPU and DXGI instead of spinning, which
-            // ends as soon as a frame can begin, or a message comes.
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
+        reflex.start();
+        // After Reflex's sleep, during which the ping most often comes, with
+        // the input that this frame reads next.
+        if window.take_ping() {
+            reflex.pinged();
+        }
+        reflex.check().map_err(reflex_failed)?;
 
-        // The input, read as late as it can be, all of it in the cursor's
-        // mode that the last frame left the window in. The frame draws the
-        // pointer exactly while Windows' cursor is kept, as this pass's check
-        // left it, and as the reader read the mice by, which a script's
-        // frames, and those without input, never do, and hidden, in
-        // GameInput's cursor mode as the frame leaves it, as Windows draws its
-        // own cursor in Windows'. The frame's Ctrl+Shift+Alt+F11 or cursor
-        // button switches the mode that it leaves.
+        // All of a frame's input is read in the cursor's mode that the last
+        // frame left the window in.
         let input = source.read(&mut window, &ui, &mut program)?;
         ui.keeps_cursor = window.keeps_cursor();
-        // The interface lays out in the art's pixels, each SCALE × SCALE of
-        // the screen's.
         let (width, height) = presenter.size();
         let size = Size::new((width / SCALE) as f32, (height / SCALE) as f32);
         if problems.is_empty() {
             ui.frame(&mut program, &input.frame, Vec::new(), size);
         } else {
-            // The error instead of the program, until the setup is right.
             ui.frame_of(&unsupported_setup(&problems), &input.frame, size);
         }
-        // Where Windows' cursor shows as it's let go of, or as the frame's
-        // Ctrl+Shift+Alt+F11 or cursor button switches to Windows' cursor
-        // mode, which the window takes on in the frame that it's pressed in,
-        // before it's presented, and which the next frame's input is read
-        // in.
+        // The window takes on the frame's cursor mode before the frame is
+        // presented. Windows' cursor shows at the pointer as it switches, or as
+        // it's let go of.
         if let Some(at) = ui.pointer() {
             window.set_pointer(at);
         }
         window.set_cursor_mode(ui.cursor_mode());
+        // For the next frame: this one has slept already.
+        reflex.set_boost(ui.reflex_boost());
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
                 Request::Close => closed = true,
             }
         }
-        // Ctrl+Shift+Alt+F12 quits, once the frame has had the input that
-        // came before it, and so does a program that closes itself, except
-        // in a scripted run, whose frame that closes is drawn and checked
-        // first.
+        // A scripted run draws and checks the frame that closes first.
         if input.quit || (closed && input.script.is_none()) {
             return finish(&mut gpu, source);
         }
@@ -238,7 +194,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
 
         let capture = input.script.as_ref().is_some_and(|script| !script.captures.is_empty());
-        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
+        reflex.simulated();
+        let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture, |step| reflex.presenting(step))?;
+        reflex.check().map_err(reflex_failed)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
                 inputs: input.input_times,
@@ -255,31 +213,17 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     finish(&mut gpu, source)
 }
 
-// The display to open on: --display's, which must be connected, or else the
-// setting's, or else the primary one, with a notice that the setting's
-// display isn't connected.
-fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &mut Startup) -> Result<&'a Display, String> {
-    let primary = displays::primary(displays).ok_or("There's no primary display.")?;
-    let setting = startup.common.display.clone();
-    match &arguments.display {
-        Some(name) if name.eq_ignore_ascii_case("Primary") => Ok(primary),
-        Some(name) => displays::find(displays, name).ok_or_else(|| {
-            let connected: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
-            format!("The display {name} isn't connected. These are: {}.", connected.join(", "))
-        }),
-        None if setting.eq_ignore_ascii_case("Primary") => Ok(primary),
-        None => Ok(displays::find(displays, &setting).unwrap_or_else(|| {
-            let message = format!("The display {setting} isn't connected, so the window is on the primary display.");
-            startup.notify("Settings.json", &message);
-            primary
-        })),
-    }
+fn reflex_failed(error: String) -> String {
+    format!("NVIDIA Reflex failed: {error}")
 }
 
-// Draws a frame: white, the program's 3D, unless it's hidden, and the
-// interface over them, and presents it. Returns what the frame shows, if it's
-// captured.
-fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool) -> Result<Option<Image>, String> {
+fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
+    let displays = displays::enumerate().ok()?;
+    displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool, mark: impl FnMut(PresentStep)) -> Result<Option<Image>, String> {
     let target = presenter.begin().map_err(|error| format!("Couldn't begin a frame: {error}"))?;
     unsafe { target.clear([1.0; 4]) };
     if with_program {
@@ -287,13 +231,12 @@ fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Ren
     }
     renderer.draw(gpu, &target, &ui.draw).map_err(|error| format!("Couldn't draw the interface: {error}"))?;
     let readback = if capture { Some(unsafe { Readback::record(&gpu.device, &target) }.map_err(|error| format!("Couldn't capture the frame: {error}"))?) } else { None };
-    let fence = presenter.present(gpu, target).map_err(|error| format!("Couldn't present: {error}"))?;
+    let fence = presenter.present_marked(gpu, target, mark).map_err(|error| format!("Couldn't present: {error}"))?;
     readback.map(|readback| readback.read(gpu, fence).map_err(|error| format!("Couldn't read the frame back: {error}"))).transpose()
 }
 
-// Waits for the GPU to finish the last frame, as the presenter does as it
-// goes, on every way out of the loop, but says so when the wait fails, and
-// says whether a script's expectations were met.
+// The presenter waits for the GPU as it's dropped too, but can't say so when
+// the wait fails.
 fn finish(gpu: &mut Gpu, source: Source) -> Result<(), String> {
     gpu.flush().map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
     match source {
@@ -306,43 +249,32 @@ fn finish(gpu: &mut Gpu, source: Source) -> Result<(), String> {
     }
 }
 
-// Where the frames' input comes from: the user's devices, read with
-// GameInput, or a script, on a clock of its own, which the user's input
-// never reaches.
 enum Source {
     User {
         // None with --no-input.
         devices: Option<Rc<RefCell<Devices>>>,
         reader: Box<InputReader>,
-        // When the last frame read its input, which the next one's delta is
-        // from: none before the first, whose delta is 0.
+        // When the last frame read its input.
         last: Option<Instant>,
     },
     Script {
         runner: ScriptRunner,
-        // The next frame's number, from 0.
+        // The next frame's.
         frame: u64,
-        // Where captures go.
         folder: PathBuf,
     },
 }
 
-// A frame's input, from its source, and what the platform does with the
-// rest of what it read.
 struct Input {
     frame: FrameInput,
-    // Whether Ctrl+Shift+Alt+F12 was pressed, which quits.
     quit: bool,
-    // When GameInput got each reading that the frame took, for the input
-    // latency.
+    // When GameInput got each reading that the frame took.
     input_times: Vec<i64>,
-    // What a script does around the frame.
     script: Option<ScriptFrame>,
 }
 
 impl Source {
-    // Every program needs GameInput 4.1.327 installed, and doesn't start
-    // without it, even when it doesn't read it (see Library/game-input).
+    // Every program needs GameInput installed, even when it doesn't read it.
     fn open(arguments: &Arguments, gamepad: bool, folder: &Path) -> Result<Source, String> {
         if let Some(path) = &arguments.script {
             let script = Script::load(path)?;
@@ -366,7 +298,6 @@ impl Source {
         })
     }
 
-    // The devices, for programs that read them themselves.
     fn devices(&self) -> Option<Rc<RefCell<Devices>>> {
         match self {
             Source::User { devices, .. } => devices.clone(),
@@ -374,8 +305,6 @@ impl Source {
         }
     }
 
-    // The frame's input. A script's steps for the program happen here, before
-    // the frame.
     fn read<P: Program>(&mut self, window: &mut Window, ui: &Interface, program: &mut P) -> Result<Input, String> {
         let state = WindowState::take(window);
         match self {
@@ -413,8 +342,6 @@ impl Source {
         }
     }
 
-    // After a scripted frame is drawn: saves its captures, with the state,
-    // and checks its expectations, even if the program closed itself in it.
     // Returns whether the script is done.
     fn check(&mut self, script: ScriptFrame, image: Option<Image>, closed: bool, state: impl FnOnce() -> json::Value) -> Result<bool, String> {
         let Source::Script { runner, frame, folder } = self else {

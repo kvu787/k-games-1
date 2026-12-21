@@ -5,11 +5,8 @@ edition = "2024"
 license.workspace = true
 publish = false
 
-# Writes Library/gameinput-bindings-raw/src/bindings.rs, which is checked in, so
-# building a program never compiles this.
 [[bin]]
 name = "generate-gameinput-bindings"
-# Every test is in Test.
 test = false
 
 [dependencies]

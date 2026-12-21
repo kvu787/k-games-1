@@ -1,30 +1,10 @@
-// What the keys and the pointer do in the modeler, as in Blender's edit mode:
-//
-// - Keys run the commands whose shortcuts they are, unless a field with focus
-//   takes them, a menu or a dialog is open, or a modal edit is under way.
-// - In the view, the middle button orbits, with Shift pans, and the wheel
-//   zooms at the pointer. The left button selects with the Select tool: a
-//   click picks, Shift adds or takes away, Alt picks a loop, and a drag
-//   selects a box, with Ctrl to take it away. With the Paint tool it paints
-//   the faces it presses and drags over, and with the Loop cut tool it cuts
-//   the loop under the pointer. The right button opens a menu of edits.
-// - A modal edit, like moving, follows the pointer anywhere until a click or
-//   Enter keeps it, or a right-click or Esc takes it back. X, Y and Z limit it
-//   to an axis, and N to the selection's normal, unless it's an inset, which
-//   has no axis. Ctrl snaps it.
-//
-// `messages` turns a step's keys into messages; `view` and `operation`
-// apply the pointer's input, as update runs them; and `hover` finds what's
-// under the pointer once the step's edits are done.
+// What the keys and the pointer do in the modeler, as in Blender's edit mode.
 
 use gui_1::{Key, MouseButton, Shortcut, Ui, ViewInput};
 
 use crate::editing::{Axis, Drawn, Element, Tool};
 use crate::modeler::{COMMANDS, Command, Message, Modeler};
 
-// A step's messages from the keys: the modal edit's, or the commands whose
-// shortcuts were pressed, unless something else has the keys. Prepare goes
-// last, after everything the step does.
 pub fn messages(modeler: &Modeler, ui: &Ui) -> Vec<Message> {
     let mut messages = Vec::new();
     if modeler.editor.operation.is_some() {
@@ -42,7 +22,6 @@ pub fn messages(modeler: &Modeler, ui: &Ui) -> Vec<Message> {
     } else if modeler.prompt.is_none() && !ui.any_popup() && !ui.modal() {
         let modifiers = ui.input().modifiers();
         for (command, _, shortcuts) in COMMANDS {
-            // The library switches the theme with F9 itself.
             if *command == Command::ToggleTheme {
                 continue;
             }
@@ -55,7 +34,6 @@ pub fn messages(modeler: &Modeler, ui: &Ui) -> Vec<Message> {
                 }
             }
         }
-        // Esc goes back to the Select tool.
         if ui.key_pressed(Key::ESCAPE) && modeler.editor.tool != Tool::Select {
             messages.push(Message::Command(Command::SelectTool));
         }
@@ -64,13 +42,11 @@ pub fn messages(modeler: &Modeler, ui: &Ui) -> Vec<Message> {
     messages
 }
 
-// What the pointer did in the view in a step.
 pub fn view(modeler: &mut Modeler, input: ViewInput) {
     let view = modeler.view;
     let modifiers = input.modifiers;
     let pointer = input.pointer;
 
-    // The camera.
     if input.holding(MouseButton::Middle) {
         if modifiers.shift {
             modeler.camera.pan(input.drag_delta, view);
@@ -83,8 +59,6 @@ pub fn view(modeler: &mut Modeler, input: ViewInput) {
     {
         modeler.camera.zoom(input.wheel.y, at, view);
     }
-    // Where the pointer is over the view, which `hover` finds what's under
-    // once the step's edits are done.
     let inside = pointer.filter(|point| view.contains(*point) && (input.hovered || input.held));
     modeler.editor.pointer = inside;
     if modeler.editor.operation.is_some() {
@@ -98,9 +72,6 @@ pub fn view(modeler: &mut Modeler, input: ViewInput) {
     };
     match modeler.editor.tool {
         Tool::Select => {
-            // A click selects as it goes down: with Alt, the loop through the
-            // nearest edge, and otherwise what's under the pointer. A drag
-            // from it takes that back, and selects a box when it's let go of.
             if input.pressed
                 && let Some(point) = pointer
             {
@@ -145,14 +116,8 @@ pub fn view(modeler: &mut Modeler, input: ViewInput) {
     }
 }
 
-// What's under the pointer for the tool: the element that a click would
-// pick, the face that the Paint tool would paint, or the loop that the Loop
-// cut tool would cut, or nothing while a modal edit is under way or a box is
-// being selected. Prepare finds it once the step's edits are done, in the
-// mesh as they left it and with what the view draws of it, so that a frame
-// shows and says what's under the pointer after an edit that changes what's
-// there, like a Delete that renumbers the faces, or a loop cut through the
-// edge that was under it.
+// Runs once the step's edits are done, as they can change what's under the
+// pointer.
 pub fn hover(modeler: &mut Modeler) {
     modeler.editor.hover = None;
     modeler.editor.loop_preview = None;
@@ -175,14 +140,11 @@ pub fn hover(modeler: &mut Modeler) {
     }
 }
 
-// The face of the mesh under the pointer, through what the view draws.
 fn face_at(modeler: &Modeler, point: gui_1::Point, drawn: Drawn) -> Option<usize> {
     let (origin, direction) = modeler.camera.ray(point, modeler.view);
     drawn.hit(origin, direction).map(|hit| hit.face)
 }
 
-// A modal edit: what the pointer does on the cover over the whole window,
-// which takes it from everything else while the edit is under way.
 pub fn operation(modeler: &mut Modeler, input: ViewInput) {
     if modeler.editor.operation.is_none() {
         return;

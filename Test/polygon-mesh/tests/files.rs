@@ -1,10 +1,6 @@
-// Library/polygon-mesh's files: JSON that reads back exactly, its text, what
-// it says about files it can't read, saving and loading, and Wavefront OBJ.
-
 use polygon_mesh::{Edge, Mesh, primitives};
 use std::path::Path;
 
-// A triangle of material 2 with one creased edge.
 fn triangle() -> Mesh {
     let mut mesh = Mesh::new();
     for position in [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.5]] {
@@ -22,7 +18,6 @@ fn json_reads_back_exactly() {
     cube.crease_edges([Edge::new(0, 1), Edge::new(2, 6)], 1.25);
     cube.set_crease(Edge::new(4, 5), 10.0);
     assert_eq!(Mesh::from_json(&cube.to_json()).unwrap(), cube);
-    // Positions with every digit that a float has.
     let mut torus = primitives::torus(1.3, 0.37, 12, 7).catmull_clark(1).mesh;
     torus.rotate(0..torus.vertex_count() as u32, [0.1, 0.2, 0.3], [1.0, 2.0, 3.0], 0.7);
     let edge = *torus.edges().first().unwrap();
@@ -53,7 +48,6 @@ fn json_has_a_line_for_each_position_face_and_crease() {
         Mesh::new().to_json(),
         "{\n  \"Positions\": [],\n  \"Faces\": [],\n  \"Materials\": [],\n  \"Creases\": []\n}\n"
     );
-    // Materials that don't fit on a line wrap.
     let mut grid = primitives::plane([10.0, 10.0], [10, 10]);
     grid.assign_material(50..100, 7);
     let text = grid.to_json();
@@ -162,9 +156,8 @@ fn saving_and_loading() {
     assert!(Mesh::load(&missing).unwrap_err().starts_with(&format!("Couldn't read {}: ", missing.display())));
 }
 
-// Saving writes a new file that takes the old one's place, rather than
-// writing into the old one, so that a save that fails part of the way leaves
-// the last one whole: a hard link to the old file keeps what it had.
+// A hard link to the old file keeps what it had, as saving doesn't write into
+// it.
 #[test]
 fn saving_replaces_the_old_file_rather_than_writing_into_it() {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("PolygonMeshReplace");

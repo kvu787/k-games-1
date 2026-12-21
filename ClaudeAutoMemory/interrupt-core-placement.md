@@ -20,4 +20,4 @@ P-cores are 0, 1, 10-13, 22, 23 (GetSystemCpuSetInformation EfficiencyClass 1); 
 **How to apply:** when comparing frame rates, pin each program's main (window) thread with SetThreadAffinityMask from
 outside, to CPU 10 (clean) or CPU 1, and compare like with like; read per-core `% Interrupt Time` / `% DPC Time` with
 Get-Counter. FrameTimes counts 4000+ fps fine. RunLightly's E-core runs understate the gap (13% there, 17-22% on
-P-cores). See [[benchmark-methodology]], [[agent-sandbox-measuring]].
+P-cores).

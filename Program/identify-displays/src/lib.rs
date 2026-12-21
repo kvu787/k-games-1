@@ -1,12 +1,7 @@
-// What IdentifyDisplays prints: each display's identifier, model, mode,
-// place on the desktop and device path, as a library that
-// Test/identify-displays tests without a console.
-
 use displays::Display;
 
 pub const USAGE: &str = "IdentifyDisplays";
 
-// IdentifyDisplays takes no arguments.
 pub fn check_arguments(arguments: &[String]) -> Result<(), String> {
     match arguments.first() {
         None => Ok(()),
@@ -14,8 +9,6 @@ pub fn check_arguments(arguments: &[String]) -> Result<(), String> {
     }
 }
 
-// The displays, from left to right as Library/displays lists them, and how to
-// open a program on one.
 pub fn report(displays: &[Display]) -> String {
     if displays.is_empty() {
         return "Windows reports no displays.\n".to_string();
@@ -32,7 +25,6 @@ pub fn report(displays: &[Display]) -> String {
         text += &format!("{indent}{}\n", display.device_path);
     }
     text += "\n";
-    text += "To open a program on a display, set \"Display\" in the Settings.json in its\n";
-    text += "folder to the display's identifier, or run it with --display and the identifier.\n";
+    text += "To open a program on a display, run it with --display and the display's identifier.\n";
     text
 }

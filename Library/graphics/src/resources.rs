@@ -1,5 +1,3 @@
-// Buffers, textures, barriers and descriptor heaps.
-
 use windows_bindings_raw::*;
 use windows_core::{Interface, Result};
 
@@ -14,7 +12,6 @@ pub fn heap_properties(kind: D3D12_HEAP_TYPE) -> D3D12_HEAP_PROPERTIES {
     }
 }
 
-// A buffer of `size` bytes in a heap of the kind.
 pub unsafe fn create_buffer(
     device: &ID3D12Device,
     size: u64,
@@ -45,7 +42,6 @@ pub unsafe fn create_buffer(
     }
 }
 
-// A 2D texture in GPU memory, with one mip level.
 #[allow(clippy::too_many_arguments)]
 pub unsafe fn create_texture(
     device: &ID3D12Device,
@@ -82,8 +78,7 @@ pub unsafe fn create_texture(
     }
 }
 
-// A barrier that moves every subresource of the resource from one state to
-// another. It borrows the resource, which must outlive it.
+// Of every subresource. It borrows the resource, which must outlive it.
 pub fn transition(
     resource: &ID3D12Resource,
     before: D3D12_RESOURCE_STATES,
@@ -94,7 +89,7 @@ pub fn transition(
         Flags: D3D12_RESOURCE_BARRIER_FLAG_NONE,
         Anonymous: D3D12_RESOURCE_BARRIER_0 {
             Transition: std::mem::ManuallyDrop::new(D3D12_RESOURCE_TRANSITION_BARRIER {
-                // Borrowed without touching its reference count.
+                // Without touching its reference count.
                 pResource: unsafe { std::mem::transmute_copy(resource) },
                 Subresource: D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                 StateBefore: before,
@@ -111,9 +106,7 @@ pub fn bytecode(shader: &[u8]) -> D3D12_SHADER_BYTECODE {
     }
 }
 
-// A buffer in an upload heap that stays mapped, which the CPU writes and the
-// GPU reads across PCIe. The writer must keep the GPU from reading what it
-// overwrites, like by waiting for the frame that read it.
+// Stays mapped. The caller must not overwrite what the GPU still reads.
 pub struct UploadBuffer {
     pub resource: ID3D12Resource,
     pub size: usize,
@@ -130,7 +123,6 @@ impl UploadBuffer {
                 D3D12_RESOURCE_STATE_GENERIC_READ,
             )?;
             let mut mapped = std::ptr::null_mut();
-            // The CPU never reads it.
             resource
                 .Map(0, Some(&D3D12_RANGE { Begin: 0, End: 0 }), Some(&mut mapped))
                 .ok()?;
@@ -142,7 +134,7 @@ impl UploadBuffer {
         }
     }
 
-    // Copies the values to `offset` bytes into the buffer.
+    // `offset` is in bytes.
     pub fn write<T: Copy>(&self, offset: usize, values: &[T]) {
         let bytes = size_of_val(values);
         assert!(offset + bytes <= self.size, "write past the end of an upload buffer");
@@ -160,10 +152,8 @@ impl UploadBuffer {
     }
 }
 
-// A texture of the pixels, rows of `width` pixels of `pixel_bytes` each, from
-// the top, for pixel shaders to read, with a view of it in the format made at
-// `view`. Copies them to the GPU, through an upload buffer, and waits for the
-// copy, after which the buffer can go.
+// Makes a texture for pixel shaders, and its view at `view`, from rows of
+// `width` pixels, from the top. Waits for the copy.
 pub unsafe fn create_shader_texture(
     gpu: &mut Gpu,
     format: DXGI_FORMAT,
@@ -201,8 +191,6 @@ pub unsafe fn create_shader_texture(
     }
 }
 
-// Copies the pixels into the texture, which pixel shaders read, through an
-// upload buffer, and waits for the copy.
 unsafe fn upload_texture(
     gpu: &mut Gpu,
     texture: &ID3D12Resource,
@@ -254,7 +242,6 @@ unsafe fn upload_texture(
     })
 }
 
-// A descriptor heap of one kind, with its descriptors' handles.
 pub struct DescriptorHeap {
     pub heap: ID3D12DescriptorHeap,
     cpu_start: D3D12_CPU_DESCRIPTOR_HANDLE,
@@ -309,8 +296,7 @@ impl DescriptorHeap {
     }
 }
 
-// Creates the render target views of a target: one that stores colors as
-// they are, and one that encodes linear colors to sRGB.
+// See Frame's `view` and `srgb_view`.
 pub(crate) unsafe fn create_target_views(
     device: &ID3D12Device,
     target: &ID3D12Resource,

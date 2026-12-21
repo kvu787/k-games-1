@@ -1,16 +1,12 @@
-// Catmull-Clark subdivision, the Catmark scheme as OpenSubdiv defines it,
-// with its boundary interpolation VTX_BOUNDARY_EDGE_AND_CORNER and its
-// uniform creasing: face points, edge points, and vertex points by the
-// smooth, dart, crease and corner rules, with semi-sharp creases that lose 1
-// of sharpness each level, and vertices whose rule changes between levels
-// blending the two by the fractional weight. README.md has the formulas.
+// Catmull-Clark subdivision as OpenSubdiv defines it, with boundary
+// interpolation VTX_BOUNDARY_EDGE_AND_CORNER and uniform creasing:
+// https://graphics.pixar.com/opensubdiv/docs/subdivision_surfaces.html
 
 use crate::mesh::lerp;
 use crate::{Edge, Face, INFINITELY_SHARP, Mesh, Topology};
 use math::{Vector3, add, scale};
 
-// A mesh subdivided some levels, and the face of the base mesh that each of
-// its faces comes from, for picking and drawing what's selected.
+// `base_faces` has the base mesh's face that each face comes from.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SubdivisionSurface {
     pub mesh: Mesh,
@@ -26,11 +22,8 @@ enum Rule {
 }
 
 impl Mesh {
-    // The mesh subdivided `levels` times. Every face becomes a quad at each
-    // corner, so after one level all faces are quads, of their face's
-    // material. The base mesh's vertices keep their numbers at every level,
-    // then come a vertex for each edge, in the topology's order, then one for
-    // each face. Loose vertices stay where they are.
+    // The base mesh's vertices keep their numbers at every level, then come the
+    // edges' points, in the topology's order, then the faces'.
     pub fn catmull_clark(&self, levels: u32) -> SubdivisionSurface {
         let mut surface = SubdivisionSurface { mesh: self.clone(), base_faces: (0..self.faces.len()).collect() };
         for _ in 0..levels {
@@ -42,7 +35,6 @@ impl Mesh {
     }
 }
 
-// An edge's sharpness after a level: 1 less, infinite staying infinite.
 fn child_sharpness(sharpness: f32) -> f32 {
     if sharpness >= INFINITELY_SHARP {
         INFINITELY_SHARP
@@ -122,8 +114,8 @@ fn subdivide(mesh: &Mesh) -> (Mesh, Vec<usize>) {
     (child_mesh, parents)
 }
 
-// Where a vertex moves: by its rule this level, blended with its rule at the
-// next where that's different.
+// By the vertex's rule this level, blended with its rule at the next where
+// that's different.
 fn vertex_point(
     mesh: &Mesh,
     topology: &Topology,
@@ -185,18 +177,15 @@ fn smooth_point(mesh: &Mesh, topology: &Topology, face_points: &[Vector3], verte
     scale(add(add(faces_average, neighbors_average), scale(position, valence - 2.0)), 1.0 / valence)
 }
 
-// The crease rule: along the curve of the two sharp edges, 6/8 of the vertex
-// and 1/8 of each edge's other end.
+// The crease rule, along the two sharp edges.
 fn crease_point(mesh: &Mesh, topology: &Topology, vertex: u32, sharp: &[usize]) -> Vector3 {
     let [a, b] = [sharp[0], sharp[1]].map(|edge| mesh.position(topology.edge(edge).other(vertex)));
     scale(add(add(a, b), scale(mesh.position(vertex), 6.0)), 0.125)
 }
 
 // Whether the vertex is infinitely sharp: on the boundary with only one face,
-// a corner by VTX_BOUNDARY_EDGE_AND_CORNER, or where the surface isn't a
-// manifold: an edge of it with more than two faces or two that disagree, more
-// than one stretch of boundary through it, or faces around it that don't make
-// one fan.
+// as VTX_BOUNDARY_EDGE_AND_CORNER has it, or where the surface isn't a
+// manifold.
 fn is_corner(topology: &Topology, vertex: u32) -> bool {
     let around = topology.vertex_edges(vertex);
     let faces = topology.vertex_faces(vertex);

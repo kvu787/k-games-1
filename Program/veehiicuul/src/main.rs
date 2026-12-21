@@ -1,4 +1,3 @@
-// No console window in any build.
 #![windows_subsystem = "windows"]
 
 use std::process::ExitCode;

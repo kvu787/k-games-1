@@ -1,13 +1,11 @@
-// Decompresses zlib streams (RFC 1950) of DEFLATE data (RFC 1951), which is
-// how Aseprite stores its cels' pixels. It decodes Huffman codes a bit at a
-// time, after zlib's puff.c, which is plenty for files the size of a sprite.
+// Decompresses zlib streams (RFC 1950) of DEFLATE data (RFC 1951), after zlib's
+// puff.c.
 
 const MAX_BITS: usize = 15;
 
-// The base length of each length symbol from 257, and its extra bits.
+// Of each length symbol from 257.
 const LENGTH_BASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
 const LENGTH_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-// The base distance of each distance symbol, and its extra bits.
 const DISTANCE_BASE: [u16; 30] = [
     1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
 ];
@@ -15,9 +13,6 @@ const DISTANCE_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6
 // The order that a dynamic block lists its code length code's lengths in.
 const CODE_LENGTH_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
-// The decompressed bytes of a zlib stream, once its Adler-32 checksum
-// matches them. Fails on anything that isn't a whole, valid stream, like
-// one cut short, or one that needs a preset dictionary.
 pub fn zlib_decompress(data: &[u8]) -> Result<Vec<u8>, String> {
     let [method, flags, ..] = *data else {
         return Err("The zlib stream has no header.".to_string());
@@ -44,7 +39,6 @@ pub fn zlib_decompress(data: &[u8]) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
-// The Adler-32 checksum that ends a zlib stream.
 pub fn adler32(bytes: &[u8]) -> u32 {
     let (mut a, mut b) = (1u32, 0u32);
     for &byte in bytes {
@@ -54,7 +48,7 @@ pub fn adler32(bytes: &[u8]) -> u32 {
     b << 16 | a
 }
 
-// Reads bits from the lowest of each byte up, as DEFLATE packs them.
+// DEFLATE packs bits from the lowest of each byte up.
 struct BitReader<'a> {
     data: &'a [u8],
     // The byte that the next bit is in, and the bit in it.
@@ -74,7 +68,6 @@ impl BitReader<'_> {
         Ok(value)
     }
 
-    // `count` bits, the first one lowest.
     fn bits(&mut self, count: u32) -> Result<u32, String> {
         let mut value = 0;
         for index in 0..count {
@@ -83,7 +76,6 @@ impl BitReader<'_> {
         Ok(value)
     }
 
-    // Skips to the start of the next byte, as a stored block does.
     fn align(&mut self) {
         if self.bit > 0 {
             self.bit = 0;
@@ -92,16 +84,15 @@ impl BitReader<'_> {
     }
 }
 
-// A canonical Huffman code: how many codes each length has, and the symbols
-// in the order of their codes.
+// Canonical: how many codes each length has, and the symbols in the order of
+// their codes.
 struct Huffman {
     counts: [u16; MAX_BITS + 1],
     symbols: Vec<u16>,
 }
 
 impl Huffman {
-    // The code with these lengths for symbols 0 on, where 0 means a symbol
-    // has no code. Fails if the lengths ask for more codes than there are.
+    // The lengths are symbols 0 on, where 0 means a symbol has no code.
     fn new(lengths: &[u8]) -> Result<Huffman, String> {
         let mut counts = [0u16; MAX_BITS + 1];
         for &length in lengths {
@@ -236,7 +227,6 @@ fn dynamic_codes(reader: &mut BitReader) -> Result<(Huffman, Huffman), String> {
     Ok((Huffman::new(&lengths[..length_count])?, Huffman::new(&lengths[length_count..])?))
 }
 
-// A block's literals and copies, up to its end.
 fn codes(reader: &mut BitReader, output: &mut Vec<u8>, lengths: &Huffman, distances: &Huffman) -> Result<(), String> {
     loop {
         let symbol = usize::from(lengths.decode(reader)?);

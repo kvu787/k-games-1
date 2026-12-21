@@ -1,34 +1,5 @@
-// Builds one of the GUI programs in Program, runs it on one display without
-// taking focus, saves a screenshot of its window, and closes it. This is how
-// coding agents run the programs while someone works in other windows:
-//
-//   - The program opens with --display, so it opens on that display or not
-//     at all.
-//   - It opens with --no-activate, so it opens without taking focus from the
-//     window that has it, and typing there stays there.
-//   - Its frames have no vertical sync of their own, and NVIDIA's Max Frame
-//     Rate holds them under the display's refresh rate, as the README's
-//     prerequisites say, and it waits between them instead of spinning,
-//     which keeps it light on the GPU and the CPU, for someone who's using
-//     the computer, like playing a game.
-//   - It opens with --no-input, so it doesn't start GameInput, or the helper
-//     process that GameInput starts to read keyboards and mice. Without
-//     focus, it would ignore all input anyway.
-//   - A program on Library/gui-1 opens with --theme Light, whatever its
-//     settings say, so that its scripts and screenshots start the same way
-//     whatever someone set for themselves. --arguments can say otherwise.
-//   - The screenshot comes from PrintWindow, which works while the window is
-//     behind others, and doesn't activate it.
-//   - It runs in a job that ends it if this program stops partway.
-//
-// Without focus, programs ignore all input. To test input, it runs scripts
-// instead: with --script, the program reads its input from a script, saves
-// the frames and state that the script asks for, checks its state against
-// what the script expects, and exits. A run fails if the program's window
-// ever becomes the foreground window, which would take focus from the user.
-//
-// This is a .NET file-based app, which RunInBackground.ps1 runs with
-// dotnet run. It builds into dotnet's own cache, not next to this file.
+// Runs a GUI program without taking focus, and screenshots it or runs its scripts.
+// See README.md.
 
 #:property TargetFramework=net10.0-windows
 #:property UseWindowsForms=true
@@ -43,13 +14,13 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 
 const string Usage = """
-    Usage: RunInBackground.ps1 <program> [options]
+    Usage: RunInBackground.ps1 <program> --display <identifier> [options]
 
       <program>               The program to run, like game-input-demo: the name
                               of its folder in Program
 
       --display <identifier>  The display to open on, as IdentifyDisplays prints
-                              it. 015JSG by default
+                              it
       --seconds <seconds>     How long the program runs before the screenshot. 3
                               by default
       --screenshot <path>     Where to save the screenshot of the window's
@@ -79,7 +50,7 @@ try {
 static void Run(string[] arguments) {
     ProgramWindow.SeeScreenPixels();
     string? program = null;
-    var display = "015JSG";
+    string? display = null;
     var seconds = 3.0;
     string? screenshot = null;
     var keepOpen = false;
@@ -111,7 +82,6 @@ static void Run(string[] arguments) {
             debugBuild = true;
             break;
         case "--script":
-            // A path given on the command line is relative to the current directory.
             scripts.Add(Path.GetFullPath(Value(arguments, ref i)));
             break;
         case "--all-scripts":
@@ -136,9 +106,10 @@ static void Run(string[] arguments) {
     if (program == null) {
         throw new FailureException($"Name the program to run\n\n{Usage}");
     }
+    if (display == null) {
+        throw new FailureException($"Name the display to open on, with --display\n\n{Usage}");
+    }
 
-    // This file is in Program\RunInBackground. The repository's Cargo
-    // workspace builds every program into the target folder at its root.
     var here = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
     var repository = Path.GetFullPath(Path.Combine(here, "..", ".."));
     var target = Path.Combine(repository, "target");
@@ -156,8 +127,6 @@ static void Run(string[] arguments) {
         scripts.AddRange(found.Order(StringComparer.OrdinalIgnoreCase));
     }
 
-    // The program's exe has its package's name, like game-input-demo for
-    // Program\game-input-demo.
     var manifest = Path.Combine(repository, "Program", program, "Cargo.toml");
     if (!File.Exists(manifest)) {
         throw new FailureException($"Program\\{program} has no Cargo.toml");
@@ -172,9 +141,7 @@ static void Run(string[] arguments) {
         throw new FailureException($"cargo build failed with exit code {cargoExit}");
     }
     var exe = Path.Combine(target, debugBuild ? "debug" : "release", $"{package}.exe");
-    // Light, whatever the program's settings say, so that every run starts the same way.
-    // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
-    // need it: gui-2's have no themes.
+    // So that every run starts the same way, whatever the program's settings say.
     var light = DependsOn(manifest, "gui-1") ? " --theme Light" : "";
 
     if (scripts.Count > 0) {
@@ -182,11 +149,9 @@ static void Run(string[] arguments) {
         return;
     }
 
-    // The program has no console, but writes why it couldn't start to standard error.
     var outputLog = Path.Combine(output, $"{program}Output.log");
     var errorLog = Path.Combine(output, $"{program}Errors.log");
     using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate --no-input{light}{extraArguments}", outputLog, errorLog, keepOpen);
-    // From the start, as a window could take focus as soon as it opens.
     using var watch = new FocusWatch(process);
 
     var window = IntPtr.Zero;
@@ -208,7 +173,6 @@ static void Run(string[] arguments) {
 
     Thread.Sleep(TimeSpan.FromSeconds(seconds));
     if (watch.TookFocus) {
-        // The watch stopped it already.
         throw new FailureException($"{program}'s window took focus, so it was stopped");
     }
     if (process.HasExited) {
@@ -243,21 +207,16 @@ static void Run(string[] arguments) {
             throw new FailureException($"{program} didn't close within 10 seconds, so it was stopped");
         }
     }
-    // Once the watch has handled every change of focus that Windows reported.
     watch.Dispose();
     if (watch.TookFocus) {
         throw new FailureException($"{program}'s window took focus");
     }
-    // After the watch, which stops a program that takes focus, so that it's
-    // said to have taken focus, and not to have exited with an error.
+    // After the watch, so that a program that it stopped is said to have taken focus.
     if (!keepOpen && process.ExitCode != 0) {
         throw new FailureException($"{program} exited with code {process.ExitCode}. {ReadLog(errorLog)}");
     }
 }
 
-// Runs each script, one at a time, and says which passed. A script fails if
-// the program exits with an error, which includes expectations it didn't
-// meet, if it runs past the timeout, or if its window takes focus.
 static void RunScripts(string program, string exe, string display, string options, List<string> scripts, string output, double timeout) {
     var failed = new List<string>();
     foreach (var script in scripts) {
@@ -279,7 +238,6 @@ static void RunScripts(string program, string exe, string display, string option
                     failure = $"it didn't finish within {timeout} seconds, so it was stopped";
                 }
             }
-            // Once the watch has handled every change of focus that Windows reported.
             if (watch.TookFocus) {
                 failure = "its window took focus";
             }
@@ -305,7 +263,6 @@ static void RunScripts(string program, string exe, string display, string option
     Console.WriteLine(summary);
 }
 
-// The argument after the option at index, which it moves past.
 static string Value(string[] arguments, ref int index) {
     if (index + 1 >= arguments.Length) {
         throw new FailureException($"{arguments[index]} needs a value after it");
@@ -313,7 +270,6 @@ static string Value(string[] arguments, ref int index) {
     return arguments[++index];
 }
 
-// The name in a Cargo.toml's [package] table, which Cargo gives its program's exe.
 static string PackageName(string manifest) {
     var package = false;
     foreach (var line in File.ReadLines(manifest)) {
@@ -330,12 +286,11 @@ static string PackageName(string manifest) {
     throw new FailureException($"{manifest} names no package");
 }
 
-// Whether a Cargo.toml names the package as a dependency, a line of its own.
 static bool DependsOn(string manifest, string package) {
     return File.ReadLines(manifest).Any(line => line.Split('=', 2)[0].Trim() == package);
 }
 
-// A log the program may still be writing to.
+// The program may still be writing to the log.
 static string ReadLog(string path) {
     try {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -346,11 +301,8 @@ static string ReadLog(string path) {
     }
 }
 
-// Watches, until it's disposed, whether a window of the process ever becomes
-// the foreground window, which would mean that it took focus from the user.
-// Windows reports every change of the foreground window to the watch's
-// thread, so even one that lasts a moment counts, unlike with checking now
-// and then.
+// Windows reports every change of the foreground window to the watch's thread, so
+// even one that lasts a moment counts.
 sealed unsafe partial class FocusWatch : IDisposable {
     [StructLayout(LayoutKind.Sequential)]
     struct MSG {
@@ -383,23 +335,19 @@ sealed unsafe partial class FocusWatch : IDisposable {
     const uint EVENT_SYSTEM_FOREGROUND = 3;
     const uint WINEVENT_OUTOFCONTEXT = 0;
     const uint PM_NOREMOVE = 0;
-    // WM_APP, which the watch's thread takes as a request to stop.
+    // WM_APP, which asks the watch's thread to stop.
     const uint WM_STOP = 0x8000;
 
-    // Windows calls OnForeground on the thread that watches, while it waits
-    // for messages.
+    // Windows calls OnForeground on the thread that watches.
     [ThreadStatic]
     static FocusWatch? watching;
 
     readonly uint processId;
-    // The program, which the watch stops as soon as it takes focus, so that
-    // it has it for as short a time as can be.
     readonly Process? program;
     readonly Thread thread;
     readonly ManualResetEventSlim started = new();
     uint threadId;
     bool hooked;
-    // The hook for the process's own windows.
     IntPtr ownHook;
     volatile bool tookFocus;
     bool disposed;
@@ -416,8 +364,6 @@ sealed unsafe partial class FocusWatch : IDisposable {
         }
     }
 
-    // Whether a window of the process had focus so far. After Dispose, it
-    // includes every change that Windows reported before that.
     public bool TookFocus => this.tookFocus;
 
     void Watch() {
@@ -425,11 +371,9 @@ sealed unsafe partial class FocusWatch : IDisposable {
         // Makes the thread's message queue, so that Dispose can post to it.
         _ = PeekMessageW(out _, IntPtr.Zero, 0, 0, PM_NOREMOVE);
         this.threadId = GetCurrentThreadId();
-        // One hook reports every change, and Check looks up whose window it
-        // is. That lookup fails for a window that's gone by then, like when
-        // the program exits right after taking focus, so the other hook
-        // reports only changes to the process's own windows, which need no
-        // lookup.
+        // The first hook reports every change, but the window's process can't be looked up
+        // once the window is gone. The second reports only the process's own windows, which
+        // needs no lookup.
         var hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, &OnForeground, 0, 0, WINEVENT_OUTOFCONTEXT);
         this.ownHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, &OnForeground, this.processId, 0, WINEVENT_OUTOFCONTEXT);
         this.hooked = hook != IntPtr.Zero && this.ownHook != IntPtr.Zero;
@@ -441,9 +385,6 @@ sealed unsafe partial class FocusWatch : IDisposable {
         }
         // The window with focus before the first change.
         this.Check(IntPtr.Zero, ProgramWindow.Foreground());
-        // Windows calls OnForeground from within GetMessageW, until Dispose
-        // asks the thread to stop. Then PostQuitMessage, whose WM_QUIT
-        // GetMessageW returns only once nothing else is waiting.
         while (GetMessageW(out var message, IntPtr.Zero, 0, 0) > 0) {
             if (message.message == WM_STOP) {
                 PostQuitMessage(0);
@@ -470,11 +411,8 @@ sealed unsafe partial class FocusWatch : IDisposable {
         }
     }
 
-    // Stops watching, once the watch has handled every change of focus that
-    // Windows reported until now. Windows calls OnForeground for those before
-    // GetMessageW returns the message that this posts after them, and the
-    // watch then quits with PostQuitMessage, as WM_QUIT's documentation asks,
-    // instead of being posted WM_QUIT.
+    // Windows calls OnForeground for every earlier change before GetMessageW returns
+    // the message that this posts.
     public void Dispose() {
         if (this.disposed) {
             return;
@@ -485,30 +423,17 @@ sealed unsafe partial class FocusWatch : IDisposable {
     }
 }
 
-// An error to show without a stack trace.
 sealed class FailureException(string message) : Exception(message);
 
-// Starts the program with its standard output and standard error going to files.
-// CreateProcess passes on every inheritable handle unless it's given a list of
-// them, and Process.Start gives none. Then the program would get a copy of the pipe
-// that this program's output goes to, and whatever reads that output would wait
-// until the program closed.
+// Starts programs with their output going to files, and not with Process.Start,
+// which passes on every inheritable handle: whatever reads this program's output
+// would then wait until the program closed.
 //
-// Unless it's to keep running, the program starts in a job that ends it when
-// this program exits, however that happens. Otherwise a run that's stopped
-// partway, like by Ctrl+C or a coding agent's time limit, would leave it
-// running on the display, drawing as fast as it can, until someone noticed.
-//
-// Run through RunLightly, this program is in its job, whose name
-// KGAMES_LIGHT_JOB gives, and the processes it starts should be too: the
-// build, and the program. Windows doesn't always put them there itself (see
-// RunLightlyInJob.ps1), and rustup's cargo, once it runs, is in a job of its
-// own that it can't be taken out of, so they're made with that job in their
-// list of jobs, the program's before the job that ends it, which nests in
-// it. A program that's to keep running also gets a handle to RunLightly's
-// job, which it holds until it exits: the job ends its processes when its
-// last handle closes, as RunLightly's does when it ends, so the program
-// keeps running, with the job's limits, until it's stopped.
+// A program is made in RunLightly's job, as Windows doesn't always put it there
+// itself, and rustup's cargo can't be put there afterwards. Nested in that is a job
+// that ends the program when this one exits. A program that's to keep running gets a
+// handle to RunLightly's job instead, which ends its processes when its last handle
+// closes.
 static partial class ProgramProcess {
     [StructLayout(LayoutKind.Sequential)]
     struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION {
@@ -571,8 +496,7 @@ static partial class ProgramProcess {
     const uint HANDLE_FLAG_INHERIT = 1;
     const int STARTF_USESTDHANDLES = 0x100;
     const uint EXTENDED_STARTUPINFO_PRESENT = 0x80000;
-    // A program with a console, which none of the GUI programs have, gets
-    // none, instead of a console window that could take focus.
+    // A console window could take focus.
     const uint CREATE_NO_WINDOW = 0x8000000;
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
@@ -584,11 +508,8 @@ static partial class ProgramProcess {
     // Its handle closes only when this program exits.
     static readonly Lazy<IntPtr> job = new(CreateJob);
 
-    // RunLightly's job, if this program runs in one, with the access to put
-    // processes in it, or zero. Its caller closes the handle as soon as it has
-    // made its process: the job ends its processes when its last handle
-    // closes, so one that this program kept would keep them all running past
-    // RunLightly, if RunLightly were stopped.
+    // The caller closes the handle as soon as it has made its process: one that stayed
+    // open would keep the job's processes running past RunLightly.
     static IntPtr OpenLightJob() {
         if (Environment.GetEnvironmentVariable("KGAMES_LIGHT_JOB") is not { Length: > 0 } name) {
             return IntPtr.Zero;
@@ -600,10 +521,6 @@ static partial class ProgramProcess {
         return job;
     }
 
-    // Runs a command with this program's console and standard handles, in
-    // RunLightly's job if this program is in one, and returns its exit code.
-    // The command's first word is a program, which Windows finds as it does
-    // for any command line.
     public static int RunInLightJob(List<string> words) {
         var commandLine = string.Join(' ', words.Select(Quote));
         var lightJob = OpenLightJob();
@@ -654,8 +571,7 @@ static partial class ProgramProcess {
         }
     }
 
-    // The word as a command line's, quoted as CommandLineToArgvW and C
-    // runtimes read it.
+    // Quotes a word as CommandLineToArgvW and C runtimes read it.
     static string Quote(string word) {
         if (word.Length > 0 && word.IndexOfAny([' ', '\t', '\n', '\v', '"']) < 0) {
             return word;
@@ -698,8 +614,7 @@ static partial class ProgramProcess {
         if (lightJob != IntPtr.Zero) {
             jobs.Add(lightJob);
             if (keepRunning) {
-                // An inheritable handle of its own, so that the program gets
-                // a copy.
+                // An inheritable handle, so that the program gets a copy.
                 inherited = OpenJobObjectW(JOB_OBJECT_QUERY, true, Environment.GetEnvironmentVariable("KGAMES_LIGHT_JOB")!);
                 if (inherited == IntPtr.Zero) {
                     throw new Win32Exception();
@@ -744,8 +659,7 @@ static partial class ProgramProcess {
                 throw new Win32Exception();
             }
             var process = Process.GetProcessById(information.dwProcessId);
-            // The Process opens its own handle, which keeps the exit code
-            // readable after the program exits.
+            // The Process opens its own handle, which keeps the exit code readable.
             _ = process.Handle;
             _ = CloseHandle(information.hThread);
             _ = CloseHandle(information.hProcess);
@@ -755,7 +669,6 @@ static partial class ProgramProcess {
                 _ = CloseHandle(lightJob);
             }
             if (inherited != IntPtr.Zero) {
-                // The program has its own copy.
                 _ = CloseHandle(inherited);
             }
             if (initialized) {
@@ -767,7 +680,6 @@ static partial class ProgramProcess {
         }
     }
 
-    // A file the program writes to, which this program can read while it does.
     static FileStream Open(string path) {
         var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
         if (!SetHandleInformation(stream.SafeFileHandle.DangerousGetHandle(), HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT)) {
@@ -806,21 +718,15 @@ static partial class ProgramWindow {
     private static partial bool SetProcessDpiAwarenessContext(IntPtr context);
 
     const uint PW_CLIENTONLY = 1;
-    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
     static readonly IntPtr PerMonitorAwareV2 = -4;
-    // Asks the desktop compositor for the window's contents, so that
-    // PrintWindow gets what Direct3D draws, which it doesn't without it.
-    // WinUser.h defines it, but PrintWindow's documentation doesn't list it.
-    // Windows.Graphics.Capture is the documented way to capture what a window
-    // shows.
+    // WinUser.h defines it, but PrintWindow's documentation doesn't list it. Without it,
+    // PrintWindow doesn't get what Direct3D draws.
     const uint PW_RENDERFULLCONTENT = 2;
     const uint WM_CLOSE = 0x0010;
 
-    // The class of the windows that Library/gui-1 and Library/gui-2 open.
+    // The class of the windows that Library/gui-1, Library/gui-2 and GuiPrototype open.
     const string LibraryClass = "MainWindow";
 
-    // The program's window: a visible top-level window of the process, of the
-    // class that its UI library registers. The process has other windows.
     public static IntPtr Find(int processId) {
         var window = IntPtr.Zero;
         while ((window = FindWindowExW(IntPtr.Zero, window, LibraryClass, null)) != IntPtr.Zero) {
@@ -832,23 +738,18 @@ static partial class ProgramWindow {
         return IntPtr.Zero;
     }
 
-    // Makes Windows give this process the sizes of windows in the screen's
-    // pixels, as the programs, which are per-monitor DPI aware, see them. On
-    // a display at 150%, Windows otherwise scales them down to 96 DPI, so a
-    // 3840 x 2160 window's client area is 2560 x 1440, and PrintWindow
-    // captures only that much of it.
+    // Otherwise Windows gives this process scaled sizes, and PrintWindow captures only
+    // that much of the window.
     public static void SeeScreenPixels() {
         if (!SetProcessDpiAwarenessContext(PerMonitorAwareV2)) {
             throw new Win32Exception();
         }
     }
 
-    // The window that has focus, or none.
     public static IntPtr Foreground() {
         return GetForegroundWindow();
     }
 
-    // The ID of the process that owns a window, or 0 for none.
     public static uint Owner(IntPtr window) {
         if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out var process) == 0) {
             return 0;
@@ -862,7 +763,6 @@ static partial class ProgramWindow {
         return new string(text, 0, length);
     }
 
-    // The size of the window's contents.
     public static (int Width, int Height) ClientSize(IntPtr window) {
         if (!GetClientRect(window, out var client)) {
             throw new Win32Exception();
@@ -870,12 +770,10 @@ static partial class ProgramWindow {
         return (client.Right, client.Bottom);
     }
 
-    // Draws the window's contents into a device context.
     public static bool Print(IntPtr window, IntPtr dc) {
         return PrintWindow(window, dc, PW_CLIENTONLY | PW_RENDERFULLCONTENT);
     }
 
-    // Asks the window to close, as its close button would, without activating it.
     public static void Close(IntPtr window) {
         _ = PostMessageW(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
     }

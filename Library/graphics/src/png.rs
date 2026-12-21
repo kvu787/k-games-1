@@ -1,5 +1,3 @@
-// Writes images as PNGs, with the Windows Imaging Component.
-
 use std::path::Path;
 
 use windows_api::create;
@@ -8,7 +6,7 @@ use windows_core::{HSTRING, Result};
 
 use crate::Image;
 
-// Without alpha, like a screenshot of a window.
+// Leaves out the alpha.
 pub fn write_png(path: &Path, image: &Image) -> Result<()> {
     unsafe {
         // Fails harmlessly if the thread already chose its apartment.

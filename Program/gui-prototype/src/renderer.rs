@@ -1,23 +1,6 @@
-// Draws the program's frames with Direct3D 12, into a swap chain of its
-// window: two buffers, of which the screen shows one while the next frame is
-// drawn into the other.
-//
-// A frame can begin once DXGI can take another frame, and the GPU has
-// finished the last one. Frames have no vertical sync of their own: the
-// NVIDIA Control Panel's syncs them, with G-SYNC, and NVIDIA's Max Frame Rate
-// holds each in Present until its cap lets it go. poll_ready says whether
-// a frame can begin, without waiting, and wait_ready waits until one might,
-// or a message comes for the window, so that the main loop handles the
-// window's messages while it waits.
-//
-// Each frame, in draw_frame:
-//
-// 1. Records the frame's commands in a command list: clear the back buffer
-//    to a color.
-// 2. Has the GPU run them, and presents the back buffer, at once.
-// 3. Has the GPU set the fence once it's finished the frame, so that the
-//    next frame begins only then, as it records its commands into the same
-//    memory.
+// Draws the program's frames with Direct3D 12. A frame can begin once DXGI can
+// take another one, and the GPU has finished the last one, as it records its
+// commands into the same memory.
 
 use std::mem::ManuallyDrop;
 use std::ptr::null_mut;
@@ -28,38 +11,28 @@ use windows_core::{Error, Interface, PCWSTR, Result};
 
 const BUFFER_COUNT: u32 = 2;
 
-// DXGI's frame latency waitable object, and frames that may tear, which
-// every frame asks for.
 const SWAP_CHAIN_FLAGS: u32 = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32
     | DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING as u32;
 
 pub struct Renderer {
-    // Where the GPU's work goes, in order.
     queue: ID3D12CommandQueue,
     swap_chain: IDXGISwapChain3,
     // Signaled when DXGI can take another frame.
     frame_latency_waitable: HANDLE,
-    // Whether the waitable object was signaled since the last frame began.
-    // Waiting on it takes its signal, so it's remembered until the frame.
+    // Waiting on the waitable object takes its signal, so it's remembered until
+    // the next frame.
     frame_latency_signaled: bool,
-    // The swap chain's buffers, and a render target view of each, which the
-    // clear goes through, in a descriptor heap.
     buffers: Vec<ID3D12Resource>,
     views: ID3D12DescriptorHeap,
     view_size: usize,
-    // A frame's commands, which are recorded in the list, into the
-    // allocator's memory.
     allocator: ID3D12CommandAllocator,
     list: ID3D12GraphicsCommandList,
-    // The GPU sets the fence to a value once it gets to it in the queue, so
-    // the fence says when the GPU has finished everything before it.
+    // The GPU sets it to a value once it has finished everything before that in
+    // the queue.
     fence: ID3D12Fence,
-    // The value that the GPU was last told to set the fence to, after the
-    // last frame.
     fence_value: u64,
     // Set once the fence reaches a value, for a thread to wait on.
     fence_event: HANDLE,
-    // Only with the debug layer.
     info_queue: Option<ID3D12InfoQueue>,
 }
 
@@ -68,9 +41,8 @@ impl Renderer {
         unsafe {
             let debug = cfg!(debug_assertions) && enable_debug_layer();
             let factory: IDXGIFactory6 = create(|iid, factory| CreateDXGIFactory2(0, iid, factory))?;
-            // The GPU that the window's display is plugged into, so that its
-            // frames go straight to the screen. Drawn by another GPU, every
-            // frame would be copied to this one first.
+            // The GPU that the window's display is plugged into. Another one's
+            // frames would have to be copied to this one first.
             let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST as u32);
             let adapter = adapter_of_monitor(&factory, monitor)?;
             let device: ID3D12Device =
@@ -82,7 +54,7 @@ impl Renderer {
                 })?;
 
             let description = DXGI_SWAP_CHAIN_DESC1 {
-                // 0: as big as the window's client area, the whole display.
+                // 0: as big as the window's client area.
                 Width: 0,
                 Height: 0,
                 Format: DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -99,8 +71,7 @@ impl Renderer {
             let swap_chain: IDXGISwapChain3 = factory
                 .CreateSwapChainForHwnd(&queue, window, &description, None, None)?
                 .cast()?;
-            // DXGI would otherwise watch the window's messages, and switch
-            // the display's mode on Alt+Enter.
+            // DXGI would otherwise switch the display's mode on Alt+Enter.
             factory
                 .MakeWindowAssociation(
                     window,
@@ -134,8 +105,8 @@ impl Renderer {
                 device.CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT)?;
             let list: ID3D12GraphicsCommandList =
                 device.CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, &allocator, None)?;
-            // A list starts out recording, and every frame starts it again,
-            // which it must be closed for.
+            // A list starts out recording, and must be closed for draw_frame's
+            // Reset.
             list.Close().ok()?;
 
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
@@ -163,8 +134,6 @@ impl Renderer {
         }
     }
 
-    // Whether a frame can begin now: DXGI can take another frame, and the
-    // GPU has finished the last one. Never waits.
     pub fn poll_ready(&mut self) -> bool {
         if !self.frame_latency_signaled {
             // A wait of 0 milliseconds only checks.
@@ -174,10 +143,9 @@ impl Renderer {
         self.frame_latency_signaled && self.gpu_finished()
     }
 
-    // Waits, without spinning, until DXGI can take another frame, the GPU
-    // finishes the last one, or a message comes for the window, whichever is
-    // first. A frame needs both of the first two, so poll_ready says
-    // afterwards whether it can begin.
+    // Waits until DXGI can take another frame, the GPU finishes the last one,
+    // or a message comes. A frame needs both of the first two, so check
+    // poll_ready again after it.
     pub fn wait_ready(&mut self) -> Result<()> {
         unsafe {
             let mut handles = Vec::new();
@@ -193,8 +161,6 @@ impl Renderer {
             if handles.is_empty() {
                 return Ok(());
             }
-            // QS_ALLINPUT: any message that comes for the window's thread
-            // ends the wait too, so the window answers while it waits.
             let wait = MsgWaitForMultipleObjects(
                 handles.len() as u32,
                 handles.as_ptr(),
@@ -202,8 +168,7 @@ impl Renderer {
                 INFINITE,
                 QS_ALLINPUT as u32,
             );
-            // The wait took the waitable object's signal if that's what
-            // ended it, the first handle.
+            // The wait took the waitable object's signal if that ended it.
             if !self.frame_latency_signaled && wait == WAIT_OBJECT_0.0 as u32 {
                 self.frame_latency_signaled = true;
             }
@@ -211,14 +176,10 @@ impl Renderer {
         Ok(())
     }
 
-    // Draws a frame of one color, and presents it, once poll_ready says that
-    // a frame can begin.
+    // Only once poll_ready says so.
     pub fn draw_frame(&mut self, color: [f32; 4]) -> Result<()> {
-        // The frame takes the waitable object's signal.
         self.frame_latency_signaled = false;
         unsafe {
-            // 1. The back buffer goes from the state that the screen shows
-            //    it in to the one that it's drawn in, and back.
             self.allocator.Reset().ok()?;
             self.list.Reset(&self.allocator, None).ok()?;
             let index = self.swap_chain.GetCurrentBackBufferIndex() as usize;
@@ -239,38 +200,30 @@ impl Renderer {
             ));
             self.list.Close().ok()?;
 
-            // 2. A sync interval of 0, which doesn't wait for the next
-            //    refresh, and allowed to tear.
             self.queue.ExecuteCommandLists(1, &Some(self.list.cast()?));
             self.swap_chain
                 .Present(0, DXGI_PRESENT_ALLOW_TEARING)
                 .ok()?;
         }
 
-        // 3.
         self.signal()?;
         self.print_debug_messages();
         Ok(())
     }
 
-    // Has the GPU set the fence to a new value once it gets to this point in
-    // the queue, after everything in it so far.
     fn signal(&mut self) -> Result<()> {
         self.fence_value += 1;
         unsafe { self.queue.Signal(&self.fence, self.fence_value).ok() }
     }
 
-    // Whether the GPU has set the fence to the last value it was told to.
     fn gpu_finished(&self) -> bool {
         unsafe { self.fence.GetCompletedValue() >= self.fence_value }
     }
 
-    // Waits until the GPU has finished everything in the queue so far.
     fn wait_for_gpu(&mut self) -> Result<()> {
         self.signal()?;
-        // The fence event may be set already, for an earlier value that
-        // wait_ready waited for, so the fence is checked again each time
-        // the wait ends.
+        // The event may be set already, for an earlier value that wait_ready
+        // waited for, so the fence is checked again after each wait.
         while !self.gpu_finished() {
             unsafe {
                 self.fence
@@ -282,8 +235,6 @@ impl Renderer {
         Ok(())
     }
 
-    // Writes what the debug layer says to standard error, which
-    // RunInBackground's --debug-build saves.
     fn print_debug_messages(&self) {
         let Some(queue) = &self.info_queue else {
             return;
@@ -294,8 +245,8 @@ impl Renderer {
                 if queue.GetMessage(index, None, &mut length).is_err() || length == 0 {
                     continue;
                 }
-                // D3D12_MESSAGE is followed by its description, in one
-                // allocation of `length` bytes, which u64s align.
+                // The description follows D3D12_MESSAGE in one allocation, in
+                // u64s for its alignment.
                 let mut bytes = vec![0u64; length.div_ceil(8)];
                 let message = bytes.as_mut_ptr() as *mut D3D12_MESSAGE;
                 if queue.GetMessage(index, Some(message), &mut length).is_err() {
@@ -315,11 +266,9 @@ impl Renderer {
 
 impl Drop for Renderer {
     fn drop(&mut self) {
-        // The GPU must be done with the buffers before they go, however the
-        // main loop ended.
+        // The GPU must be done with the buffers before they go.
         let _ = self.wait_for_gpu();
-        // Like why a frame failed, which ended the main loop before the
-        // frame could write them.
+        // A frame that failed didn't get to write its messages.
         self.print_debug_messages();
         unsafe {
             let _ = CloseHandle(self.fence_event);
@@ -328,17 +277,13 @@ impl Drop for Renderer {
     }
 }
 
-// The GPU that has the monitor as one of its outputs: the one that it's
-// plugged into. Each GPU is an adapter, and each of its outputs a connector.
 unsafe fn adapter_of_monitor(factory: &IDXGIFactory6, monitor: HMONITOR) -> Result<IDXGIAdapter> {
     unsafe {
-        // Every adapter, in DXGI's usual order, until there are no more.
         let mut adapter_index = 0;
         while let Ok(adapter) = factory.EnumAdapterByGpuPreference::<IDXGIAdapter>(
             adapter_index,
             DXGI_GPU_PREFERENCE_UNSPECIFIED,
         ) {
-            // Every output of the adapter, until there are no more.
             let mut output_index = 0;
             while let Ok(output) = adapter.EnumOutputs(output_index) {
                 let mut description = DXGI_OUTPUT_DESC::default();
@@ -357,9 +302,8 @@ unsafe fn adapter_of_monitor(factory: &IDXGIFactory6, monitor: HMONITOR) -> Resu
     }
 }
 
-// Turns on the D3D12 debug layer, which checks how the program uses D3D12,
-// and says what's wrong, if Windows' optional "Graphics Tools" feature is
-// installed. Before the device is created.
+// Must come before the device is created. Fails without Windows' optional
+// "Graphics Tools" feature.
 unsafe fn enable_debug_layer() -> bool {
     unsafe {
         if let Ok(debug) = create::<ID3D12Debug>(|iid, debug| D3D12GetDebugInterface(iid, debug)) {
@@ -370,7 +314,6 @@ unsafe fn enable_debug_layer() -> bool {
     }
 }
 
-// A barrier that moves a resource from one state to another.
 fn transition(
     resource: &ID3D12Resource,
     before: D3D12_RESOURCE_STATES,
@@ -381,9 +324,8 @@ fn transition(
         Flags: D3D12_RESOURCE_BARRIER_FLAG_NONE,
         Anonymous: D3D12_RESOURCE_BARRIER_0 {
             Transition: ManuallyDrop::new(D3D12_RESOURCE_TRANSITION_BARRIER {
-                // A copy of the pointer, which neither adds to the
-                // resource's reference count nor, in ManuallyDrop, takes
-                // from it.
+                // Copies the pointer without touching its reference count,
+                // which ManuallyDrop leaves alone too.
                 pResource: unsafe { std::mem::transmute_copy(resource) },
                 Subresource: D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                 StateBefore: before,

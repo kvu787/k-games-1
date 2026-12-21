@@ -1,10 +1,4 @@
-// Points, sizes, rectangles, insets and colors, in the window's logical
-// pixels, SCALE of the screen's each, with +y down. Cards are laid out in
-// fixed pixels by cutting rectangles apart:
-//
-//     let mut area = card.content;
-//     let first = area.cut_top(32.0, SPACE_S);
-//     let [left, right] = area.cut_top(32.0, 0.0).columns(SPACE_S);
+// Points, rectangles and colors, in logical pixels, with +y down.
 
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 
@@ -94,8 +88,6 @@ impl Size {
     }
 }
 
-// Space on each side, like WinUI's Thickness: a padding, a margin, or a
-// border's width on each side.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Insets {
     pub left: f32,
@@ -147,7 +139,6 @@ impl Rect {
         Self { x, y, width, height }
     }
 
-    // The rectangle between two corners, in either order.
     pub fn from_corners(a: Point, b: Point) -> Self {
         let (left, right) = (a.x.min(b.x), a.x.max(b.x));
         let (top, bottom) = (a.y.min(b.y), a.y.max(b.y));
@@ -194,9 +185,8 @@ impl Rect {
         Point::new(self.right(), self.bottom())
     }
 
-    // Whether the point is in it, counting its left and top edges but not
-    // its right and bottom ones, so that rectangles side by side never both
-    // have a point.
+    // Without its right and bottom edges, so that rectangles side by side never
+    // both have a point.
     pub fn contains(&self, point: Point) -> bool {
         point.x >= self.x && point.y >= self.y && point.x < self.right() && point.y < self.bottom()
     }
@@ -205,7 +195,6 @@ impl Rect {
         self.width <= 0.0 || self.height <= 0.0
     }
 
-    // The part that's in both, which is empty if they don't overlap.
     pub fn intersect(&self, other: Rect) -> Rect {
         let left = self.x.max(other.x);
         let top = self.y.max(other.y);
@@ -214,7 +203,6 @@ impl Rect {
         Rect::new(left, top, (right - left).max(0.0), (bottom - top).max(0.0))
     }
 
-    // The smallest rectangle around both.
     pub fn union(&self, other: Rect) -> Rect {
         if self.is_empty() {
             return other;
@@ -231,7 +219,6 @@ impl Rect {
         self.pad(Insets::all(amount))
     }
 
-    // Smaller by the insets, like a control's content inside its padding.
     pub fn pad(&self, insets: Insets) -> Rect {
         Rect::new(
             self.x + insets.left,
@@ -253,12 +240,10 @@ impl Rect {
         self.offset(by.x, by.y)
     }
 
-    // A rectangle of the size, centered in this one.
     pub fn centered(&self, size: Size) -> Rect {
         Rect::from_center(self.center(), size)
     }
 
-    // Strips along an edge, of the full width or height.
     pub fn top_strip(&self, height: f32) -> Rect {
         Rect::new(self.x, self.y, self.width, height.min(self.height))
     }
@@ -277,8 +262,7 @@ impl Rect {
         Rect::new(self.right() - width, self.y, width, self.height)
     }
 
-    // Cuts a strip off an edge and returns it, leaving the rest, less the
-    // gap after the strip. This is how cards lay out their controls.
+    // Cuts a strip off the edge and returns it, leaving the rest less the gap.
     pub fn cut_top(&mut self, height: f32, gap: f32) -> Rect {
         let strip = self.top_strip(height);
         let taken = (height + gap).min(self.height);
@@ -307,7 +291,6 @@ impl Rect {
         strip
     }
 
-    // N columns of equal width, with gaps between them, in whole pixels.
     pub fn columns<const N: usize>(&self, gap: f32) -> [Rect; N] {
         let widths = self.split_widths(N, gap);
         let mut x = self.x;
@@ -318,14 +301,11 @@ impl Rect {
         })
     }
 
-    // N rows of equal height, with gaps between them, in whole pixels.
     pub fn rows<const N: usize>(&self, gap: f32) -> [Rect; N] {
         let flipped = Rect::new(self.y, self.x, self.height, self.width);
         flipped.columns::<N>(gap).map(|row| Rect::new(row.y, row.x, row.height, row.width))
     }
 
-    // Columns of the widths that the weights give, out of the width less the
-    // gaps, in whole pixels.
     pub fn columns_weighted(&self, weights: &[f32], gap: f32) -> Vec<Rect> {
         let total: f32 = weights.iter().sum();
         let available = self.width - gap * weights.len().saturating_sub(1) as f32;
@@ -360,15 +340,12 @@ impl Rect {
         widths
     }
 
-    // On whole pixels, which keeps 1-pixel strokes sharp.
     pub fn round(&self) -> Rect {
         let left = self.x.round();
         let top = self.y.round();
         Rect::new(left, top, (self.right()).round() - left, (self.bottom()).round() - top)
     }
 
-    // In units `factor` times smaller, like from logical pixels to the
-    // screen's, which there are SCALE of in each.
     pub fn scale(&self, factor: f32) -> Rect {
         Rect::new(self.x * factor, self.y * factor, self.width * factor, self.height * factor)
     }
@@ -382,7 +359,6 @@ impl Rect {
         )
     }
 
-    // Where the point is in it, as fractions of its width and height.
     pub fn fraction_of(&self, point: Point) -> Point {
         Point::new(
             if self.width > 0.0 { (point.x - self.x) / self.width } else { 0.0 },
@@ -390,14 +366,12 @@ impl Rect {
         )
     }
 
-    // The point at fractions of its width and height.
     pub fn at_fraction(&self, fraction: Point) -> Point {
         Point::new(self.x + self.width * fraction.x, self.y + self.height * fraction.y)
     }
 }
 
-// A color in sRGB, from 0 to 1, with straight alpha. The theme's colors and
-// every control's are sRGB, and the interface blends in sRGB, as Windows does.
+// sRGB from 0 to 1, with straight alpha.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Color {
     pub r: f32,
@@ -419,12 +393,10 @@ impl Color {
         Self::rgba(r, g, b, 1.0)
     }
 
-    // From 0xRRGGBB, opaque.
     pub const fn hex(rgb: u32) -> Self {
         Self::argb(0xFF00_0000 | rgb)
     }
 
-    // From 0xAARRGGBB, the way XAML writes colors, like #E4000000.
     pub const fn argb(argb: u32) -> Self {
         Self::rgba(
             ((argb >> 16) & 0xFF) as f32 / 255.0,
@@ -434,7 +406,6 @@ impl Color {
         )
     }
 
-    // From bytes, red, green, blue and alpha.
     pub fn from_bytes(bytes: [u8; 4]) -> Self {
         Self::rgba(bytes[0] as f32 / 255.0, bytes[1] as f32 / 255.0, bytes[2] as f32 / 255.0, bytes[3] as f32 / 255.0)
     }
@@ -453,7 +424,6 @@ impl Color {
         }
     }
 
-    // Like "#1E90FF", or "#801E90FF" if it isn't opaque.
     pub fn to_hex(&self) -> String {
         let [r, g, b, a] = self.to_bytes();
         if a == 255 { format!("#{r:02X}{g:02X}{b:02X}") } else { format!("#{a:02X}{r:02X}{g:02X}{b:02X}") }
@@ -464,7 +434,7 @@ impl Color {
         [byte(self.r), byte(self.g), byte(self.b), byte(self.a)]
     }
 
-    // Premultiplied, as the shader takes it: red in the low byte.
+    // As the shader takes it: red in the low byte.
     pub fn pack_premultiplied(&self) -> u32 {
         let a = self.a.clamp(0.0, 1.0);
         let byte = |value: f32| (value.clamp(0.0, 1.0) * a * 255.0).round() as u32;
@@ -475,18 +445,15 @@ impl Color {
         Color::rgba(self.r, self.g, self.b, a)
     }
 
-    // More transparent, by the opacity, like WinUI's Opacity on an element.
     pub fn fade(&self, opacity: f32) -> Color {
         self.with_alpha(self.a * opacity)
     }
 
-    // Between this color and the other, with straight alpha.
     pub fn lerp(&self, other: Color, t: f32) -> Color {
         let mix = |a: f32, b: f32| a + (b - a) * t;
         Color::rgba(mix(self.r, other.r), mix(self.g, other.g), mix(self.b, other.b), mix(self.a, other.a))
     }
 
-    // This color drawn over another, as it looks.
     pub fn over(&self, below: Color) -> Color {
         let a = self.a + below.a * (1.0 - self.a);
         if a <= 0.0 {
@@ -496,7 +463,6 @@ impl Color {
         Color::rgba(mix(self.r, below.r), mix(self.g, below.g), mix(self.b, below.b), a)
     }
 
-    // From linear light, like a shader's output.
     pub fn from_linear(r: f32, g: f32, b: f32) -> Color {
         Color::rgb(encode_srgb(r), encode_srgb(g), encode_srgb(b))
     }
@@ -505,7 +471,7 @@ impl Color {
         [decode_srgb(self.r), decode_srgb(self.g), decode_srgb(self.b)]
     }
 
-    // Hue in degrees from 0 to 360, saturation and value from 0 to 1.
+    // Hue in degrees, saturation and value from 0 to 1.
     pub fn to_hsv(&self) -> [f32; 3] {
         let max = self.r.max(self.g).max(self.b);
         let min = self.r.min(self.g).min(self.b);

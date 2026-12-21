@@ -1,20 +1,3 @@
-// A scene: what a level of the game is, from its file in Scenes. It has the
-// terrain, the track, the decorations, which are models, and vehicles parked
-// as decorations, all on the ground, with the background's color where
-// there's nothing, and the camera's view of it all.
-//
-//     {
-//       "Background": "#1CDA61",
-//       "Camera": { "Center": [-3.5, -15.3], "Height": 150 },
-//       "FollowHeight": 45,
-//       "Terrain": { ... },
-//       "Track": { ... },
-//       "Decorations": [{ "Model": "BigCone", "Position": [-53.4, -62.2], "Heading": 28, "Scale": 4.9 }],
-//       "Vehicles": [{ "Vehicle": "Green", "Position": [37.6, -75.5], "Heading": -32.1 }]
-//     }
-//
-// See terrain.rs and track.rs for theirs.
-
 use std::path::Path;
 
 use json::Value;
@@ -23,7 +6,6 @@ use crate::files::{self, Color};
 use crate::terrain::Terrain;
 use crate::track::{Pose, Track};
 
-// A model put somewhere, turned, and scaled the same along every axis.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Decoration {
     pub model: String,
@@ -31,25 +13,24 @@ pub struct Decoration {
     pub scale: f64,
 }
 
-// A vehicle put somewhere, as a decoration, which doesn't move.
+// A vehicle that's a decoration, and doesn't move.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Parked {
     pub vehicle: String,
     pub pose: Pose,
 }
 
-// The scale that decorations stay within, for SimplePaint.
+// The range that decorations stay within, for SimplePaint.
 pub const SMALLEST_SCALE: f64 = 0.01;
 pub const LARGEST_SCALE: f64 = 100.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
-    // Its file's name, without ".json".
+    // Its file's, without ".json".
     pub name: String,
     pub background: Color,
-    // The fixed camera looks at `camera_center`, at a view `camera_height`
-    // units tall, and the camera that follows the car at one
-    // `follow_height` tall.
+    // The heights are the views', in units, for the fixed camera and for the
+    // one that follows the car.
     pub camera_center: [f64; 2],
     pub camera_height: f64,
     pub follow_height: f64,
@@ -62,7 +43,6 @@ pub struct Scene {
 const MEMBERS: [&str; 7] = ["Background", "Camera", "FollowHeight", "Terrain", "Track", "Decorations", "Vehicles"];
 
 impl Scene {
-    // A new scene, with a round track, called `name`.
     pub fn new(name: &str) -> Scene {
         Scene {
             name: name.to_string(),
@@ -160,7 +140,6 @@ impl Scene {
         Scene::parse(&name, &files::read(path)?).map_err(|problem| format!("{}: {problem}", path.display()))
     }
 
-    // Every scene in a folder, from its .json files, by name.
     pub fn load_all(folder: &Path) -> Result<Vec<Scene>, String> {
         let entries = std::fs::read_dir(folder).map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?;
         let mut paths: Vec<_> = entries

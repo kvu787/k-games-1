@@ -1,4 +1,3 @@
 @echo off
-rem Runs HumanRun.ps1, which builds Veehiicuul and runs it on the primary display.
-pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0HumanRun.ps1" %*
-exit /b %ERRORLEVEL%
+rem Waits for a key if the program fails, so that a double-click shows why.
+pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0HumanRun.ps1" %* || pause

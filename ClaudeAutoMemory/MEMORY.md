@@ -1,5 +1,2 @@
-- [Light load while gaming](light-load-while-gaming.md) — user games (AoE4, Ace Combat 8) while agents work; RunLightly/RunInBackground for everything, give cargo to RunLightly directly
-- [Benchmark methodology](benchmark-methodology.md) — frame times scale ~1.5x with gaming load; keep exes aside, interleave runs, compare ratios
 - [Interrupt core placement](interrupt-core-placement.md) — GPU interrupts/DPCs land on CPU 1; main thread sharing it swings uncapped fps 10-20%; pin when comparing
-- [Measuring frames from the agent](agent-sandbox-measuring.md) — PresentMon/FrameTimes see no presents while the PC is locked (not a sandbox); use cycle counts and GPU counters
 - [ClipCursor release behavior](clipcursor-release-behavior.md) — measured: Windows releases a confinement on normal-window activation (even if the holder is stuck), not on Start menu or process exit; background programs can confine

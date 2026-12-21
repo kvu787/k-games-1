@@ -1,8 +1,4 @@
-// WinUI's buttons: Button, in its standard, accent and subtle styles, with
-// text, an icon, or both, and a chevron as a DropDownButton has, with a menu
-// that opens below it, or above it if there's no room below; ToggleButton, which is the accent's colors while it's
-// on; and HyperlinkButton. Their colors change at once between visual
-// states, without WinUI's BrushTransition.
+// WinUI's Button, DropDownButton, ToggleButton and HyperlinkButton.
 
 use crate::core::interaction::{ControlState, Cursor, Interaction, Part, Sense};
 use crate::core::interface::{Interface, Ui};
@@ -21,7 +17,6 @@ pub enum ButtonStyle {
     #[default]
     Standard,
     Accent,
-    // Transparent until the pointer is over it, like a toolbar's.
     Subtle,
 }
 
@@ -29,13 +24,9 @@ pub struct Button<M> {
     text: String,
     icon: Option<Icon>,
     style: ButtonStyle,
-    // A chevron after the text, as a DropDownButton has.
     chevron: bool,
-    // A ToggleButton's state: on, so the accent's colors.
     checked: bool,
     on_press: Option<M>,
-    // A menu that a press opens below the button, or above it if there's
-    // no room below, named "<name>/Menu".
     menu: Option<Vec<MenuItem<M>>>,
 }
 
@@ -52,8 +43,7 @@ impl<M: Clone + 'static> Button<M> {
         }
     }
 
-    // A square button with only an icon, which wants a tooltip to say what
-    // it does.
+    // Give it a tooltip that says what it does.
     pub fn icon_only(icon: Icon) -> Self {
         Self::new("").icon(icon)
     }
@@ -83,22 +73,18 @@ impl<M: Clone + 'static> Button<M> {
         self
     }
 
-    // What a click sends.
     pub fn on_press(mut self, message: M) -> Self {
         self.on_press = Some(message);
         self
     }
 
-    // A menu that opens below it, with a chevron after its text, as a
-    // DropDownButton.
+    // Makes it a DropDownButton, whose menu is named "<name>/Menu".
     pub fn menu(mut self, items: Vec<MenuItem<M>>) -> Self {
         self.menu = Some(items);
         self.chevron = true;
         self
     }
 
-    // How wide the button is for its text, icon and chevron: ButtonPadding
-    // around them.
     pub fn width(&self, ui: &mut Ui) -> f32 {
         let mut width = BUTTON_PADDING.horizontal();
         if self.icon.is_some() {
@@ -118,12 +104,10 @@ impl<M: Clone + 'static> Button<M> {
     }
 }
 
-// The brushes of a button in each state, per style.
 struct ButtonColors {
     background: StateColors,
     foreground: StateColors,
-    // An elevation border, and a flat border for the pressed and disabled
-    // states.
+    // The flat border is for the pressed and disabled states.
     border: Option<(Elevation, StateColors)>,
 }
 
@@ -154,8 +138,6 @@ fn colors(theme: &Theme, style: ButtonStyle, checked: bool) -> ButtonColors {
     }
 }
 
-// Draws a button's face in the rectangle: its background, border, icon,
-// text and chevron.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_button(ctx: &mut Draw, rect: Rect, text: &str, icon: Option<Icon>, style: ButtonStyle, checked: bool, chevron: bool, state: ControlState) {
     let colors = colors(ctx.theme(), style, checked);
@@ -163,8 +145,6 @@ pub(crate) fn draw_button(ctx: &mut Draw, rect: Rect, text: &str, icon: Option<I
     let foreground = colors.foreground.get(state);
     let mut painter = ctx.painter();
     let theme = painter.theme();
-    // At rest and with the pointer over, the border is the elevation
-    // gradient; pressed and disabled, it's flat.
     let border = colors.border.map(|(elevation, flat)| match state {
         ControlState::Normal | ControlState::PointerOver => elevation.border(theme, rect),
         ControlState::Pressed | ControlState::Disabled => Border::new(flat.get(state), BUTTON_BORDER),
@@ -250,7 +230,6 @@ impl<M: Clone + 'static> Widget<M> for Button<M> {
     }
 }
 
-// A button that's on or off, in the accent's colors while it's on.
 pub struct ToggleButton<M> {
     button: Button<M>,
     on: bool,
@@ -262,7 +241,6 @@ impl<M: Clone + 'static> ToggleButton<M> {
         Self { button, on, on_toggle: None }
     }
 
-    // What switching it sends, with whether it's on then.
     pub fn on_toggle(mut self, reaction: impl Fn(bool) -> M + 'static) -> Self {
         self.on_toggle = Some(react(reaction));
         self
@@ -297,8 +275,6 @@ impl<M: Clone + 'static> Widget<M> for ToggleButton<M> {
     }
 }
 
-// A link that's a button: accent-colored text, which takes a subtle fill
-// with the pointer over it.
 pub struct HyperlinkButton<M> {
     text: String,
     on_press: Option<M>,
@@ -351,9 +327,7 @@ impl<M: Clone + 'static> Widget<M> for HyperlinkButton<M> {
     }
 }
 
-// A button inside a text field, like its delete button: transparent until
-// the pointer is over it, with its glyph in the secondary color, as
-// TextControlButton's brushes are.
+// A button inside a text field, in TextControlButton's brushes.
 pub(crate) fn draw_text_control_button(ctx: &mut Draw, part: &Part, rect: Rect, icon: Icon, glyph: f32) {
     let state = ctx.look().part_state(part);
     let theme = ctx.theme();

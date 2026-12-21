@@ -1,12 +1,3 @@
-// Measures another process's frame times, like a game's while a build runs:
-// reads the process's presents with Library/present-timing for a while, and
-// prints the statistics of the times between its frames on the screen, and,
-// with --scan-line, how their screen times line up with a display's refreshes.
-//
-//     FrameTimes <process name or ID> [--seconds N] [--scan-line <display>]
-//
-// It has no window. See README.md.
-
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
@@ -25,7 +16,6 @@ and back in:
 
 See Library/present-timing/README.md#privileges.";
 
-// How often the presents whose fate became known are taken from the session.
 const POLL: Duration = Duration::from_millis(250);
 
 fn run() -> Result<(), String> {
@@ -37,17 +27,9 @@ fn run() -> Result<(), String> {
         None => Vec::new(),
     };
     let display = match &options.scan_line {
-        Some(name) if name.eq_ignore_ascii_case("Primary") => displays::primary(&displays),
-        Some(name) => displays::find(&displays, name),
+        Some(identifier) => Some(displays::find(&displays, identifier)?),
         None => None,
     };
-    if let (Some(name), None) = (&options.scan_line, display) {
-        let identifiers: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
-        return Err(format!(
-            "No display is {name}. The displays are {}, or Primary.",
-            identifiers.join(", ")
-        ));
-    }
     let mut timing = PresentTiming::start("FrameTimes", process.id).map_err(|error| match error {
         StartError::AccessDenied => ACCESS_DENIED.to_string(),
         StartError::Failed(message) => format!("Couldn't start the ETW session that reads the presents: {message}"),

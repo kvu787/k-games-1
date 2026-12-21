@@ -1,18 +1,6 @@
-// Text with DirectWrite: the type ramp's fonts, layout, measuring, hit
-// testing for carets, and the glyph atlas that the renderer draws text from.
-//
-// DirectWrite lays text out, with kerning, ligatures, font fallback and line
-// breaking, in an IDWriteTextLayout. A text renderer of our own, a COM object
-// written by hand below, collects the glyphs that the layout places. Layouts
-// are cached by their text and style, so a frame that shows the same text as
-// the last asks DirectWrite for nothing. Each glyph is rasterized once, with
-// grayscale antialiasing as WinUI's text is, at a quarter-pixel horizontal
-// offset, into an 8-bit atlas that the GPU reads.
-//
-// Layouts are in logical pixels, like the rest of the interface, and glyphs
-// are rasterized in the screen's pixels, SCALE of them in each logical pixel,
-// at their size times SCALE, as DirectWrite renders at the display's DPI, and
-// placed on the screen's pixels, so that text is as sharp as the screen.
+// Text with DirectWrite. Layouts are in logical pixels, and their glyphs are
+// rasterized in the screen's pixels, at quarter-pixel horizontal offsets, into
+// an atlas that the GPU reads.
 
 use windows_bindings_raw::*;
 use windows_api::create;
@@ -23,9 +11,6 @@ use crate::drawing::geometry::{Point, Size};
 use crate::drawing::hashing::QuickMap;
 use crate::platform::window::wide;
 
-// Segoe UI Variable's optical sizes, as Windows names them as families,
-// Cascadia Mono, and Segoe Fluent Icons. The type ramp says which of Small,
-// Text and Display each style is set in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Font {
     Small,
@@ -38,7 +23,6 @@ pub enum Font {
 impl Font {
     pub const ALL: [Font; 5] = [Font::Small, Font::Text, Font::Display, Font::Mono, Font::Icons];
 
-    // The families to try, in order.
     fn families(self) -> &'static [&'static str] {
         match self {
             Font::Small => &["Segoe UI Variable Small", "Segoe UI"],
@@ -67,8 +51,6 @@ impl Weight {
     }
 }
 
-// A font at a size, and the height of its lines, like the type ramp's
-// Body: Segoe UI Variable Text, regular, 14 on 20.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextStyle {
     pub font: Font,
@@ -86,7 +68,6 @@ impl TextStyle {
         Self { weight, ..self }
     }
 
-    // Segoe Fluent Icons at a size, in lines as tall as the icons.
     pub const fn icons(size: f32) -> Self {
         Self::new(Font::Icons, Weight::Regular, size, size)
     }
@@ -109,9 +90,7 @@ struct StyleKey {
     line_height: u32,
 }
 
-// A glyph that a layout placed: its face, by index into the faces that
-// layouts used, its index in the face, and its pen position on its line's
-// baseline, from the layout's top left.
+// `face` indexes Faces, and x and y are its pen position on the baseline.
 #[derive(Clone, Copy, Debug)]
 struct PlacedGlyph {
     face: u16,
@@ -121,9 +100,8 @@ struct PlacedGlyph {
     y: f32,
 }
 
-// Text laid out in one style, on one line or wrapped at a width.
 pub struct TextLayout {
-    // The widest line, with its trailing spaces.
+    // With trailing spaces.
     pub width: f32,
     pub height: f32,
     pub line_count: u32,
@@ -138,8 +116,6 @@ impl TextLayout {
         Size::new(self.width, self.height)
     }
 
-    // Where a caret before the character at the byte index goes, from the
-    // layout's left.
     pub fn caret_x(&self, byte_index: usize) -> f32 {
         let position = utf16_index(&self.text, byte_index);
         let (mut x, mut y) = (0.0, 0.0);
@@ -150,8 +126,7 @@ impl TextLayout {
         x
     }
 
-    // The byte index between characters nearest a point in the layout, for
-    // putting a caret where a click lands.
+    // The byte index between characters nearest the point.
     pub fn hit(&self, point: Point) -> usize {
         let mut trailing = BOOL(0);
         let mut inside = BOOL(0);
@@ -167,12 +142,10 @@ impl TextLayout {
     }
 }
 
-// The UTF-16 index of a byte index of UTF-8 text.
 pub fn utf16_index(text: &str, byte_index: usize) -> usize {
     text[..byte_index.min(text.len())].encode_utf16().count()
 }
 
-// The byte index of a UTF-16 index, at a character's start.
 pub fn byte_index(text: &str, utf16: usize) -> usize {
     let mut units = 0;
     for (index, character) in text.char_indices() {
@@ -184,8 +157,7 @@ pub fn byte_index(text: &str, utf16: usize) -> usize {
     text.len()
 }
 
-// A glyph's pixels to draw: where on screen, in logical pixels, which are
-// whole pixels of the screen, and where in the atlas, in its texels.
+// On screen in logical pixels, and in the atlas in texels.
 #[derive(Clone, Copy, Debug)]
 pub struct GlyphQuad {
     pub x: f32,
@@ -196,7 +168,6 @@ pub struct GlyphQuad {
     pub atlas_y: f32,
 }
 
-// Pixels that the renderer copies into its atlas texture.
 pub struct GlyphUpload {
     pub x: u32,
     pub y: u32,
@@ -213,7 +184,7 @@ struct AtlasGlyph {
     y: u16,
     width: u16,
     height: u16,
-    // Where its pixels start from its pen position.
+    // From its pen position.
     left: i16,
     top: i16,
 }
@@ -223,12 +194,11 @@ struct GlyphKey {
     face: u16,
     glyph: u16,
     size: u32,
-    // Quarter pixels right of the pixel grid, 0 to 3.
+    // In quarter pixels, 0 to 3.
     offset: u8,
 }
 
-// Shelf packing: glyphs fill rows left to right, and a row is as tall as its
-// tallest glyph. Once it's full, it starts over with the next frame.
+// Shelf packing. Once it's full, it starts over with the next frame.
 struct Atlas {
     glyphs: QuickMap<GlyphKey, Option<AtlasGlyph>>,
     shelf_x: u32,
@@ -268,7 +238,6 @@ impl Atlas {
     }
 }
 
-// Every face that layouts used, so that glyphs name theirs by index.
 #[derive(Default)]
 struct Faces {
     faces: Vec<IDWriteFontFace>,
@@ -289,19 +258,18 @@ impl Faces {
     }
 }
 
-// Layouts not used for this many frames are let go of.
+// In frames.
 const LAYOUT_LIFETIME: u64 = 600;
 
 pub struct Fonts {
     factory: IDWriteFactory2,
     collection: IDWriteFontCollection,
     formats: QuickMap<StyleKey, IDWriteTextFormat>,
-    // By layout_key's hash of the text and how it's laid out.
+    // By layout_key.
     layouts: QuickMap<u64, Vec<TextLayout>>,
     faces: Faces,
     atlas: Atlas,
     frame: u64,
-    // The family that each font resolved to, like "Segoe UI Variable Text".
     resolved: QuickMap<Font, String>,
 }
 
@@ -330,7 +298,6 @@ impl Fonts {
         }
     }
 
-    // The family that the font resolved to.
     pub fn family(&self, font: Font) -> &str {
         &self.resolved[&font]
     }
@@ -353,8 +320,6 @@ impl Fonts {
         Ok(exists.as_bool().then_some(index))
     }
 
-    // Starts a frame: layouts unused for a while are let go of, and a full
-    // atlas starts over.
     pub fn begin_frame(&mut self) {
         self.frame += 1;
         if self.frame.is_multiple_of(LAYOUT_LIFETIME) {
@@ -385,8 +350,8 @@ impl Fonts {
                 style.size,
                 locale.as_ptr(),
             )?;
-            // Every line is the style's line height, with the font's ascent
-            // and descent centered in it, as XAML sets the type ramp.
+            // The ascent and descent are centered in the line height, as in
+            // XAML.
             let (ascent, descent) = self.extent(style)?;
             let baseline = (style.line_height - (ascent + descent)) / 2.0 + ascent;
             format.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, style.line_height, baseline).ok()?;
@@ -395,7 +360,6 @@ impl Fonts {
         }
     }
 
-    // The font's ascent and descent at the style's size, in pixels.
     fn extent(&self, style: TextStyle) -> Result<(f32, f32)> {
         let Some(index) = self.family_index(&self.resolved[&style.font])? else {
             return Ok((style.size * 0.9, style.size * 0.25));
@@ -411,7 +375,6 @@ impl Fonts {
         }
     }
 
-    // The text laid out in the style, wrapped at `wrap` pixels or not at all.
     pub fn layout(&mut self, text: &str, style: TextStyle, wrap: Option<f32>) -> &TextLayout {
         let (key, index) = self.find(text, style, wrap);
         &self.layouts[&key][index]
@@ -425,7 +388,6 @@ impl Fonts {
         self.layout(text, style, Some(width)).size()
     }
 
-    // Where the layout is in the cache, laid out now if it isn't there.
     fn find(&mut self, text: &str, style: TextStyle, wrap: Option<f32>) -> (u64, usize) {
         let key = layout_key(text, style, wrap);
         let frame = self.frame;
@@ -447,9 +409,8 @@ impl Fonts {
         let format = self.format(style)?;
         unsafe {
             let units: Vec<u16> = text.encode_utf16().collect();
-            // Room that's less than none, like what a wide label leaves
-            // beside it, is no room, and not a width that DirectWrite
-            // refuses.
+            // DirectWrite refuses a negative width, which a wide label can
+            // leave.
             let layout = self.factory.CreateTextLayout(units.as_ptr(), units.len() as u32, &format, wrap.unwrap_or(1.0e6).max(0.0), 1.0e6)?;
             if wrap.is_none() {
                 layout.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP).ok()?;
@@ -477,18 +438,13 @@ impl Fonts {
         }
     }
 
-    // The quads of the text's glyphs, with the layout's top left at
-    // `origin`, rasterizing glyphs that aren't in the atlas yet. Returns the
-    // layout's size.
+    // `origin` is the layout's top left.
     pub fn quads(&mut self, text: &str, style: TextStyle, wrap: Option<f32>, origin: Point, emit: &mut impl FnMut(GlyphQuad)) -> Size {
-        // The layout is found first, then the fields are borrowed apart, so
-        // that the atlas can grow while the layout is read.
         let (key, index) = self.find(text, style, wrap);
         let layout = &self.layouts[&key][index];
         let atlas = &mut self.atlas;
         let faces = &self.faces.faces;
         for placed in &layout.glyphs {
-            // In the screen's pixels, which the glyph is rasterized in.
             let x = (origin.x + placed.x) * SCALE;
             let baseline = ((origin.y + placed.y) * SCALE).round();
             let mut pixel = x.floor();
@@ -529,14 +485,12 @@ impl Fonts {
         layout.size()
     }
 
-    // The glyphs rasterized since the last call, for the renderer to copy
-    // into its texture.
     pub fn take_uploads(&mut self) -> Vec<GlyphUpload> {
         std::mem::take(&mut self.atlas.uploads)
     }
 }
 
-// FNV-1a over the text and the style, which is fast for short text.
+// FNV-1a.
 fn layout_key(text: &str, style: TextStyle, wrap: Option<f32>) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mut add = |byte: u8| {
@@ -553,10 +507,8 @@ fn layout_key(text: &str, style: TextStyle, wrap: Option<f32>) -> u64 {
     hash
 }
 
-// Whether the font's glyphs at this size are fitted to the pixel grid, as the
-// font's own tables say. CreateGlyphRunAnalysis takes the grid-fit mode, which
-// must be one or the other, not DWRITE_GRID_FIT_MODE_DEFAULT, which means
-// this.
+// What DWRITE_GRID_FIT_MODE_DEFAULT means, by the font's own tables, which
+// CreateGlyphRunAnalysis doesn't take.
 fn grid_fit(face: &IDWriteFontFace, size: f32) -> DWRITE_GRID_FIT_MODE {
     let mut rendering = DWRITE_RENDERING_MODE_DEFAULT;
     let mut grid_fit = DWRITE_GRID_FIT_MODE_ENABLED;
@@ -584,7 +536,6 @@ fn rasterize(factory: &IDWriteFactory2, face: &IDWriteFontFace, placed: &PlacedG
         let advance = 0.0f32;
         let run = DWRITE_GLYPH_RUN {
             fontFace: std::mem::transmute_copy(face),
-            // In the screen's pixels.
             fontEmSize: placed.size * SCALE,
             glyphCount: 1,
             glyphIndices: &placed.glyph,
@@ -610,7 +561,6 @@ fn rasterize(factory: &IDWriteFactory2, face: &IDWriteFontFace, placed: &PlacedG
         let width = (bounds.right - bounds.left).max(0) as u32;
         let height = (bounds.bottom - bounds.top).max(0) as u32;
         if width == 0 || height == 0 {
-            // Like a space: an advance, but no pixels.
             return Some(AtlasGlyph {
                 x: 0,
                 y: 0,
@@ -638,9 +588,8 @@ fn rasterize(factory: &IDWriteFactory2, face: &IDWriteFontFace, placed: &PlacedG
     }
 }
 
-// The text renderer that IDWriteTextLayout::Draw calls back, which only
-// collects the glyphs. It lives on the stack for that one call, so its
-// reference count never frees it.
+// An IDWriteTextRenderer that only collects glyphs. It lives on the stack for
+// one Draw call, so its reference count never frees it.
 #[repr(C)]
 struct Collector {
     vtable: *const IDWriteTextRenderer_Vtbl,
@@ -688,8 +637,6 @@ unsafe extern "system" fn release(_this: *mut core::ffi::c_void) -> u32 {
 }
 
 unsafe extern "system" fn is_pixel_snapping_disabled(_this: *mut core::ffi::c_void, _context: *const core::ffi::c_void, disabled: *mut BOOL) -> HRESULT {
-    // Baselines snap to whole pixels; glyphs keep their quarter pixels
-    // across.
     unsafe { *disabled = BOOL(0) };
     HRESULT(0)
 }
