@@ -34,13 +34,11 @@ To correctly do frame pacing and input latency minimization, the repo assumes:
 - You are using an Nvidia GPU
 - You have set these global settings in the Nvidia App or the Nvidia Control Panel:
   - Low Latency Mode = On
-  - Max Frame Rate = floor(R - ((R*R) / 3600)), where R = monitor refresh rate
-    - For HDEXPT, a 240 Hz monitor, MFR = 224
+  - Max Frame Rate <= floor(R - ((R*R) / 3600)), where R = monitor refresh rate
   - Monitor Technology = G-SYNC Compatible
   - Vertical Sync = On
 
-Frame pacing and input latency minimization can be done with other hardware and setups, but I
-don't have the resources to do that development and validation.
+Frame pacing and input latency minimization can be done with other hardware and setups, but I don't have the resources to do that development and validation.
 
 # Display restriction
 
