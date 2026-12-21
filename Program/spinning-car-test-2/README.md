@@ -63,10 +63,8 @@ cargo run --release
 Or run `HumanRun.cmd`, which opens the test on the primary display. `--display`,
 `--no-activate` and `--reflex-boost` work as in every program.
 
-It needs an NVIDIA GPU, for NVIDIA Reflex, which paces every frame, and without which it doesn't
-start, and G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says,
-which it doesn't check. If it can't start, it says why, and `HumanRun.cmd` then waits for a key, so
-that what it said stays on screen.
+It doesn't start without an NVIDIA GPU, as NVIDIA Reflex paces every frame. If it can't start, it
+says why, and `HumanRun.cmd` then waits for a key, so that what it said stays on screen.
 
 ## Settings
 

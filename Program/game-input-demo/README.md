@@ -12,11 +12,9 @@ scroll bars, keycaps, badges, status icons and tooltips, after Microsoft's Fluen
 
 ## Supported window setup
 
-The demo supports exactly the one window setup that every KGames program does: borderless fullscreen
-on a 3840 × 2160 monitor at 150% scaling, with a client area of 2560 × 1440 logical pixels (see
-[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed places in logical
-pixels, and the bottom row of cards and the event log get what's left of the height. In any other
-setup, the window shows what's wrong instead of the cards.
+The cards have fixed places in logical pixels, for the
+[one window setup](../../agents/development_rules.md#supported-window-setup), and the bottom row of
+cards and the event log get what's left of the height.
 
 ## What it shows
 
@@ -163,10 +161,9 @@ always inside the window.
 cargo run --release
 ```
 
-Or run `HumanRun.cmd`, which you can also double-click in File Explorer. It's for people who want to
-use the demo, not for coding agents, which use [RunInBackground](#running-it-in-the-background). It
-runs `HumanRun.ps1`, which does the same as above with `--display Primary`, so the demo opens on the
-primary display whatever `Settings.json` says. Other arguments go to the demo.
+Or run `HumanRun.cmd`, which you can also double-click in File Explorer. It runs `HumanRun.ps1`,
+which does the same as above with `--display Primary`, so the demo opens on the primary display
+whatever `Settings.json` says. Other arguments go to the demo.
 
 To open the demo on another display, find the display's identifier with `IdentifyDisplays`, then
 pass it with `--display`, or put it in the [settings file](#settings-file):
@@ -183,8 +180,7 @@ input, as test runs want.
 ### Running it in the background
 
 [RunInBackground](../RunInBackground/README.md) builds the demo, opens it without taking focus, saves
-a screenshot of its window, and closes it. It's how coding agents run the demo while you work in
-other windows.
+a screenshot of its window, and closes it.
 
 ```powershell
 Program\RunInBackground\RunInBackground.ps1 game-input-demo --display KXGR16
@@ -450,8 +446,7 @@ the motors feel, and focus changing while a gamepad is held.
 
 Input sent with `SendInput` reaches GameInput as from an "Unidentified keyboard" or "Unidentified
 mouse" with ID `0000:0000`. Injected input can be lost for about half a second after the demo starts,
-while GameInput adds that device. It goes to the window that has focus, so it's for trying the demo
-by hand, not for coding agents.
+while GameInput adds that device.
 
 A precision touchpad, like a laptop's, moves the pointer the same way. Windows' touchpad driver reads
 where the fingers are, and moves the pointer with mouse input of its own, which doesn't say what

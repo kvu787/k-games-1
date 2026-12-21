@@ -26,7 +26,7 @@ one's minimum, median, mean, 99th percentile and maximum, in milliseconds per un
 frame or a parse, and a note with what else it found out, like how many instances a frame drew.
 
 The minimum is what the work costs when nothing else is in the way, and the median is what it
-usually costs. Run through [RunLightly](../RunLightly/README.md), as coding agents run it, the
+usually costs. Run through [RunLightly](../RunLightly/README.md), the
 benchmarks have the efficiency cores at efficient clocks, idle priority, and a cap on CPU time that
 stops the thread now and then, so the maximum shows those stops, and every time is a few times what
 the performance cores would take. Run it directly, from a terminal, for the performance cores'

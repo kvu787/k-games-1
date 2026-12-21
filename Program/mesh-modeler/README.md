@@ -108,9 +108,8 @@ cargo run --release
 ```
 
 Or run `HumanRun.cmd`, which you can also double-click in File Explorer. It opens the modeler
-on the primary display. `--display` and `--no-activate` work as in every program, and
-[RunInBackground](../RunInBackground/README.md) runs it for coding agents. `Settings.json` has
-the settings that every program has; the modeler has none of its own.
+on the primary display. `--display` and `--no-activate` work as in every program. `Settings.json`
+has the settings that every program has; the modeler has none of its own.
 
 ## Testing
 

@@ -10,9 +10,8 @@ target\release\identify-displays.exe
 ```
 
 Or `cargo run --release --bin identify-displays`. Or run `HumanRun.cmd`, which you can also
-double-click in File Explorer. It's for people, not for coding agents, which run the exe instead. It
-runs `HumanRun.ps1`, which builds IdentifyDisplays, runs it, and waits for Enter before it closes,
-so that the console window stays open to read.
+double-click in File Explorer. It runs `HumanRun.ps1`, which builds IdentifyDisplays, runs it, and
+waits for Enter before it closes, so that the console window stays open to read.
 
 It prints something like:
 

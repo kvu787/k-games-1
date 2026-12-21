@@ -56,8 +56,7 @@ installed, and write what it says to standard error.
 ## Running it
 
 Run `HumanRun.cmd`, which you can also double-click in File Explorer, or `HumanRun.ps1`. It builds
-GuiPrototype and runs it on the primary display, in the foreground. Coding agents run it with
-`Program\RunInBackground\RunInBackground.ps1 gui-prototype` instead.
+GuiPrototype and runs it on the primary display, in the foreground.
 
 | Argument         | Value                                                                                                                                     |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
