@@ -16,7 +16,6 @@ windows_core::link!("gdi32.dll" "system" fn CreateCompatibleDC(hdc : HDC) -> HDC
 windows_core::link!("dxgi.dll" "system" fn CreateDXGIFactory2(flags : UINT, riid : *const IID, ppfactory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("kernel32.dll" "system" fn CreateEventW(lpeventattributes : LPSECURITY_ATTRIBUTES, bmanualreset : windows_core::BOOL, binitialstate : windows_core::BOOL, lpname : windows_core::PCWSTR) -> HANDLE);
 windows_core::link!("kernel32.dll" "system" fn CreateToolhelp32Snapshot(dwflags : DWORD, th32processid : DWORD) -> HANDLE);
-windows_core::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : LPSECURITY_ATTRIBUTES, lptimername : windows_core::PCWSTR, dwflags : DWORD, dwdesiredaccess : DWORD) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
 windows_core::link!("d3d12.dll" "system" fn D3D12CreateDevice(padapter : *mut core::ffi::c_void, minimumfeaturelevel : D3D_FEATURE_LEVEL, riid : *const IID, ppdevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("d3d12.dll" "system" fn D3D12GetDebugInterface(riid : *const IID, ppvdebug : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
@@ -77,7 +76,6 @@ windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjects(ncount : 
 windows_core::link!("kernel32.dll" "system" fn OpenProcess(dwdesiredaccess : DWORD, binherithandle : windows_core::BOOL, dwprocessid : DWORD) -> HANDLE);
 windows_core::link!("advapi32.dll" "system" fn OpenTraceW(logfile : PEVENT_TRACE_LOGFILEW) -> PROCESSTRACE_HANDLE);
 windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT, wremovemsg : UINT) -> windows_core::BOOL);
-windows_core::link!("user32.dll" "system" fn PostMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
 windows_core::link!("kernel32.dll" "system" fn Process32FirstW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn Process32NextW(hsnapshot : HANDLE, lppe : LPPROCESSENTRY32W) -> windows_core::BOOL);
@@ -97,7 +95,6 @@ windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value
 windows_core::link!("kernel32.dll" "system" fn SetProcessInformation(hprocess : HANDLE, processinformationclass : PROCESS_INFORMATION_CLASS, processinformation : LPVOID, processinformationsize : DWORD) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetThreadDpiAwarenessContext(dpicontext : DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT);
 windows_core::link!("kernel32.dll" "system" fn SetThreadPriority(hthread : HANDLE, npriority : i32) -> windows_core::BOOL);
-windows_core::link!("kernel32.dll" "system" fn SetWaitableTimerEx(htimer : HANDLE, lpduetime : *const LARGE_INTEGER, lperiod : LONG, pfncompletionroutine : PTIMERAPCROUTINE, lpargtocompletionroutine : LPVOID, wakecontext : PREASON_CONTEXT, tolerabledelay : ULONG) -> windows_core::BOOL);
 #[cfg(target_arch = "x86")]
 windows_core::link!("user32.dll" "system" "SetWindowLongW" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG) -> LONG);
 #[cfg(any(
@@ -160,8 +157,6 @@ pub const COINIT_SPEED_OVER_MEMORY: COINIT = 8;
 pub type COLORREF = u32;
 pub type CONFIGRET = RETURN_TYPE;
 pub type CONTROLTRACE_ID = u64;
-pub const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: i32 = 2;
-pub const CREATE_WAITABLE_TIMER_MANUAL_RESET: i32 = 1;
 pub const CR_BUFFER_SMALL: i32 = 26;
 pub const CR_SUCCESS: i32 = 0;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST: D3D_PRIMITIVE_TOPOLOGY = 2;
@@ -7876,7 +7871,6 @@ pub struct POINTL {
     pub y: LONG,
 }
 pub type PPROCESS_MEMORY_COUNTERS = *mut PROCESS_MEMORY_COUNTERS;
-pub type PREASON_CONTEXT = *mut REASON_CONTEXT;
 pub const PRF_CLIENT: i32 = 4;
 pub const PRF_ERASEBKGND: i32 = 8;
 #[repr(C)]
@@ -7944,13 +7938,6 @@ pub const PROCESS_TRACE_MODE_RAW_TIMESTAMP: i32 = 4096;
 pub const PROCESS_TRACE_MODE_REAL_TIME: i32 = 256;
 pub type PROPERTY_FLAGS = i32;
 pub type PTDH_CONTEXT = *mut TDH_CONTEXT;
-pub type PTIMERAPCROUTINE = Option<
-    unsafe extern "system" fn(
-        lpargtocompletionroutine: LPVOID,
-        dwtimerlowvalue: DWORD,
-        dwtimerhighvalue: DWORD,
-    ),
->;
 pub type PTRACE_EVENT_INFO = *mut TRACE_EVENT_INFO;
 pub type PULONG = *mut u32;
 pub type PVOID = *mut core::ffi::c_void;
@@ -7965,42 +7952,6 @@ pub const PropertyStruct: PROPERTY_FLAGS = 1;
 pub const PropertyWBEMXmlFragment: PROPERTY_FLAGS = 8;
 pub const QDC_ONLY_ACTIVE_PATHS: i32 = 2;
 pub const QS_ALLINPUT: i32 = 7423;
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct REASON_CONTEXT {
-    pub Version: ULONG,
-    pub Flags: DWORD,
-    pub Reason: REASON_CONTEXT_0,
-}
-impl Default for REASON_CONTEXT {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub union REASON_CONTEXT_0 {
-    pub Detailed: REASON_CONTEXT_0_0,
-    pub SimpleReasonString: windows_core::PWSTR,
-}
-impl Default for REASON_CONTEXT_0 {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct REASON_CONTEXT_0_0 {
-    pub LocalizedReasonModule: HMODULE,
-    pub LocalizedReasonId: ULONG,
-    pub ReasonStringCount: ULONG,
-    pub ReasonStrings: *mut windows_core::PWSTR,
-}
-impl Default for REASON_CONTEXT_0_0 {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
@@ -8105,7 +8056,6 @@ pub type TEMPLATE_FLAGS = i32;
 pub const TH32CS_SNAPMODULE: i32 = 8;
 pub const TH32CS_SNAPPROCESS: i32 = 2;
 pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
-pub const TIMER_ALL_ACCESS: i32 = 2031619;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TIME_ZONE_INFORMATION {
@@ -8295,7 +8245,6 @@ pub type WICBitmapEncoderCacheOption = i32;
 pub const WICBitmapEncoderCacheTempFile: WICBitmapEncoderCacheOption = 1;
 pub const WICBitmapEncoderNoCache: WICBitmapEncoderCacheOption = 2;
 pub type WICPixelFormatGUID = windows_core::GUID;
-pub const WM_APP: i32 = 32768;
 pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DISPLAYCHANGE: i32 = 126;

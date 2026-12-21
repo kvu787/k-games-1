@@ -172,14 +172,9 @@ const SYNCHRONIZATION: &[&str] = &[
     // Functions
     "CloseHandle",
     "CreateEventW",
-    "CreateWaitableTimerExW",
-    "SetWaitableTimerEx",
     "WaitForSingleObject",
     // Constants
-    "CREATE_WAITABLE_TIMER_HIGH_RESOLUTION",
-    "CREATE_WAITABLE_TIMER_MANUAL_RESET",
     "INFINITE",
-    "TIMER_ALL_ACCESS",
     "WAIT_OBJECT_0",
 ];
 
@@ -406,10 +401,6 @@ const BACKGROUND_WINDOWS: &[&str] = &[
     "WS_EX_NOACTIVATE",
 ];
 
-/// `Test/gui-2`: a message that another thread posts to a window, which the frame pacer's wait
-/// timer wakes for.
-const POSTED_MESSAGES: &[&str] = &["PostMessageW", "WM_APP"];
-
 /// `Library/graphics`: the process's GPU scheduling priority, which coding agents' runs lower, so
 /// that a game the user is playing keeps its frames.
 const GPU_PRIORITY: &[&str] = &[
@@ -567,7 +558,6 @@ fn main() {
                 GUI_1,
                 CURSORS,
                 BACKGROUND_WINDOWS,
-                POSTED_MESSAGES,
                 GPU_PRIORITY,
                 PRESENT_TIMING,
                 PROCESSES,
