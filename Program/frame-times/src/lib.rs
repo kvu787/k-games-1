@@ -1,9 +1,3 @@
-// FrameTimes' parts that don't need an ETW session, as a library that
-// Test/frame-times tests: the statistics of a process's frame times, from the
-// presents that Library/present-timing gives, how their screen times line up
-// with a display's refreshes, from Library/scan-line, the command line, and
-// finding the process that it names.
-
 use std::fmt::Write;
 
 use present_timing::{Present, PresentMode};
@@ -14,17 +8,14 @@ use windows_bindings_raw::{
 
 pub const USAGE: &str = "FrameTimes <process name or ID> [--seconds N] [--scan-line <display>]";
 
-// How long FrameTimes measures for, without --seconds.
 pub const DEFAULT_SECONDS: f64 = 10.0;
 
-// What the command line asks for.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Options {
-    // The process's exe name, like AceCombat8.exe or AceCombat8, or its ID.
+    // The exe's name, with or without ".exe", or the process's ID.
     pub process: String,
     pub seconds: f64,
-    // The identifier of the display whose scan line to check the screen times
-    // against, or None not to.
+    // The identifier of the display whose scan line to check against.
     pub scan_line: Option<String>,
 }
 
@@ -59,15 +50,12 @@ pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
     })
 }
 
-// A running process.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Process {
     pub id: u32,
-    // Its exe's file name, like AceCombat8.exe.
     pub name: String,
 }
 
-// Every running process, from a snapshot of the system's.
 pub fn processes() -> Result<Vec<Process>, String> {
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS as u32, 0);
@@ -95,8 +83,6 @@ pub fn processes() -> Result<Vec<Process>, String> {
     }
 }
 
-// The process that the command line names: by its ID if it's a number, or
-// else by its exe's name, regardless of case, with or without ".exe".
 pub fn find_process(query: &str, processes: &[Process]) -> Result<Process, String> {
     if let Ok(id) = query.parse::<u32>() {
         return processes
@@ -128,10 +114,8 @@ pub fn find_process(query: &str, processes: &[Process]) -> Result<Process, Strin
     }
 }
 
-// The time from each frame on the screen to the next, in milliseconds: the
-// differences between the screen times of the presents that reached the
-// screen, in order, on a performance counter of `frequency` ticks a second.
-// Presents that never reached the screen don't count.
+// Milliseconds from each frame on the screen to the next. Presents that never
+// reached the screen don't count.
 pub fn frame_times(presents: &[Present], frequency: i64) -> Vec<f64> {
     let mut screens: Vec<i64> = presents.iter().filter_map(|present| present.screen).collect();
     screens.sort_unstable();
@@ -141,7 +125,6 @@ pub fn frame_times(presents: &[Present], frequency: i64) -> Vec<f64> {
         .collect()
 }
 
-// The arithmetic mean, or None of no values.
 pub fn mean(values: &[f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -155,7 +138,6 @@ fn sorted(values: &[f64]) -> Vec<f64> {
     sorted
 }
 
-// The middle value, or the mean of the two middle values of an even count.
 pub fn median(values: &[f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -169,14 +151,13 @@ pub fn median(values: &[f64]) -> Option<f64> {
     }
 }
 
-// The nearest-rank percentile: the smallest value that at least `percent`
-// percent of the values are at or under.
+// The nearest-rank percentile.
 pub fn percentile(values: &[f64], percent: f64) -> Option<f64> {
     if values.is_empty() {
         return None;
     }
     let sorted = sorted(values);
-    // Multiplying first keeps whole ranks whole, like 99% of 100 values.
+    // Multiplying first keeps whole ranks whole.
     let rank = (percent * sorted.len() as f64 / 100.0).ceil() as usize;
     Some(sorted[rank.clamp(1, sorted.len()) - 1])
 }
@@ -185,9 +166,6 @@ pub fn maximum(values: &[f64]) -> Option<f64> {
     values.iter().copied().max_by(f64::total_cmp)
 }
 
-// How many frames took more than twice the median frame time: a frame that
-// stayed on the screen for two of the usual frames or more, which shows as
-// a hitch.
 pub fn stutters(frame_times: &[f64]) -> usize {
     let Some(median) = median(frame_times) else {
         return 0;
@@ -195,8 +173,7 @@ pub fn stutters(frame_times: &[f64]) -> usize {
     frame_times.iter().filter(|&&time| time > 2.0 * median).count()
 }
 
-// The mode that most of the presents that reached the screen got there by,
-// or None if none did. A tie goes to the mode that reached it first.
+// A tie goes to the mode that came first.
 pub fn most_common_mode(presents: &[Present]) -> Option<PresentMode> {
     let mut counts: Vec<(PresentMode, usize)> = Vec::new();
     for present in presents.iter().filter(|present| present.screen.is_some()) {
@@ -214,31 +191,25 @@ pub fn most_common_mode(presents: &[Present]) -> Option<PresentMode> {
     most.map(|(mode, _)| mode)
 }
 
-// The statistics of a process's frame times, in milliseconds.
+// Times are in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Summary {
-    // How many frame times there are: one fewer than the presents that
-    // reached the screen.
     pub frames: usize,
     pub frames_per_second: f64,
     pub mean: f64,
     pub median: f64,
     pub percentile_99: f64,
     pub maximum: f64,
-    // How many frames took more than twice the median.
     pub stutters: usize,
-    // The mode that most of the presents reached the screen by.
     pub mode: PresentMode,
 }
 
-// The statistics of these presents' frame times, or None if fewer than two
-// of them reached the screen, which leaves no frame time.
+// None if fewer than two of the presents reached the screen.
 pub fn summarize(presents: &[Present], frequency: i64) -> Option<Summary> {
     let times = frame_times(presents, frequency);
     let mean = mean(&times)?;
     Some(Summary {
         frames: times.len(),
-        // The frames over the time from the first on the screen to the last.
         frames_per_second: if mean > 0.0 { 1000.0 / mean } else { 0.0 },
         mean,
         median: median(&times)?,
@@ -249,7 +220,6 @@ pub fn summarize(presents: &[Present], frequency: i64) -> Option<Summary> {
     })
 }
 
-// The summary as FrameTimes prints it, a line for each statistic.
 pub fn report(summary: &Summary) -> String {
     let lines = [
         ("Frames", summary.frames.to_string()),
@@ -271,22 +241,18 @@ pub fn report(summary: &Summary) -> String {
     text
 }
 
-// How far from its edge a refresh's first line can be, at most, in the scan
-// line's readings, for a screen time before it to be checked: 50
-// microseconds, as a fraction of a second.
+// The most that a first line's uncertainty can be, for the screen times before
+// it to be checked, as a fraction of a second: 50 microseconds.
 const SHARP: i64 = 20_000;
-// How far from its edge a vertical blank's start can be, at most: 0.25 ms. The
-// display's interrupt at the blank's start often holds up the reading that
-// would see it by 0.1 ms, which a screen time's being at a refresh, or
-// milliseconds before it, doesn't need to be known to within.
+// The same for a vertical blank's start: 0.25 ms, as the display's interrupt
+// there often holds up the reading that would see it.
 const BLURRY: i64 = 4_000;
-// How long before a vertical blank's start, at the earliest that it can be, a
-// screen time can be, and still be at its refresh: 0.1 ms, more than the
-// readings' error, and far less than the milliseconds by which a wrong time,
-// like PresentMon's with G-SYNC at the display's highest rate, is early.
+// How long before the vertical blank's earliest start a screen time still
+// counts as at its refresh: 0.1 ms, more than the readings' error, and far less
+// than a wrong time is early by.
 const MARGIN: i64 = 10_000;
 
-// A spread of times, in milliseconds.
+// In milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spread {
     pub median: f64,
@@ -305,33 +271,24 @@ impl Spread {
     }
 }
 
-// How the screen times of a process's presents line up with a display's
-// refreshes, from its scan line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScanLineSummary {
-    // The refreshes that started while the scan line was read.
     pub refreshes: usize,
-    // The median time between them, in milliseconds.
+    // The median, in milliseconds.
     pub refresh_interval: Option<f64>,
-    // Screen times at a refresh: in the vertical blank before its first
-    // line, which is when the display takes a frame without tearing.
+    // In the vertical blank before a refresh's first line, where the display
+    // takes a frame without tearing.
     pub at_refresh: usize,
-    // The time from each of those to the refresh's first line.
     pub to_first_line: Option<Spread>,
-    // Screen times among a refresh's lines, after its first: a frame that
-    // tears, which the display takes mid-refresh, or a time that's wrong.
+    // Among a refresh's lines: a frame that tears, or a time that's wrong.
     pub mid_refresh: usize,
-    // Screen times that weren't checked: from before the scan line's first
-    // refresh's first line, or after its last's, or before a first line that
-    // its readings don't place to within 50 microseconds, or a blank's start
-    // to within 0.25 ms.
+    // Outside the refreshes that were read, or next to an edge that the
+    // readings don't place well enough.
     pub unchecked: usize,
 }
 
-// Checks the screen times of `presents` that reached the screen against a
-// display's scan line, from its `events`, in order, on a performance counter
-// of `frequency` ticks a second. Each is checked against the first line that
-// follows it, and the vertical blank's start before that line.
+// Checks each screen time against the first line that follows it, and the start
+// of the vertical blank before that line.
 pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64) -> ScanLineSummary {
     let first_lines: Vec<&Event> = events.iter().filter(|event| event.edge == Edge::FirstLine).collect();
     let blank_starts: Vec<&Event> = events.iter().filter(|event| event.edge == Edge::BlankStart).collect();
@@ -353,8 +310,7 @@ pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64
         let Some(screen) = present.screen else {
             continue;
         };
-        // The first line after the screen time, with one before it, so that
-        // the scan line was read all the way around it.
+        // The scan line must have been read all the way around the screen time.
         let next = first_lines.partition_point(|event| event.time <= screen);
         let (Some(first_line), Some(previous)) = (first_lines.get(next), next.checked_sub(1).map(|index| first_lines[index]))
         else {
@@ -385,8 +341,6 @@ pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64
     summary
 }
 
-// The check as FrameTimes prints it, a line for each count, after the frame
-// times' statistics.
 pub fn scan_line_report(summary: &ScanLineSummary) -> String {
     let none = || "none".to_string();
     let lines = [

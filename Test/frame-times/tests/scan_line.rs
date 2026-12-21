@@ -1,17 +1,11 @@
-// FrameTimes' check of screen times against a display's scan line, with
-// made-up presents and refreshes: a screen time in a refresh's vertical
-// blank is at that refresh, one among its lines is mid-refresh, and one
-// that the scan line doesn't place well enough isn't checked.
-
 use frame_times::{ScanLineSummary, Spread, check_screen_times, scan_line_report};
 use present_timing::{Present, PresentMode};
 use scan_line::{Edge, Event};
 
-// The performance counter's rate on Windows 10 and later.
 const FREQUENCY: i64 = 10_000_000;
 const MICROSECOND: i64 = FREQUENCY / 1_000_000;
 
-// A present that reached the screen at `screen` microseconds.
+// `screen` is in microseconds.
 fn shown(screen: i64) -> Present {
     Present {
         start: (screen - 5000) * MICROSECOND,
@@ -39,8 +33,8 @@ fn event(edge: Edge, time: i64, uncertainty: i64) -> Event {
     }
 }
 
-// Refreshes whose first lines are at these times, in microseconds, each after
-// a vertical blank of `blank` microseconds, all known to within a microsecond.
+// Refreshes with their first lines at these times, each after a vertical blank
+// of `blank`, in microseconds.
 fn refreshes(first_lines: &[i64], blank: i64) -> Vec<Event> {
     first_lines
         .iter()
@@ -48,7 +42,6 @@ fn refreshes(first_lines: &[i64], blank: i64) -> Vec<Event> {
         .collect()
 }
 
-// First lines at 120 Hz, from 10 ms.
 fn at_120_hz(count: usize) -> Vec<i64> {
     (0..count as i64).map(|index| 10_000 + index * 25_000 / 3).collect()
 }
@@ -74,8 +67,7 @@ fn screen_times_in_the_vertical_blank_are_at_refreshes() {
 
 #[test]
 fn with_a_variable_refresh_rate_a_refresh_starts_as_its_long_blank_ends() {
-    // 100 frames a second at 120 Hz: each refresh waits 1.53 ms in the
-    // blank, and its frame's screen time is 0.45 ms before its first line.
+    // 100 frames a second at 120 Hz: each refresh waits in the blank.
     let first_lines: Vec<i64> = (0..5).map(|index| 10_000 + index * 10_000).collect();
     let events = refreshes(&first_lines, 1_980);
     let presents: Vec<Present> = first_lines[1..].iter().map(|first_line| shown(first_line - 450)).collect();
@@ -104,10 +96,8 @@ fn a_screen_time_up_to_a_tenth_of_a_millisecond_before_the_blank_is_at_its_refre
     let summary = check_screen_times(&[shown(blank_start - 100)], &events, FREQUENCY);
     assert_eq!((summary.at_refresh, summary.mid_refresh), (1, 0));
     assert_close(summary.to_first_line.unwrap().median, 0.567);
-    // The blank's start is known to within a microsecond.
     let summary = check_screen_times(&[shown(blank_start - 102)], &events, FREQUENCY);
     assert_eq!((summary.at_refresh, summary.mid_refresh), (0, 1));
-    // A screen time at a first line is the next refresh's lines'.
     let summary = check_screen_times(&[shown(first_lines[1])], &events, FREQUENCY);
     assert_eq!((summary.at_refresh, summary.mid_refresh), (0, 1));
 }
@@ -131,15 +121,12 @@ fn a_blank_start_that_the_display_s_interrupt_blurs_is_at_its_earliest() {
 fn screen_times_that_the_scan_line_doesnt_place_are_unchecked() {
     let first_lines = at_120_hz(4);
     let mut events = refreshes(&first_lines, 467);
-    // The third refresh's first line is known to within 60 microseconds.
     events[5].uncertainty = 60 * MICROSECOND;
     let presents = [
-        // Before the first refresh's first line.
         shown(first_lines[0] - 300),
         shown(first_lines[1] - 467),
         shown(first_lines[2] - 467),
         shown(first_lines[3] - 467),
-        // After the last first line.
         shown(first_lines[3] + 100),
         missed(),
     ];

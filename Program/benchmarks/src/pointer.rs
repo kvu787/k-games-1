@@ -1,8 +1,5 @@
-// What Library/gui-2's pointer costs the GPU: a frame of a test program's
-// card, the size of the window's client area, with the pointer over its
-// text, moved to another part of a pixel every frame. Timed with timestamp
-// queries: the whole frame, the card's quads and the pointer, and the pointer
-// alone, from when the GPU has finished the quads.
+// What Library/gui-2's pointer costs the GPU over a card's text, moved to
+// another part of a pixel every frame.
 
 use graphics::{Gpu, GpuTimer, Offscreen};
 use gui_2::tokens::{SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
@@ -11,7 +8,6 @@ use gui_2::{Context, DrawList, Headless, InfoCard, Point, Program, Renderer, Tre
 
 use crate::harness::{Budget, Measurement, measure_timed};
 
-// A program with a test program's card, which draws no 3D.
 struct Carded;
 
 impl Program for Carded {
@@ -38,11 +34,10 @@ impl Program for Carded {
 
 pub fn pointer(gpu: &mut Gpu, budget: Budget) -> Vec<Measurement> {
     let mut app = Headless::new(Carded);
-    // The card's quads, without the pointer, which `pointer` has instead.
+    // Without the pointer, which `pointer` has instead.
     app.draw_pointer(false);
     let sprite = PointerSprite::load(&cursor_path()).expect("the pointer's sprite");
     let mut renderer = Renderer::new(gpu, app.ui.fonts(), &sprite).expect("a renderer");
-    // The window's client area, in the screen's pixels.
     let mut target = Offscreen::new(gpu, WINDOW_WIDTH as u32 * SCALE, WINDOW_HEIGHT as u32 * SCALE, [1.0; 4]).expect("an offscreen target");
     let mut timer = GpuTimer::new(gpu, 2).expect("a GPU timer");
     let card = app.area(InfoCard::NAME);

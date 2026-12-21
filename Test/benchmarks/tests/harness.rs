@@ -1,6 +1,3 @@
-// The harness: its statistics of given times, its budget, its table, its
-// JSON, and the command line.
-
 use benchmarks::{Budget, Measurement, Options, measure, parse_arguments, percentile, selected, table};
 
 #[test]

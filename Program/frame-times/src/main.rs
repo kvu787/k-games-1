@@ -1,12 +1,3 @@
-// Measures another process's frame times, like a game's while a build runs:
-// reads the process's presents with Library/present-timing for a while, and
-// prints the statistics of the times between its frames on the screen, and,
-// with --scan-line, how their screen times line up with a display's refreshes.
-//
-//     FrameTimes <process name or ID> [--seconds N] [--scan-line <display>]
-//
-// It has no window. See README.md.
-
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
@@ -25,7 +16,6 @@ and back in:
 
 See Library/present-timing/README.md#privileges.";
 
-// How often the presents whose fate became known are taken from the session.
 const POLL: Duration = Duration::from_millis(250);
 
 fn run() -> Result<(), String> {

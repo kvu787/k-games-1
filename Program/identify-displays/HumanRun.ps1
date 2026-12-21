@@ -1,9 +1,7 @@
 #Requires -Version 7
 
-# Builds IdentifyDisplays and runs it, which prints the displays, then waits for
-# Enter, so that the console window stays open when HumanRun.cmd is
-# double-clicked in File Explorer. It waits after a failed build too, so that
-# the error stays on screen.
+# Waits for Enter, after a failed build too, so that the console window stays
+# open when HumanRun.cmd is double-clicked.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

@@ -1,15 +1,3 @@
-// Benchmarks of KGames' hot paths, as a library that Test/benchmarks tests:
-// the harness, the groups of benchmarks, and the command line. README.md
-// describes them.
-//
-// - harness: times a body many times and keeps the statistics.
-// - interface: the programs' frames on the CPU and the GPU, text, input and
-//   the PerfBar.
-// - libraries: meshes, models, JSON, math and the present tracker.
-// - pointer: what Library/gui-2's pointer costs the GPU.
-// - memory: counts the heap, and reads the GPU's and the process's memory.
-// - footprints: what the programs and the libraries hold and churn.
-
 pub mod footprints;
 pub mod harness;
 pub mod interface;
@@ -20,20 +8,16 @@ pub mod pointer;
 pub use harness::{Budget, Measurement, measure, measure_timed, percentile, table};
 pub use memory::{ProcessMemory, Report, Usage, Video, process_memory};
 
-// The heap counts of every benchmark that asks for them, from one allocator
-// for the whole program. It counts nothing until a memory benchmark turns it
-// on, so the timing benchmarks pay only a relaxed load an allocation.
+// Counts nothing until a memory benchmark turns it on, so the timing benchmarks
+// pay only a relaxed load an allocation.
 #[global_allocator]
 static ALLOCATOR: memory::Counting = memory::Counting;
 
 pub const USAGE: &str = "Benchmarks [--filter <text>] [--quick] [--json <path>] [--list]";
 
-// A group of benchmarks, run together because they share a setup, like a
-// GPU.
 #[derive(Clone, Copy)]
 pub struct Group {
     pub name: &'static str,
-    // Whether its benchmarks draw with the GPU.
     pub gpu: bool,
     pub run: fn(Budget) -> Vec<Measurement>,
 }
@@ -51,12 +35,9 @@ pub const GROUPS: [Group; 10] = [
     Group { name: "present-timing", gpu: false, run: libraries::present_timing },
 ];
 
-// A group of memory benchmarks, which count what's held and churned
-// instead of timing it.
 #[derive(Clone, Copy)]
 pub struct MemoryGroup {
     pub name: &'static str,
-    // Whether its benchmarks need a GPU.
     pub gpu: bool,
     pub run: fn(Budget) -> Report,
 }
@@ -68,15 +49,11 @@ pub const MEMORY_GROUPS: [MemoryGroup; 4] = [
     MemoryGroup { name: "memory/gpu", gpu: true, run: footprints::video },
 ];
 
-// What the command line asks for.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Options {
-    // Only the groups whose names have the text, if there is any.
     pub filter: Option<String>,
     pub budget: Budget,
-    // Where to write the measurements as JSON, if anywhere.
     pub json: Option<String>,
-    // Only list the groups.
     pub list: bool,
 }
 
@@ -100,17 +77,14 @@ pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
     Ok(options)
 }
 
-// The groups that the filter keeps.
 pub fn selected(filter: Option<&str>) -> Vec<Group> {
     GROUPS.iter().copied().filter(|group| filter.is_none_or(|text| group.name.contains(text))).collect()
 }
 
-// The memory groups that the filter keeps.
 pub fn selected_memory(filter: Option<&str>) -> Vec<MemoryGroup> {
     MEMORY_GROUPS.iter().copied().filter(|group| filter.is_none_or(|text| group.name.contains(text))).collect()
 }
 
-// What the measurements were taken on, for the report's header.
 pub fn environment() -> json::Value {
     let gpu = graphics::Gpu::new(graphics::AdapterChoice::HighPerformance).map(|gpu| gpu.name.clone()).unwrap_or_else(|error| format!("none: {error}"));
     json::object([
@@ -121,7 +95,6 @@ pub fn environment() -> json::Value {
     ])
 }
 
-// The measurements, the memory, and the environment as one JSON object.
 pub fn report(environment: &json::Value, measurements: &[Measurement], memory: &Report, process: ProcessMemory) -> json::Value {
     json::object([
         ("Environment", environment.clone()),

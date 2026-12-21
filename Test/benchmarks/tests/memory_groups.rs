@@ -1,11 +1,3 @@
-// Every memory group runs once, and counts something: the heap, or the GPU's
-// memory.
-//
-// The allocator's counts are the whole process's, so this runs without the
-// test harness, alone on the main thread, like counting.rs. Under libtest,
-// other tests run on threads of their own, and its main thread allocates as
-// it starts and finishes them, which a group's counts would take in.
-
 mod common;
 
 use benchmarks::{Budget, MEMORY_GROUPS};
@@ -23,7 +15,6 @@ fn every_memory_group_runs_once_and_counts_something() {
             assert!(usage.units >= 1.0, "{} counted {} units", usage.name, usage.units);
             assert!(usage.allocations >= 0.0 && usage.allocations.is_finite(), "{}", usage.name);
             assert!(usage.bytes >= 0.0 && usage.bytes.is_finite(), "{}", usage.name);
-            // The peak is the most it ever held, so nothing is left above it.
             assert!(usage.peak >= 0 && usage.peak >= usage.kept, "{} kept {} of a peak of {}", usage.name, usage.kept, usage.peak);
             assert!(!usage.unit.is_empty(), "{}", usage.name);
         }

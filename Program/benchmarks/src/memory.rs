@@ -1,13 +1,6 @@
-// What the programs and the libraries keep in memory, and what they churn
-// through: the Rust heap, counted by a global allocator of our own; the GPU's
-// memory, which the device reports; and the process's working set and private
-// commit, which Windows reports.
-//
-// The allocator counts nothing until a memory benchmark turns it on, so the
-// timing benchmarks pay only a relaxed load an allocation. It counts the Rust
-// heap alone: what DirectWrite, Direct3D and the display driver allocate for
-// the process is in their own heaps, which the working set and the GPU's
-// memory show instead.
+// What the programs and the libraries hold in memory. The allocator counts the
+// Rust heap alone: DirectWrite, Direct3D and the display driver have heaps of
+// their own, which only the process's and the GPU's memory show.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering::Relaxed};
@@ -16,7 +9,6 @@ use windows_bindings_raw::*;
 
 use crate::harness::Budget;
 
-// Whether the allocator counts. Off until `start`.
 static COUNTING: AtomicBool = AtomicBool::new(false);
 static ALLOCATIONS: AtomicU64 = AtomicU64::new(0);
 static FREES: AtomicU64 = AtomicU64::new(0);
@@ -24,7 +16,6 @@ static BYTES: AtomicU64 = AtomicU64::new(0);
 static LIVE: AtomicI64 = AtomicI64::new(0);
 static PEAK: AtomicI64 = AtomicI64::new(0);
 
-// The system allocator, counting what it hands out and takes back.
 pub struct Counting;
 
 unsafe impl GlobalAlloc for Counting {
@@ -49,8 +40,8 @@ unsafe impl GlobalAlloc for Counting {
         unsafe { System.dealloc(pointer, layout) }
     }
 
-    // One allocation of the new size, and the old size let go of, whether
-    // the heap grew the block where it was or moved it.
+    // Counts as an allocation of the new size and a free of the old one,
+    // whether the block moved or not.
     unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         let moved = unsafe { System.realloc(pointer, layout, new_size) };
         if !moved.is_null() {
@@ -79,21 +70,17 @@ fn freed(bytes: usize) {
     LIVE.fetch_sub(bytes as i64, Relaxed);
 }
 
-// What the heap has done since counting started.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
     pub allocations: u64,
     pub frees: u64,
     pub bytes: u64,
-    // Bytes allocated and not yet freed, from where counting started, so it
-    // can be negative when work frees what was there before it.
+    // Bytes allocated and not yet freed. Negative when work frees what was
+    // there before counting started.
     pub live: i64,
-    // The most that `live` ever was, so never less than it.
     pub peak: i64,
 }
 
-// Starts counting, from nothing. Every measurement here begins with one, so
-// that `live` is from where the work began.
 pub fn start() {
     COUNTING.store(false, Relaxed);
     ALLOCATIONS.store(0, Relaxed);
@@ -104,17 +91,14 @@ pub fn start() {
     COUNTING.store(true, Relaxed);
 }
 
-// Stops counting, and gives what the heap did.
 pub fn stop() -> Counts {
     let counts = counts();
     COUNTING.store(false, Relaxed);
     counts
 }
 
-// The counts now. An allocation adds to `LIVE` before it raises `PEAK`, and
-// the counts are the whole process's, so while another thread allocates, the
-// peak can lag behind what's held for a moment. The heap held that much, so
-// the peak is never less than it.
+// Another thread's allocation adds to `LIVE` before it raises `PEAK`, so the
+// peak can lag behind for a moment.
 pub fn counts() -> Counts {
     let live = LIVE.load(Relaxed);
     Counts {
@@ -126,20 +110,16 @@ pub fn counts() -> Counts {
     }
 }
 
-// What a memory benchmark measured.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Usage {
     pub name: String,
-    // What the counts are of, like "frame" or "subdivide".
     pub unit: &'static str,
     pub units: f64,
-    // Allocations and bytes allocated, per unit.
     pub allocations: f64,
     pub bytes: f64,
-    // The most the work held at once, from where it started.
+    // The most bytes held at once.
     pub peak: i64,
-    // What it still held when it was done: the footprint of what it built,
-    // or, for repeated work that keeps nothing, a leak.
+    // The bytes still held at the end: a footprint, or a leak.
     pub kept: i64,
     pub note: String,
 }
@@ -178,12 +158,11 @@ impl Usage {
     }
 }
 
-// How much GPU memory a program's drawing takes, from the device.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Video {
     pub name: String,
-    // Bytes of the GPU's own memory, and of system memory that it reads
-    // across PCIe, that the process has reserved.
+    // Bytes of the GPU's own memory, and of system memory that it reads across
+    // PCIe.
     pub local: u64,
     pub non_local: u64,
     pub note: String,
@@ -200,7 +179,6 @@ impl Video {
     }
 }
 
-// What a memory group measured: the heap, and the GPU's memory.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Report {
     pub heap: Vec<Usage>,
@@ -218,11 +196,8 @@ impl Report {
     }
 }
 
-// Counts what `body` does to the heap over `repeat` runs, after `warmup`
-// runs that aren't counted, and gives the counts per run. Allocation counts
-// don't vary the way times do, so there's no need for statistics: the one
-// number is the cost, as long as the warm-up has filled the caches that the
-// work hits.
+// Per run. Allocation counts don't vary the way times do, so one number is
+// enough, once the warm-up has filled the caches.
 pub fn measure(name: &str, unit: &'static str, budget: Budget, most: usize, mut body: impl FnMut()) -> Usage {
     let (warmup, repeat) = runs(budget, most);
     for _ in 0..warmup {
@@ -236,9 +211,7 @@ pub fn measure(name: &str, unit: &'static str, budget: Budget, most: usize, mut 
     Usage::from_counts(name, unit, counts, repeat as f64)
 }
 
-// Counts what making one thing costs, and how much heap it holds while it's
-// alive, which is its footprint. The value goes back to the caller, so that
-// nothing of it is freed before it's counted.
+// Returns the value too, so that nothing of it is freed before it's counted.
 pub fn held<T>(name: &str, unit: &'static str, make: impl FnOnce() -> T) -> (Usage, T) {
     start();
     let value = make();
@@ -247,8 +220,7 @@ pub fn held<T>(name: &str, unit: &'static str, make: impl FnOnce() -> T) -> (Usa
     (Usage::from_counts(name, unit, counts, 1.0), value)
 }
 
-// How many warm-up runs and counted runs the budget asks for, at most
-// `most` counted. One run and no warm-up for Budget::ONCE, which tests use.
+// How many warm-up runs and counted runs, at most `most` counted.
 pub fn runs(budget: Budget, most: usize) -> (usize, usize) {
     if budget.iterations <= 1 {
         return (0, 1);
@@ -256,9 +228,8 @@ pub fn runs(budget: Budget, most: usize) -> (usize, usize) {
     (budget.warmup, most.min(budget.iterations).max(1))
 }
 
-// The process's memory, as Windows counts it: the physical memory it has
-// now, the most it ever had, and the private commit, which is everything it
-// has asked for that isn't shared with another process, paged in or not.
+// The physical memory that the process has now, the most it ever had, and its
+// private commit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ProcessMemory {
     pub working_set: u64,
@@ -298,8 +269,7 @@ impl ProcessMemory {
     }
 }
 
-// The heap measurements as a table that reads in a terminal: allocations and
-// bytes a unit, and the peak and kept bytes, in kibibytes.
+// In kibibytes.
 pub fn table(usage: &[Usage]) -> String {
     let name_width = usage.iter().map(|row| row.name.len()).max().unwrap_or(4).max(9);
     let unit_width = usage.iter().map(|row| row.unit.len()).max().unwrap_or(4).max(4);
@@ -323,7 +293,7 @@ pub fn table(usage: &[Usage]) -> String {
     text
 }
 
-// The GPU memory measurements as a table, in mebibytes.
+// In mebibytes.
 pub fn video_table(video: &[Video]) -> String {
     let name_width = video.iter().map(|row| row.name.len()).max().unwrap_or(4).max(9);
     let mut text = format!(

@@ -1,6 +1,3 @@
-// Prints each display's identifier, for a program's --display, with its model,
-// mode, place on the desktop and device path.
-
 use std::process::ExitCode;
 
 use identify_displays::{USAGE, check_arguments, report};

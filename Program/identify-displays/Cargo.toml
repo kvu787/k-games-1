@@ -4,16 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
-# The report and the command line, which Test/identify-displays tests without a
-# console.
 [lib]
-# Every test is in Test.
 test = false
 doctest = false
 
 [[bin]]
 name = "identify-displays"
-# Every test is in Test.
 test = false
 
 [dependencies]

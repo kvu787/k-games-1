@@ -1,14 +1,3 @@
-// GuiPrototype: a game-like program that draws a white (#ffffff) frame, over
-// and over, in a borderless fullscreen window.
-//
-// - window.rs opens the window, and hands it the messages that Windows sends
-//   it.
-// - renderer.rs draws the frames with Direct3D 12.
-//
-// The main loop is a game's: handle the window's messages, then draw a
-// frame as soon as one can begin, again and again, until the window closes.
-
-// No console window in any build.
 #![windows_subsystem = "windows"]
 
 mod renderer;
@@ -19,15 +8,14 @@ use std::process::ExitCode;
 use renderer::Renderer;
 use windows_bindings_raw::*;
 
-// #ffffff, as red, green, blue and alpha.
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            // Windows drops what a program without a console writes to one that
-            // it isn't attached to.
+            // A program without a console must attach to its parent's for this
+            // to show.
             unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
             eprintln!("{message}");
             ExitCode::FAILURE
@@ -37,8 +25,8 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let arguments = Arguments::parse()?;
-    // Per-monitor DPI awareness: Windows gives the program coordinates in
-    // physical pixels, like the display's area, and never scales the window.
+    // So that coordinates are in physical pixels, and Windows never scales the
+    // window.
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
@@ -49,17 +37,14 @@ fn run() -> Result<(), String> {
         .map_err(|error| format!("Couldn't set up Direct3D 12: {error}"))?;
 
     while window::handle_messages() {
-        // A frame can't begin until DXGI can take another frame and the GPU
-        // has finished the last one. The loop waits for that, or for a
-        // message, which it handles at once, and checks again.
         if !renderer.poll_ready() {
             renderer
                 .wait_ready()
                 .map_err(|error| format!("Couldn't wait for a frame: {error}"))?;
             continue;
         }
-        // Input, once the program reads any, is read here, right as the
-        // frame begins, so that it doesn't age while the loop waits.
+        // Read input here, as the frame begins, so that it doesn't age during
+        // the wait.
         renderer
             .draw_frame(WHITE)
             .map_err(|error| format!("Couldn't draw a frame: {error}"))?;
@@ -67,8 +52,7 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-// The whole area of the display with this identifier, in physical pixels on
-// the desktop.
+// In physical pixels on the desktop.
 fn display_area(identifier: &str) -> Result<RECT, String> {
     let displays =
         displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
@@ -76,9 +60,8 @@ fn display_area(identifier: &str) -> Result<RECT, String> {
 }
 
 struct Arguments {
-    // The identifier of the display to open on.
+    // The display's identifier.
     display: String,
-    // Whether the window takes focus as it opens.
     activate: bool,
 }
 
@@ -91,8 +74,8 @@ impl Arguments {
             match word.as_str() {
                 "--display" => display = words.next(),
                 "--no-activate" => activate = false,
-                // RunInBackground passes it to every program. This one reads
-                // no input yet, so it changes nothing.
+                // RunInBackground passes it to every program. This one reads no
+                // input yet.
                 "--no-input" => {}
                 _ => return Err(format!("Unknown argument {word}")),
             }

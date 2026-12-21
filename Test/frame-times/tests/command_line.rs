@@ -1,6 +1,3 @@
-// FrameTimes' command line, and finding the process that it names, by its
-// exe's name or its ID.
-
 use frame_times::{DEFAULT_SECONDS, Options, Process, find_process, parse_arguments, processes};
 
 fn parse(arguments: &[&str]) -> Result<Options, String> {

@@ -1,6 +1,3 @@
-// What IdentifyDisplays prints, and its command line, which takes no
-// arguments.
-
 use displays::Display;
 use identify_displays::{check_arguments, report};
 use windows_bindings_raw::{HMONITOR, RECT};
@@ -71,8 +68,6 @@ fn no_displays_says_so() {
     assert_eq!(report(&[]), "Windows reports no displays.\n");
 }
 
-// Every display that Library/displays finds is in the report, with its
-// identifier and device path.
 #[test]
 fn the_report_has_every_display_that_windows_reports() {
     let displays = displays::enumerate().unwrap();

@@ -1,11 +1,3 @@
-// The programs' frames, as Library/gui-1 runs them: what a frame's
-// update costs the CPU, without a window, through Headless, steady and with
-// the pointer moving; what recording the frame's drawing costs the CPU; and
-// what drawing it costs the GPU, timed with timestamp queries, into a target
-// the size of the window's client area. And the parts of a frame
-// that every program pays for: text layout and the glyph atlas, the input
-// reader, and the PerfBar's bookkeeping.
-
 use std::path::PathBuf;
 
 use graphics::{AdapterChoice, Gpu, GpuTimer, Offscreen};
@@ -17,7 +9,6 @@ use gui_1::{FocusChange, Font, Fonts, Headless, Point, Program, Reading, Startup
 
 use crate::harness::{Budget, Measurement, measure, measure_timed};
 
-// A program with its frames ready to time, made fresh for each benchmark.
 pub trait Subject {
     type P: Program;
     fn name(&self) -> &'static str;
@@ -31,8 +22,6 @@ pub struct Modeler {
 pub struct GameInput;
 pub struct Racing;
 
-// Where programs that would save files would save them, which none of these
-// benchmarks make them do.
 pub fn scratch(name: &str) -> PathBuf {
     std::env::temp_dir().join("KGamesBenchmarks").join(name)
 }
@@ -89,8 +78,6 @@ impl Subject for Racing {
     }
 }
 
-// A frame's update with nothing changing, which is what most frames are:
-// the layouts are cached, and the widgets draw what they drew.
 fn steady<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     let mut app = subject.make();
     let measurement = measure(&format!("ui/{}/frame/steady", subject.name()), "frame", budget, 1.0, || {
@@ -99,8 +86,6 @@ fn steady<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     measurement.with_note(format!("{} targets, {} instances", app.ui.targets().len(), app.ui.instance_count()))
 }
 
-// A frame's update with the pointer moving across the page, which changes
-// what's hovered, and so what's drawn, and can show a tooltip.
 fn moving<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     let mut app = subject.make();
     let mut step = 0usize;
@@ -114,8 +99,7 @@ fn moving<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     .with_note("1 frame an iteration")
 }
 
-// The first frame: a program made from nothing, with every layout and
-// glyph still to make.
+// From nothing, with every layout and glyph still to make.
 fn first<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     measure(&format!("ui/{}/start", subject.name()), "start", budget, 1.0, || {
         let app = subject.make();
@@ -123,9 +107,6 @@ fn first<S: Subject>(subject: &S, budget: Budget) -> Measurement {
     })
 }
 
-// What the GPU takes to draw the last frame into a target the size of the
-// window's client area, in the screen's pixels, and what the CPU takes to
-// record it.
 fn draw<S: Subject>(subject: &S, gpu: &mut Gpu, budget: Budget) -> Vec<Measurement> {
     let mut app = subject.make();
     let mut target = Offscreen::new(gpu, (WINDOW_WIDTH * SCALE) as u32, (WINDOW_HEIGHT * SCALE) as u32, [0.0; 4]).expect("an offscreen target");
@@ -151,7 +132,6 @@ fn draw<S: Subject>(subject: &S, gpu: &mut Gpu, budget: Budget) -> Vec<Measureme
     vec![gpu_time.with_note(note.clone()), record.with_note(note)]
 }
 
-// Every program's CPU frame benchmarks.
 pub fn frames(budget: Budget) -> Vec<Measurement> {
     vec![
         steady(&Showcase, budget),
@@ -166,8 +146,6 @@ pub fn frames(budget: Budget) -> Vec<Measurement> {
     ]
 }
 
-// Every program's GPU draw benchmarks, and Library/gui-2's pointer's, on the
-// fastest GPU.
 pub fn draws(budget: Budget) -> Vec<Measurement> {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).expect("a GPU");
     let mut all = Vec::new();
@@ -179,8 +157,6 @@ pub fn draws(budget: Budget) -> Vec<Measurement> {
     all
 }
 
-// Text through DirectWrite: a layout that the cache has, one that it
-// doesn't, and glyphs that the atlas doesn't have yet.
 pub fn text(budget: Budget) -> Vec<Measurement> {
     let mut all = Vec::new();
     let mut fonts = Fonts::new().expect("DirectWrite");
@@ -228,8 +204,8 @@ pub fn text(budget: Budget) -> Vec<Measurement> {
     all
 }
 
-// The input reader with a frame's readings from a 1000 Hz mouse at 60
-// frames a second, and a keyboard that holds a key.
+// A frame's readings from a 1000 Hz mouse at 60 frames a second, and from a
+// keyboard that holds a key.
 pub fn input(budget: Budget) -> Vec<Measurement> {
     let mut reader = InputReader::new(true);
     let now = clock::now();
@@ -281,11 +257,8 @@ pub fn input(budget: Budget) -> Vec<Measurement> {
     .with_note("17 mouse readings and 1 keyboard reading")]
 }
 
-// The PerfBar's bookkeeping: a frame presented, its present known, and the
-// stats worked out, at 240 frames a second, each frame with the 33 readings
-// that a mouse moving at 8000 Hz gives it, every one a sample. The frames'
-// times are made up, and so is the counter's now, as the frames come faster
-// than it goes.
+// At 240 frames a second, with a mouse moving at 8000 Hz. The times are made
+// up, as the frames come faster than the counter goes.
 pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
     let mut performance = Performance::given();
     let frequency = clock::frequency() as f64;
