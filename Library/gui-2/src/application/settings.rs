@@ -17,8 +17,6 @@ use crate::platform::cursor::CursorMode;
 // this order, before the program reads its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommonSettings {
-    // "Primary", or the identifier of the display to open on.
-    pub display: String,
     // The cursor's mode that the program starts in, which
     // Ctrl+Shift+Alt+F11 switches (see platform/cursor.rs).
     pub cursor: CursorMode,
@@ -30,10 +28,9 @@ pub struct CommonSettings {
 impl CommonSettings {
     // Reads them, each its default if it's missing or wrong.
     pub fn read(settings: &mut Settings) -> CommonSettings {
-        let display = settings.string("Display", "Primary");
         let cursor = settings.choice_of("Cursor", CursorMode::GameInput, &CursorMode::ALL, CursorMode::name);
         let reflex_boost = settings.boolean("ReflexBoost", crate::application::reflex::REFLEX_BOOST);
-        CommonSettings { display, cursor, reflex_boost }
+        CommonSettings { cursor, reflex_boost }
     }
 }
 
@@ -121,13 +118,6 @@ impl Settings {
         self.value(name, Value::Bool(default), |value| match value {
             Value::Bool(value) => Ok(*value),
             other => Err(format!("must be true or false, not {}", other.describe())),
-        })
-    }
-
-    pub fn string(&mut self, name: &str, default: &str) -> String {
-        self.value(name, Value::from(default), |value| match value {
-            Value::String(text) => Ok(text.clone()),
-            other => Err(format!("must be text, not {}", other.describe())),
         })
     }
 

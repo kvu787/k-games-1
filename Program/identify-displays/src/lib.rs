@@ -32,7 +32,6 @@ pub fn report(displays: &[Display]) -> String {
         text += &format!("{indent}{}\n", display.device_path);
     }
     text += "\n";
-    text += "To open a program on a display, set \"Display\" in the Settings.json in its\n";
-    text += "folder to the display's identifier, or run it with --display and the identifier.\n";
+    text += "To open a program on a display, run it with --display and the display's identifier.\n";
     text
 }

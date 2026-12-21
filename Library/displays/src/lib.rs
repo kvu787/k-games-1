@@ -142,18 +142,14 @@ impl Drop for PerMonitorAware {
 }
 
 // The display with this identifier, ignoring case.
-pub fn find<'a>(displays: &'a [Display], identifier: &str) -> Option<&'a Display> {
-    let identifier = identifier.trim();
+pub fn find<'a>(displays: &'a [Display], identifier: &str) -> std::result::Result<&'a Display, String> {
     displays
         .iter()
         .find(|display| display.identifier.eq_ignore_ascii_case(identifier))
-}
-
-pub fn primary(displays: &[Display]) -> Option<&Display> {
-    displays
-        .iter()
-        .find(|display| display.primary)
-        .or(displays.first())
+        .ok_or_else(|| {
+            let connected: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
+            format!("The display {identifier} isn't connected. These are: {}.", connected.join(", "))
+        })
 }
 
 fn monitors() -> Result<Vec<HMONITOR>> {

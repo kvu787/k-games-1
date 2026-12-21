@@ -102,16 +102,15 @@ fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
 
 #[test]
 fn settings_keep_their_defaults_when_missing_or_wrong() {
-    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast", "Name": 5 }"#);
+    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast" }"#);
     let volume = settings.value("Volume", 1.0.into(), |value| match value {
         Value::Number(volume) if *volume <= 2.0 => Ok(*volume),
         _ => Err("must be at most 2".to_string()),
     });
     assert_eq!(volume, 1.0);
     assert_eq!(settings.choice_of("Mode", "Slow", &["Slow", "Fast"], |name| name), "Fast");
-    assert_eq!(settings.string("Name", "Ada"), "Ada");
     assert!(settings.boolean("Missing", true));
-    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default.", "Name must be text, not 5, so it's the default."]);
+    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default."]);
     let broken = Settings::from_text("{ \"A\": ");
     assert_eq!(broken.problems().len(), 1);
 }
@@ -139,8 +138,8 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
     let folder = std::env::temp_dir().join(format!("Gui2UnreadableSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
-    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Display\": \"CVVNY2\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
-    for bytes in [utf16, b"{ \"Display\": \"Caf\xE9\" }".to_vec()] {
+    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Cursor\": \"Windows\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    for bytes in [utf16, b"{ \"Cursor\": \"Caf\xE9\" }".to_vec()] {
         std::fs::write(&path, &bytes).unwrap();
         let mut startup = Startup::new(Settings::load(&path), &folder, false);
         assert_eq!(startup.common, CommonSettings::read(&mut Settings::from_text("{}")));
@@ -154,24 +153,22 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_and_cursor() {
+fn the_settings_every_program_has_start_its_cursor_and_boost() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
     };
     let (defaults, problems) = read("{}");
     let expected = CommonSettings {
-        display: "Primary".to_string(),
         cursor: CursorMode::GameInput,
         reflex_boost: gui_2::REFLEX_BOOST,
     };
     assert_eq!((defaults, problems.len()), (expected, 0));
     // Words ignore case.
-    let (other, problems) = read(r#"{ "Display": "CVVNY2", "Cursor": "windows", "ReflexBoost": false }"#);
+    let (other, problems) = read(r#"{ "Cursor": "windows", "ReflexBoost": false }"#);
     assert_eq!(
         other,
         CommonSettings {
-            display: "CVVNY2".to_string(),
             cursor: CursorMode::Windows,
             reflex_boost: false,
         }
@@ -203,7 +200,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = format!("{{\n  \"Display\": \"Primary\",\n  \"Cursor\": \"GameInput\",\n  \"ReflexBoost\": {},\n  \"Own\": false\n}}\n", gui_2::REFLEX_BOOST);
+    let expected = format!("{{\n  \"Cursor\": \"GameInput\",\n  \"ReflexBoost\": {},\n  \"Own\": false\n}}\n", gui_2::REFLEX_BOOST);
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -232,7 +229,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "Cursor", "ReflexBoost"] {
+        for name in ["Cursor", "ReflexBoost"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
@@ -245,7 +242,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
 // setting says.
 #[test]
 fn the_command_line_says_what_it_takes() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
+    let parse = |arguments: &[&str]| Arguments::parse(["--display", "CVVNY2"].iter().chain(arguments).map(|argument| argument.to_string()), &[]);
     let every = "Every program takes --display <identifier>, --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>.";
     assert_eq!(parse(&[]).unwrap().reflex_boost, None);
     assert_eq!(parse(&["--reflex-boost", "on"]).unwrap().reflex_boost, Some(true));
@@ -257,8 +254,10 @@ fn the_command_line_says_what_it_takes() {
         assert_eq!(parse(&[argument]).unwrap_err(), format!("Unknown argument {argument}. {every}"));
     }
     assert_eq!(parse(&["--display"]).unwrap_err(), "--display needs a value after it.");
-    let parsed = parse(&["--display", "CVVNY2", "--no-activate", "--no-input"]).unwrap();
-    assert_eq!(parsed.display.as_deref(), Some("CVVNY2"));
+    let error = Arguments::parse(["--no-activate".to_string()], &[]).unwrap_err();
+    assert_eq!(error, "--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.");
+    let parsed = parse(&["--no-activate", "--no-input"]).unwrap();
+    assert_eq!(parsed.display, "CVVNY2");
     assert!(parsed.no_activate && parsed.no_input);
 }
 

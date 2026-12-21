@@ -13,7 +13,7 @@ Program\RunLightly\RunLightly.ps1 cargo build --release --bin frame-times
 target\release\frame-times.exe AceCombat8
 target\release\frame-times.exe AceCombat8.exe --seconds 60
 target\release\frame-times.exe 1234
-target\release\frame-times.exe spinning-car-test-2 --scan-line Primary
+target\release\frame-times.exe spinning-car-test-2 --scan-line KXGR16
 ```
 
 Name the process by its exe's name, without regard to case and with or without `.exe`, or by its
@@ -57,7 +57,7 @@ first.
 ## The scan line
 
 `--scan-line` names a display, by its identifier, which
-[IdentifyDisplays](../identify-displays/README.md) prints, or `Primary`. While FrameTimes measures,
+[IdentifyDisplays](../identify-displays/README.md) prints. While FrameTimes measures,
 [Library/scan-line](../../Library/scan-line/README.md) reads where that display's scanout is as fast
 as it can, which keeps a core busy, at a priority above the process's, so a game's frame times can
 change. It finds when each refresh's vertical blank started and when its first line did, and checks

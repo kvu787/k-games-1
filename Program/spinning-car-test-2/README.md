@@ -13,15 +13,15 @@ PerfBar and the card of text at the bottom left.
 
 ## Scene
 
-| Part       | What it is                                                                                                                                                                                                                                                                                                                                               |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at the origin from 5 units away, 45 degrees above the horizon and 45 degrees from +Z toward +X                                                                                                                                                                                   |
-| Car        | The car of Library/meshes, at a quarter of its size. It goes from the middle to X = 7, back to -7, and again, at 8 units per second, and turns at 90 degrees per second, by the time since the test started, so it keeps going while the window is minimized. `S` keeps it in the middle, facing +X                                                      |
-| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                                                                                                                                                                                                                                                                                                        |
-| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                                                                                                                                                                                                                                                                                                         |
-| Cube       | 1 unit on each side, on the ground at Z = -1.5                                                                                                                                                                                                                                                                                                           |
-| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every face, without lights. SimplePaint's unlit shader draws them                                                                                                                                                                                                                   |
-| Background | #4c4c4c                                                                                                                                                                                                                                                                                                                                                  |
+| Part       | What it is                                                                                                                                                                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Camera     | Orthographic, 5 units tall, from 1 to 20 units in front of it. It looks at the origin from 5 units away, 45 degrees above the horizon and 45 degrees from +Z toward +X                                                                                                                                                |
+| Car        | The car of Library/meshes, at a quarter of its size. It goes from the middle to X = 7, back to -7, and again, at 8 units per second, and turns at 90 degrees per second, by the time since the test started, so it keeps going while the window is minimized. `S` keeps it in the middle, facing +X                   |
+| Sphere     | Radius 0.4, on the ground at X = 1.5 and Z = -1.5                                                                                                                                                                                                                                                                     |
+| Ground     | A plane 10 units along X and 5 along Z, at Y = 0                                                                                                                                                                                                                                                                      |
+| Cube       | 1 unit on each side, on the ground at Z = -1.5                                                                                                                                                                                                                                                                        |
+| Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every face, without lights. SimplePaint's unlit shader draws them                                                                                                                                                                                |
+| Background | #4c4c4c                                                                                                                                                                                                                                                                                                               |
 | Frames     | Through Library/gui-2's main loop, without vertical sync of its own: the NVIDIA Control Panel's Vertical Sync syncs them, and NVIDIA Reflex, through NVIDIA Streamline, paces every one, at NVIDIA's cap for G-SYNC. It doesn't run without Reflex (see [Library/gui-2](../../Library/gui-2/README.md#input-latency)) |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
@@ -57,14 +57,13 @@ S = Stationary car
 ```
 
 ```powershell
-cargo run --release
+cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd`, which opens the test on the primary display. `--display`,
-`--no-activate` and `--reflex-boost` work as in every program.
+Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
+displays' identifiers.
 
-It doesn't start without an NVIDIA GPU, as NVIDIA Reflex paces every frame. If it can't start, it
-says why, and `HumanRun.cmd` then waits for a key, so that what it said stays on screen.
+It doesn't start without an NVIDIA GPU, as NVIDIA Reflex paces every frame.
 
 ## Settings
 
@@ -91,7 +90,7 @@ card says what's wrong with it. Tune a material in
 
 ```powershell
 cargo test -p spinning-car-test-2-tests
-Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2 --all-scripts
+Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2 --display <id> --all-scripts
 ```
 
 The tests in `Test/spinning-car-test-2` check, without a window, the car's path and turn, the

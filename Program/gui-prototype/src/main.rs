@@ -26,8 +26,9 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            // There's no console, but RunInBackground saves standard error,
-            // and so does a terminal that runs it with cargo run.
+            // Windows drops what a program without a console writes to one that
+            // it isn't attached to.
+            unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
             eprintln!("{message}");
             ExitCode::FAILURE
         }
@@ -41,7 +42,7 @@ fn run() -> Result<(), String> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
-    let area = display_area(arguments.display.as_deref())?;
+    let area = display_area(&arguments.display)?;
     let window = window::create(area, arguments.activate)
         .map_err(|error| format!("Couldn't open the window: {error}"))?;
     let mut renderer = Renderer::new(window)
@@ -66,58 +67,37 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-// The whole area of the display with this identifier, or of the primary
-// display, in physical pixels on the desktop.
-fn display_area(identifier: Option<&str>) -> Result<RECT, String> {
+// The whole area of the display with this identifier, in physical pixels on
+// the desktop.
+fn display_area(identifier: &str) -> Result<RECT, String> {
     let displays =
         displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
-    let display = match identifier {
-        None => displays::primary(&displays).ok_or("There are no displays.")?,
-        Some(identifier) => displays::find(&displays, identifier).ok_or_else(|| {
-            let connected: Vec<&str> = displays
-                .iter()
-                .map(|display| display.identifier.as_str())
-                .collect();
-            format!(
-                "The display {identifier} isn't connected. These are: {}.",
-                connected.join(", ")
-            )
-        })?,
-    };
-    Ok(display.area)
+    Ok(displays::find(&displays, identifier)?.area)
 }
 
 struct Arguments {
-    // The identifier of the display to open on, as IdentifyDisplays prints
-    // it, or None for the primary display.
-    display: Option<String>,
+    // The identifier of the display to open on.
+    display: String,
     // Whether the window takes focus as it opens.
     activate: bool,
 }
 
 impl Arguments {
     fn parse() -> Result<Arguments, String> {
-        let mut arguments = Arguments {
-            display: None,
-            activate: true,
-        };
+        let mut display = None;
+        let mut activate = true;
         let mut words = std::env::args().skip(1);
         while let Some(word) = words.next() {
             match word.as_str() {
-                "--display" => {
-                    arguments.display = Some(
-                        words
-                            .next()
-                            .ok_or("--display needs a display's identifier after it.")?,
-                    );
-                }
-                "--no-activate" => arguments.activate = false,
+                "--display" => display = words.next(),
+                "--no-activate" => activate = false,
                 // RunInBackground passes it to every program. This one reads
                 // no input yet, so it changes nothing.
                 "--no-input" => {}
                 _ => return Err(format!("Unknown argument {word}")),
             }
         }
-        Ok(arguments)
+        let display = display.ok_or("--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.")?;
+        Ok(Arguments { display, activate })
     }
 }

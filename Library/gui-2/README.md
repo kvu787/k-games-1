@@ -443,13 +443,12 @@ which `Test/gui-2` checks.
 
 | Setting       | Value                                                                                                                                                                                                 |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Display`     | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
 | `Cursor`      | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
 | `ReflexBoost` | `true`, by default, or `false`: whether NVIDIA Reflex's boost keeps the GPU in its highest power state as the program starts (see [Input latency](#input-latency))                                    |
 
 | Argument                     | What it does                                                              |
 | ---------------------------- | ------------------------------------------------------------------------- |
-| `--display <id>`             | Opens on the display, which must be connected. `Primary` for the primary  |
+| `--display <id>`             | Opens on the display, by its identifier. It's required                    |
 | `--no-activate`              | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`                 | Doesn't start GameInput, so the program reads no input at all             |
 | `--reflex-boost <on or off>` | Starts with Reflex's boost on or off, instead of as `ReflexBoost` says    |
@@ -521,7 +520,7 @@ isn't in the repository, had each frame draw the ground again that many times un
 without depth, or spin for that many microseconds in its simulation. A late frame is more than
 4.6 ms:
 
-| Run                                                 | Boost | Frames a second | Late frames | Frame time p99 | PC latency, mean and p99 | Power state | Power  |
+| Run                                                 | Boost | Frames a second | Late frames | Frame time p99 | PC latency, mean and p99 | Power state |  Power |
 | --------------------------------------------------- | ----- | --------------: | ----------: | -------------: | ------------------------ | ----------- | -----: |
 | Nothing else                                        | Off   |          218.69 |       10.9% |        6.10 ms | 3.22 and 8.24 ms         | P4          | 19.8 W |
 | Nothing else                                        | On    |          223.96 |        0.1% |        4.51 ms | 2.44 and 3.10 ms         | P0          | 24.9 W |

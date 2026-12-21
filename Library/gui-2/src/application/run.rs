@@ -55,7 +55,6 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::Instant;
 
-use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, PresentStep, Presenter, Readback, write_png};
 use windows_bindings_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
@@ -123,7 +122,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     startup.devices = source.devices();
     let common = startup.common.clone();
     let displays = displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
-    let display = choose_display(&displays, &arguments, &mut startup)?;
+    let display = displays::find(&displays, &arguments.display)?;
 
     // The interface, with the PerfBar along the top of the window, and the
     // input latency to the screen, which a scripted run has no input for, nor
@@ -317,27 +316,6 @@ fn reflex_failed(error: String) -> String {
 fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
     let displays = displays::enumerate().ok()?;
     displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
-}
-
-// The display to open on: --display's, which must be connected, or else the
-// setting's, or else the primary one, with a notice that the setting's
-// display isn't connected.
-fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &mut Startup) -> Result<&'a Display, String> {
-    let primary = displays::primary(displays).ok_or("There's no primary display.")?;
-    let setting = startup.common.display.clone();
-    match &arguments.display {
-        Some(name) if name.eq_ignore_ascii_case("Primary") => Ok(primary),
-        Some(name) => displays::find(displays, name).ok_or_else(|| {
-            let connected: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
-            format!("The display {name} isn't connected. These are: {}.", connected.join(", "))
-        }),
-        None if setting.eq_ignore_ascii_case("Primary") => Ok(primary),
-        None => Ok(displays::find(displays, &setting).unwrap_or_else(|| {
-            let message = format!("The display {setting} isn't connected, so the window is on the primary display.");
-            startup.notify("Settings.json", &message);
-            primary
-        })),
-    }
 }
 
 // Draws a frame: white, the program's 3D, unless it's hidden, and the

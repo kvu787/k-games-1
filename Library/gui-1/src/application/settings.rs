@@ -18,8 +18,6 @@ use crate::platform::cursor::CursorMode;
 // this order, before the program reads its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommonSettings {
-    // "Primary", or the identifier of the display to open on.
-    pub display: String,
     // The theme that the program starts in, which F9 switches.
     pub theme: ThemeKind,
     // The cursor's mode that the program starts in, which
@@ -30,15 +28,10 @@ pub struct CommonSettings {
 impl CommonSettings {
     // Reads them, each its default if it's missing or wrong.
     pub fn read(settings: &mut Settings) -> CommonSettings {
-        let display = settings.string("Display", "Primary");
         let themes = [ThemeKind::Light, ThemeKind::Dark];
         let theme = settings.choice_of("Theme", ThemeKind::Light, &themes, |theme| theme.name());
         let cursor = settings.choice_of("Cursor", CursorMode::GameInput, &CursorMode::ALL, CursorMode::name);
-        CommonSettings {
-            display,
-            theme,
-            cursor,
-        }
+        CommonSettings { theme, cursor }
     }
 }
 
@@ -134,13 +127,6 @@ impl Settings {
         self.value(name, Value::Number(default), |value| match value {
             Value::Number(number) => check(*number).map(|()| *number),
             other => Err(format!("must be a number, not {}", other.describe())),
-        })
-    }
-
-    pub fn string(&mut self, name: &str, default: &str) -> String {
-        self.value(name, Value::from(default), |value| match value {
-            Value::String(text) => Ok(text.clone()),
-            other => Err(format!("must be text, not {}", other.describe())),
         })
     }
 

@@ -1,12 +1,12 @@
-// Reads the primary display's real scan line for a quarter of a second, which
-// keeps a core busy that long.
+// Reads a display's real scan line for a quarter of a second, which keeps a
+// core busy that long.
 
 use scan_line::{Edge, Sampler, ScanLine, frequency, refresh_intervals};
 
 #[test]
-fn the_primary_display_refreshes_and_its_edges_are_sharp() {
+fn a_display_refreshes_and_its_edges_are_sharp() {
     let displays = displays::enumerate().unwrap();
-    let display = displays::primary(&displays).expect("a display");
+    let display = displays.first().expect("a display");
     let scan_line = ScanLine::open(display.monitor).unwrap();
     scan_line.read().unwrap();
     drop(scan_line);
@@ -48,7 +48,7 @@ fn the_primary_display_refreshes_and_its_edges_are_sharp() {
 #[test]
 fn a_dropped_sampler_stops() {
     let displays = displays::enumerate().unwrap();
-    let display = displays::primary(&displays).expect("a display");
+    let display = displays.first().expect("a display");
     for _ in 0..3 {
         let sampler = Sampler::start(display.monitor).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));

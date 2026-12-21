@@ -23,8 +23,8 @@ pub struct Options {
     // The process's exe name, like AceCombat8.exe or AceCombat8, or its ID.
     pub process: String,
     pub seconds: f64,
-    // The display whose scan line to check the screen times against, by its
-    // identifier, or "Primary", or None not to.
+    // The identifier of the display whose scan line to check the screen times
+    // against, or None not to.
     pub scan_line: Option<String>,
 }
 
@@ -41,9 +41,7 @@ pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
                 _ => return Err(format!("--seconds needs a number of seconds above 0, not {value}.")),
             };
         } else if argument == "--scan-line" {
-            let value = arguments
-                .next()
-                .ok_or("--scan-line needs a display after it, by its identifier, or Primary.")?;
+            let value = arguments.next().ok_or("--scan-line needs a display's identifier after it.")?;
             scan_line = Some(value.clone());
         } else if argument.starts_with("--") {
             return Err(format!("Unknown option: {argument}. The options are --seconds and --scan-line."));

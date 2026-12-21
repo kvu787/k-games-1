@@ -167,12 +167,11 @@ fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
 
 #[test]
 fn settings_keep_their_defaults_when_missing_or_wrong() {
-    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast", "Name": 5 }"#);
+    let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast" }"#);
     assert_eq!(settings.number("Volume", 1.0, |value| if value <= 2.0 { Ok(()) } else { Err("must be at most 2".to_string()) }), 1.0);
     assert_eq!(settings.choice("Mode", "Slow", &["Slow", "Fast"]), "Fast");
-    assert_eq!(settings.string("Name", "Ada"), "Ada");
     assert!(settings.boolean("Missing", true));
-    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default.", "Name must be text, not 5, so it's the default."]);
+    assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default."]);
     let broken = Settings::from_text("{ \"A\": ");
     assert_eq!(broken.problems().len(), 1);
 }
@@ -201,7 +200,7 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Theme\": \"Dark\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
-    for bytes in [utf16, b"{ \"Display\": \"Caf\xE9\" }".to_vec()] {
+    for bytes in [utf16, b"{ \"Theme\": \"Caf\xE9\" }".to_vec()] {
         std::fs::write(&path, &bytes).unwrap();
         let mut startup = Startup::new(Settings::load(&path), &folder, false);
         assert_eq!(startup.common, CommonSettings::read(&mut Settings::from_text("{}")));
@@ -215,24 +214,22 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_theme_and_cursor() {
+fn the_settings_every_program_has_start_its_theme_and_cursor() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
     };
     let (defaults, problems) = read("{}");
     let light = CommonSettings {
-        display: "Primary".to_string(),
         theme: ThemeKind::Light,
         cursor: CursorMode::GameInput,
     };
     assert_eq!((defaults, problems.len()), (light.clone(), 0));
     // Words ignore case.
-    let (dark, problems) = read(r#"{ "Display": "015JSG", "Theme": "dark", "Cursor": "windows" }"#);
+    let (dark, problems) = read(r#"{ "Theme": "dark", "Cursor": "windows" }"#);
     assert_eq!(
         dark,
         CommonSettings {
-            display: "015JSG".to_string(),
             theme: ThemeKind::Dark,
             cursor: CursorMode::Windows,
         }
@@ -264,7 +261,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -293,7 +290,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "Theme", "Cursor"] {
+        for name in ["Theme", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
         // Vertical sync is the NVIDIA Control Panel's, which no program sets.
@@ -313,12 +310,18 @@ fn there_are_no_vsync_arguments() {
     }
 }
 
+#[test]
+fn a_program_needs_a_display() {
+    let error = Arguments::parse(["--no-activate".to_string()], &[]).unwrap_err();
+    assert_eq!(error, "--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.");
+}
+
 // RunInBackground starts every program on Library/gui-1 with --theme Light,
 // so that its scripts and screenshots start the same way whatever the
 // program's Settings.json says.
 #[test]
 fn the_command_line_overrides_the_theme_setting() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
+    let parse = |arguments: &[&str]| Arguments::parse(["--display", "CVVNY2"].iter().chain(arguments).map(|argument| argument.to_string()), &[]);
     let started = |arguments: &[&str]| {
         let settings = r#"{ "Theme": "Dark" }"#;
         let mut startup = Startup::for_tests(settings, &std::env::temp_dir());

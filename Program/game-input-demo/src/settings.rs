@@ -2,7 +2,6 @@
 // Library/gui-1's settings.rs), in Settings.json next to Cargo.toml:
 //
 //     {
-//       "Display": "Primary",
 //       "Theme": "Light",
 //       "Cursor": "GameInput",
 //       "RumbleTestInnerDeadZone": 0.1

@@ -130,10 +130,7 @@ pub struct Notice {
 pub struct Startup {
     // Settings.json, which the program reads its own settings from.
     pub settings: Settings,
-    // The settings that every program has, which were read from `settings`
-    // first, as the command line overrides them: the display and theme that
-    // the program starts in. `display` is the setting's,
-    // which --display overrides with a display that must be connected.
+    // The settings that every program has, as the command line overrides them.
     pub common: CommonSettings,
     // Where the program reads and writes its files: its folder, or a
     // script's output folder, so that scripts never change its files.
@@ -200,8 +197,8 @@ impl Startup {
 // The command line that every program takes.
 #[derive(Clone, Debug, Default)]
 pub struct Arguments {
-    // The display to open on, by its identifier, or "Primary".
-    pub display: Option<String>,
+    // The identifier of the display to open on.
+    pub display: String,
     // Opens without taking focus.
     pub no_activate: bool,
     // The theme to start in, with --theme, whatever the Theme setting says,
@@ -222,11 +219,12 @@ pub struct Arguments {
 impl Arguments {
     pub fn parse(arguments: impl IntoIterator<Item = String>, own: &[&str]) -> Result<Arguments, String> {
         let mut parsed = Arguments::default();
+        let mut display = None;
         let mut arguments = arguments.into_iter();
         while let Some(argument) = arguments.next() {
             let mut value = |name: &str| arguments.next().ok_or_else(|| format!("{name} needs a value after it."));
             match argument.as_str() {
-                "--display" => parsed.display = Some(value("--display")?),
+                "--display" => display = Some(value("--display")?),
                 "--no-activate" => parsed.no_activate = true,
                 "--theme" => parsed.theme = Some(choose("--theme", value("--theme")?, &[ThemeKind::Light, ThemeKind::Dark], ThemeKind::name)?),
                 "--no-input" => parsed.no_input = true,
@@ -243,6 +241,7 @@ impl Arguments {
         if parsed.script.is_some() != parsed.output.is_some() {
             return Err("--script and --output go together.".to_string());
         }
+        parsed.display = display.ok_or("--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.")?;
         Ok(parsed)
     }
 

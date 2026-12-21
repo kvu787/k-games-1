@@ -1,8 +1,6 @@
 # IdentifyDisplays
 
-Prints each display's identifier, for choosing the display that a KGames program opens on. Put the
-identifier in the `"Display"` setting of the program's `Settings.json`, or pass it to the program
-with `--display`. It's a console program, without a window, and takes no arguments.
+Prints each display's identifier, for a program's `--display`.
 
 ```powershell
 cargo build --release --bin identify-displays
@@ -33,8 +31,7 @@ It prints something like:
           At 2560, 0 on the desktop
           \\?\DISPLAY#AUSAA0F#5&16b35f9f&0&UID8450#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}
 
-To open a program on a display, set "Display" in the Settings.json in its
-folder to the display's identifier, or run it with --display and the identifier.
+To open a program on a display, run it with --display and the display's identifier.
 ```
 
 Each display has its identifier, its model, its mode, where it is on the desktop, and its monitor's
@@ -48,8 +45,7 @@ Windows makes that path from the monitor's model, from its EDID, and from the GP
 it's plugged into. So an identifier:
 
 - Stays the same across restarts, and when the display's resolution, scale or position changes.
-- Differs between two monitors of the same model. On the development machine, three
-  ASUS PA278QGV monitors are `CVVNY2`, `9XH36C` and `KXGR16`.
+- Differs between two monitors of the same model.
 - Changes when the monitor is plugged into another output or GPU.
 
 Programs match identifiers without regard to case. Monitors that clone each other show the same

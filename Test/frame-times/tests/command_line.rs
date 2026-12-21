@@ -52,8 +52,7 @@ fn wrong_command_lines_say_whats_wrong() {
 #[test]
 fn the_scan_line_s_display() {
     assert_eq!(parse(&["Game", "--scan-line", "KXGR16"]).unwrap().scan_line, Some("KXGR16".to_string()));
-    assert_eq!(parse(&["--scan-line", "Primary", "Game"]).unwrap().scan_line, Some("Primary".to_string()));
-    assert!(parse(&["Game", "--scan-line"]).unwrap_err().contains("needs a display"));
+    assert!(parse(&["Game", "--scan-line"]).unwrap_err().contains("needs a display's identifier"));
 }
 
 #[test]

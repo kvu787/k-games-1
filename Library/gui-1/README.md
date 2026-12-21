@@ -438,15 +438,14 @@ says why. `Headless::start` starts a program in
 the theme that its `Startup`'s settings say, as a run does. Every program's `Settings.json` lists
 every one of the settings that every program has, which `Test/gui-1` checks.
 
-| Setting   | Value                                                                                                                                                                                                 |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Display` | `"Primary"`, or the identifier of the display to open on                                                                                                                                              |
-| `Theme`   | `"Light"`, by default, or `"Dark"`: the theme that the program starts in                                                                                                                              |
-| `Cursor`  | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
+| Setting  | Value                                                                                                                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Theme`  | `"Light"`, by default, or `"Dark"`: the theme that the program starts in                                                                                                                              |
+| `Cursor` | `"GameInput"`, by default: the pointer that the interface draws, which GameInput's mice move. `"Windows"`: Windows' own cursor, which the pointer follows. The cursor mode that the program starts in |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
-| `--display <id>`  | Opens on the display, which must be connected. `Primary` for the primary  |
+| `--display <id>`  | Opens on the display, by its identifier. It's required                    |
 | `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
 | `--theme <theme>` | Starts `Light` or `Dark`, whatever `Theme` says                           |

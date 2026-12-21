@@ -55,11 +55,9 @@ installed, and write what it says to standard error.
 
 ## Running it
 
-Run `HumanRun.cmd`, which you can also double-click in File Explorer, or `HumanRun.ps1`. It builds
-GuiPrototype and runs it on the primary display, in the foreground.
+```powershell
+cargo run --release -- --display <id>
+```
 
-| Argument         | Value                                                                                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--display <id>` | The identifier of the display to open on, as [IdentifyDisplays](../identify-displays/README.md) prints it. The primary display by default |
-| `--no-activate`  | Opens the window beneath the other windows, without taking focus                                                                          |
-| `--no-input`     | Changes nothing yet. RunInBackground passes it to every program                                                                           |
+Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
+displays' identifiers.

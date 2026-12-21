@@ -158,45 +158,13 @@ always inside the window.
 ## Build and run
 
 ```powershell
-cargo run --release
+cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd`, which you can also double-click in File Explorer. It runs `HumanRun.ps1`,
-which does the same as above with `--display Primary`, so the demo opens on the primary display
-whatever `Settings.json` says. Other arguments go to the demo.
+Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
+displays' identifiers.
 
-To open the demo on another display, find the display's identifier with `IdentifyDisplays`, then
-pass it with `--display`, or put it in the [settings file](#settings-file):
-
-```powershell
-cargo run --release --bin identify-displays
-cargo run --release -- --display KXGR16
-```
-
-To open the demo without taking focus from the window you're typing in, add `--no-activate`. The
-window opens beneath the others, and never takes focus, even when it's clicked, so it reads no
-input, as test runs want.
-
-### Running it in the background
-
-[RunInBackground](../RunInBackground/README.md) builds the demo, opens it without taking focus, saves
-a screenshot of its window, and closes it.
-
-```powershell
-Program\RunInBackground\RunInBackground.ps1 game-input-demo --display KXGR16
-```
-
-With `--all-scripts`, it runs the demo with the scripts in `Test/game-input-demo/Scripts` instead
-(see [Testing](#testing)).
-
-## Displays and settings
-
-### Display identifiers
-
-[IdentifyDisplays](../identify-displays/README.md) prints each display's identifier, like `KXGR16`.
-The demo matches identifiers without regard to case.
-
-### Settings file
+## Settings
 
 The demo reads `Settings.json`, in this folder next to `Cargo.toml`, when it starts. The folder's
 path is built into the exe, so the exe finds the file wherever it's run from. The file is in Git. If
@@ -204,7 +172,6 @@ it doesn't exist, the demo writes it with the defaults:
 
 ```json
 {
-  "Display": "Primary",
   "Theme": "Light",
   "Cursor": "GameInput",
   "RumbleTestInnerDeadZone": 0.1
@@ -213,25 +180,18 @@ it doesn't exist, the demo writes it with the defaults:
 
 | Setting                   | Value                                                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Display`                 | `"Primary"`, or the identifier of the display to open on                                                                                         |
 | `Theme`                   | `"Light"` or `"Dark"`, the theme that the demo starts in. `F9` switches it                                                                       |
 | `Cursor`                  | `"GameInput"` or `"Windows"`, the cursor that the demo starts with: the pointer that it draws, or Windows' own. `Ctrl+Shift+Alt+F11` switches it |
 | `RumbleTestInnerDeadZone` | The [rumble test](#rumble-test)'s stick dead zone, from 0 to less than 1                                                                         |
 
-The first four are the settings that every KGames program has, which
+The first two are the settings that every KGames program has, which
 [Library/gui-1](../../Library/gui-1/README.md#settings-and-the-command-line)
 reads, and the last is the demo's own.
 
-- If `Display` names a display that isn't connected, the demo opens on the primary display, and a
-  notice under the app bar says so.
 - A setting that's missing keeps its default. So does one that's wrong, and a notice under the app
   bar says what's wrong with it. If the file isn't valid JSON, it says where, and the demo uses the
   defaults. Values that are words, like `"Dark"`, ignore case, but setting names don't.
 - The demo never changes the file once it exists. Delete it to get the defaults back.
-
-`--display` and an identifier on the command line overrides `Display`. `--display Primary` opens on
-the primary display. Unlike `Display`, a display named with `--display` must be connected. If it
-isn't, the demo writes why to standard error and exits, instead of opening on the primary display.
 
 ## How it gets GameInput
 
@@ -370,7 +330,7 @@ shortcuts and the log, runs without a gamepad, and without your keyboard and mou
 
 ```powershell
 cargo test -p game-input-demo-tests
-Program\RunInBackground\RunInBackground.ps1 game-input-demo --all-scripts
+Program\RunInBackground\RunInBackground.ps1 game-input-demo --display <id> --all-scripts
 ```
 
 The tests in `Test/game-input-demo` feed the demo's input directly, and press and move the mouse in its

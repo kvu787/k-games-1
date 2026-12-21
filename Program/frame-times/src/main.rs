@@ -37,17 +37,9 @@ fn run() -> Result<(), String> {
         None => Vec::new(),
     };
     let display = match &options.scan_line {
-        Some(name) if name.eq_ignore_ascii_case("Primary") => displays::primary(&displays),
-        Some(name) => displays::find(&displays, name),
+        Some(identifier) => Some(displays::find(&displays, identifier)?),
         None => None,
     };
-    if let (Some(name), None) = (&options.scan_line, display) {
-        let identifiers: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
-        return Err(format!(
-            "No display is {name}. The displays are {}, or Primary.",
-            identifiers.join(", ")
-        ));
-    }
     let mut timing = PresentTiming::start("FrameTimes", process.id).map_err(|error| match error {
         StartError::AccessDenied => ACCESS_DENIED.to_string(),
         StartError::Failed(message) => format!("Couldn't start the ETW session that reads the presents: {message}"),

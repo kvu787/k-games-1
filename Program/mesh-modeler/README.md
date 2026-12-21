@@ -104,18 +104,17 @@ or the taskbar's Close, quits at once, without asking, as in every KGames progra
 ## Build and run
 
 ```powershell
-cargo run --release
+cargo run --release -- --display <id>
 ```
 
-Or run `HumanRun.cmd`, which you can also double-click in File Explorer. It opens the modeler
-on the primary display. `--display` and `--no-activate` work as in every program. `Settings.json`
-has the settings that every program has; the modeler has none of its own.
+Or run `HumanRun.cmd --display <id>`. [IdentifyDisplays](../identify-displays/README.md) prints the
+displays' identifiers.
 
 ## Testing
 
 ```powershell
 cargo test -p mesh-modeler-tests
-Program\RunInBackground\RunInBackground.ps1 mesh-modeler --all-scripts
+Program\RunInBackground\RunInBackground.ps1 mesh-modeler --display <id> --all-scripts
 ```
 
 The tests in `Test/mesh-modeler` drive the modeler through its real layout, which
