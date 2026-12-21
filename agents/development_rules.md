@@ -22,7 +22,7 @@
 # Supported window setup
 
 - To keep development simple for now, programs mostly only support my own setup.
-- For now, this means this window setup, which is display 015JSG's:
+- For now, this means this window setup:
   - Borderless fullscreen
   - 3840 × 2160 monitor at 150% scaling (144 DPI)
   - Client area of 3840 × 2160 that covers the whole monitor

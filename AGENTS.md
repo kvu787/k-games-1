@@ -35,7 +35,7 @@ To correctly do frame pacing and input latency minimization, the repo assumes:
 - You have set these global settings in the Nvidia App or the Nvidia Control Panel:
   - Low Latency Mode = On
   - Max Frame Rate = floor(R - ((R*R) / 3600)), where R = monitor refresh rate
-    - For 015JSG, a 240 Hz monitor, MFR = 224
+    - For HDEXPT, a 240 Hz monitor, MFR = 224
   - Monitor Technology = G-SYNC Compatible
   - Vertical Sync = On
 
@@ -44,9 +44,9 @@ don't have the resources to do that development and validation.
 
 # Display restriction
 
-Only use display 015JSG.
+Only use display HDEXPT.
 
-The repo supports only 015JSG's setup: 3840 x 2160 at 150% Windows display scaling.
+The repo supports only HDEXPT's setup: 3840 x 2160 at 150% Windows display scaling.
 
 # Power and locking
 
