@@ -32,12 +32,13 @@ settings in the NVIDIA Control Panel, for every program, where `R` is the displa
 Hz as Windows says it is, not rounded: 240 for the XG27UQDMS, 015JSG, that KGames is developed on.
 KGames doesn't check them.
 
-| Page               | Setting          | Value                                     |
-| ------------------ | ---------------- | ----------------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC    | On                                        |
-| Manage 3D settings | Vertical sync    | On                                        |
-| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 224 FPS at 240 Hz |
-| Manage 3D settings | Low Latency Mode | On                                        |
+| Page               | Setting            | Value                                     |
+| ------------------ | ------------------ | ----------------------------------------- |
+| Set up G-SYNC      | Enable G-SYNC      | On                                        |
+| Manage 3D settings | Monitor Technology | G-SYNC Compatible                         |
+| Manage 3D settings | Vertical sync      | On                                        |
+| Manage 3D settings | Max Frame Rate     | `floor(R - R² / 3600)`: 224 FPS at 240 Hz |
+| Manage 3D settings | Low Latency Mode   | On                                        |
 
 # References
 
