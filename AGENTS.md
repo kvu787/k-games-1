@@ -41,9 +41,9 @@ Frame pacing and input latency minimization can be done with other hardware and 
 
 # Display restriction
 
-- Only use display HDEXPT.
-- Only launch programs on HDEXPT.
-- If HDEXPT isn't connected, stop and tell the user.
+- Only use display 015JSG.
+- Only launch programs on 015JSG.
+- If 015JSG isn't connected, stop and tell the user.
 
 # Power and locking
 
